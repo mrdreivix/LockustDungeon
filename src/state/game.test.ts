@@ -31,6 +31,8 @@ describe('study session flow', () => {
     assert.deepEqual(result.unlockedRooms, ['chronicle']);
     // a Saturday afternoon: the first session, the first key, 25 min in one go, a weekend
     assert.deepEqual(result.newAchievements, ['firstSpark', 'firstKey', 'focus25', 'weekend']);
+    // 32 min of study, a focus bonus, a note and four achievements: level 2
+    assert.deepEqual(result.level, { before: 1, after: 2, xpGained: 32 + 10 + 5 + 4 * 50 });
 
     assert.equal(state().session, null);
     assert.deepEqual(state().wallet, { skillPoints: 6, keys: 1 });
@@ -46,6 +48,7 @@ describe('study session flow', () => {
     assert.equal(result?.entry, null);
     assert.deepEqual(result?.rewards, { skillPoints: 0, keys: 0 });
     assert.deepEqual(result?.unlockedRooms, []);
+    assert.deepEqual(result?.level, { before: 1, after: 1, xpGained: 0 });
     assert.equal(state().history.length, 0);
     assert.equal(state().session, null);
   });

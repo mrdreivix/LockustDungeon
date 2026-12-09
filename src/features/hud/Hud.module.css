@@ -66,6 +66,48 @@
   animation: none;
 }
 
+.left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* the pill next to the level badge may shrink on the narrowest phones… */
+.left > :last-child {
+  min-width: 0;
+}
+
+/* …and its text then ends with an ellipsis */
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.levelButton {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  transition: transform 120ms ease;
+}
+
+.levelButton:active {
+  transform: scale(0.94);
+}
+
+@media (hover: hover) {
+  .levelButton:hover {
+    filter: brightness(1.12);
+  }
+}
+
+.levelBadge {
+  animation: level-pop 520ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
 .right {
   display: flex;
   align-items: center;
@@ -87,6 +129,31 @@
   animation: pop 450ms ease-out;
 }
 
+/* the narrowest phones: slimmer pills, so the level badge fits next to everything */
+@media (max-width: 379px) {
+  .hud {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+
+  .pill {
+    padding: 0 10px 0 6px;
+  }
+
+  .status {
+    padding: 0 12px;
+  }
+
+  .houseButton {
+    padding: 0 13px 0 10px;
+  }
+
+  .levelBadge {
+    width: 40px;
+    height: 40px;
+  }
+}
+
 @keyframes pulse {
   0%,
   100% {
@@ -101,6 +168,18 @@
   0% {
     transform: scale(1.7);
     color: #ffe27a;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes level-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.15);
   }
   100% {
     transform: scale(1);

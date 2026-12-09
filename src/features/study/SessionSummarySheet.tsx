@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { getAchievement } from '../../domain/achievements';
 import { DESCRIPTION_MAX_LENGTH } from '../../domain/history';
+import { NOTE_MIN_SESSION } from '../../domain/level';
 import { cycleProgress, hasRewards, SKILL_POINT_EVERY } from '../../domain/rewards';
 import { fireLevelFor } from '../../domain/streak';
 import { formatStopwatch } from '../../domain/time';
@@ -13,6 +14,8 @@ import { FlameIcon, KeyIcon, StarIcon } from '../../ui/icons/GameIcons';
 import { LineIcon } from '../../ui/icons/LineIcon';
 import { Sheet } from '../../ui/Sheet';
 import { MedalIcon } from '../chronicle/MedalIcon';
+import { LevelBadge } from '../level/LevelBadge';
+import { levelFraction, useLevel } from '../level/useLevel';
 import styles from './sheets.module.css';
 
 interface SessionSummarySheetProps {
@@ -48,6 +51,7 @@ function SummaryContent({ result, onClose }: SummaryContentProps) {
   const noteId = useId();
   const { entry, rewards, streakBefore, streakAfter, unlockedRooms, newAchievements } = result;
   const [firstAchievement] = newAchievements;
+  const level = useLevel();
 
   if (!entry) {
     return (
@@ -95,6 +99,26 @@ function SummaryContent({ result, onClose }: SummaryContentProps) {
         </p>
       )}
 
+      {result.level.xpGained > 0 && (
+        <p className={result.level.after > result.level.before ? styles.levelUp : styles.level}>
+          <LevelBadge
+            level={level.level}
+            progress={levelFraction(level)}
+            look="medal"
+            size={result.level.after > result.level.before ? 44 : 36}
+          />
+          <span className={styles.levelText}>
+            {result.level.after > result.level.before && (
+              <strong className={styles.levelNews}>{pl.level.levelUp(result.level.after)}</strong>
+            )}
+            <span>
+              {pl.level.gained(result.level.xpGained)} ·{' '}
+              {pl.level.toNext(level.to - level.xp, level.level + 1)}
+            </span>
+          </span>
+        </p>
+      )}
+
       {unlockedRooms.length > 0 && (
         <p className={styles.newRoom}>
           <LineIcon name="house" size={22} />
@@ -130,7 +154,12 @@ function SummaryContent({ result, onClose }: SummaryContentProps) {
           maxLength={DESCRIPTION_MAX_LENGTH}
           onChange={(event) => setNote(event.target.value)}
         />
-        <p className={styles.hint}>{pl.summary.savedHint}</p>
+        <p className={styles.hint}>
+          {pl.summary.savedHint}
+          {entry.description === '' && entry.durationMs >= NOTE_MIN_SESSION && (
+            <> {pl.level.noteHint}</>
+          )}
+        </p>
       </div>
 
       <Button type="submit" variant="primary" size="large" block>

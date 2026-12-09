@@ -7,6 +7,9 @@ import { useGameState } from '../../state/react/gameContext';
 import { LineIcon } from '../../ui/icons/LineIcon';
 import { SceneScreen } from '../../ui/SceneScreen';
 import { usePufek } from '../creature/usePufek';
+import { LevelBadge } from '../level/LevelBadge';
+import { LevelSheet } from '../level/LevelSheet';
+import { levelFraction, useLevel } from '../level/useLevel';
 import { RoomPanel } from '../rooms/RoomPanel';
 import { PanelAction, PictureSpot } from '../rooms/RoomSpots';
 import { chronicleSceneProps } from '../rooms/roomViews';
@@ -28,13 +31,16 @@ interface SpotCopy {
 
 /**
  * The Chronicle: the medal board opens the achievements, the big book on the lectern the
- * history of every session — both read from the study history.
+ * history of every session — both read from the study history — and the panel also opens the
+ * player's level.
  */
 export function ChronicleScreen() {
   const history = useGameState((state) => state.history);
   const totalStudyMs = useGameState((state) => state.totalStudyMs);
   const record = useMemo(() => chronicleOf(history), [history]);
   const [open, setOpen] = useState<ChronicleSpot | null>(null);
+  const [levelOpen, setLevelOpen] = useState(false);
+  const level = useLevel();
   const [hovered, setHovered] = useState<ChronicleSpot | null>(null);
   const [focused, setFocused] = useState<ChronicleSpot | null>(null);
   const highlight = hovered ?? focused;
@@ -100,10 +106,24 @@ export function ChronicleScreen() {
               onOpen={() => setOpen(copy.spot)}
             />
           ))}
+          <PanelAction
+            icon={
+              <LevelBadge
+                level={level.level}
+                progress={levelFraction(level)}
+                look="medal"
+                size={40}
+              />
+            }
+            name={pl.level.name}
+            hint={pl.level.hint(level.level, level.to - level.xp)}
+            onOpen={() => setLevelOpen(true)}
+          />
         </RoomPanel>
       </SceneScreen>
       <AchievementsSheet open={open === 'medals'} record={record} onClose={() => setOpen(null)} />
       <ChronicleBookSheet open={open === 'book'} record={record} onClose={() => setOpen(null)} />
+      <LevelSheet open={levelOpen} level={level} onClose={() => setLevelOpen(false)} />
     </>
   );
 }

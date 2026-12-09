@@ -29,6 +29,11 @@ export function countLabel(count: number, forms: PluralForms): string {
   return `${count}${NBSP}${pluralPl(count, forms)}`;
 }
 
+/** A count of points the Polish way: "980", "1240", "12 345" (groups only from five digits). */
+export function formatNumber(value: number): string {
+  return new Intl.NumberFormat('pl-PL').format(value);
+}
+
 /** Human duration for summaries: "25 min", "1 h 5 min", "2 h". */
 export function formatDuration(duration: Millis): string {
   if (duration < MINUTE) return 'mniej niż minuta';

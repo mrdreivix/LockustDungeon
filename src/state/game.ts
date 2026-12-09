@@ -17,6 +17,7 @@ import {
 import { explore, type Exploration } from '../domain/dungeon';
 import { renameEntry, type StudyEntry } from '../domain/history';
 import { newlyUnlockedRooms, type RoomId } from '../domain/house';
+import { playerLevel } from '../domain/level';
 import {
   addPlan,
   removePlan,
@@ -62,6 +63,14 @@ export interface SessionResult {
   readonly unlockedRooms: readonly RoomId[];
   /** Achievements this session earned. */
   readonly newAchievements: readonly AchievementId[];
+  /** The player's level before the session and after it, and the points the session brought. */
+  readonly level: LevelChange;
+}
+
+export interface LevelChange {
+  readonly before: number;
+  readonly after: number;
+  readonly xpGained: number;
 }
 
 export interface GameActions {
@@ -199,6 +208,8 @@ export function createGame({ clock, createId, initialState }: GameDependencies):
       const finished = finishSession(state.session, now);
       const streakBefore = currentStreak(state.history, today);
 
+      const levelBefore = playerLevel(state, today);
+
       if (finished.durationMs < MIN_SAVED_SESSION) {
         update((current) => ({ ...current, session: null }));
         return {
@@ -210,12 +221,14 @@ export function createGame({ clock, createId, initialState }: GameDependencies):
           totalStudyMs: state.totalStudyMs,
           unlockedRooms: [],
           newAchievements: [],
+          level: { before: levelBefore.level, after: levelBefore.level, xpGained: 0 },
         };
       }
 
       const totalStudyMs = state.totalStudyMs + finished.durationMs;
       const rewards = rewardsBetween(state.totalStudyMs, totalStudyMs);
       const history = [finished, ...state.history];
+      const levelAfter = playerLevel({ ...state, history }, today);
       update(() => ({
         ...state,
         session: null,
@@ -235,6 +248,11 @@ export function createGame({ clock, createId, initialState }: GameDependencies):
         newAchievements:
           chronicleOf(history).entries.find(({ entry }) => entry.id === finished.id)
             ?.achievements ?? [],
+        level: {
+          before: levelBefore.level,
+          after: levelAfter.level,
+          xpGained: levelAfter.xp - levelBefore.xp,
+        },
       };
     },
 

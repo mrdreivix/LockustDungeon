@@ -305,6 +305,17 @@ export interface DungeonProgress {
   readonly rooms: number;
   /** The last room explored, if any. */
   readonly last: ExploredRoom | null;
+  /** Every room explored for a key that counted, in the order it happened. */
+  readonly steps: readonly DungeonStep[];
+}
+
+/** One room explored for a key, as it counted. */
+export interface DungeonStep {
+  readonly at: Millis;
+  readonly floor: number;
+  readonly kind: RoomKind;
+  /** The floor the stairs opened, if they did. */
+  readonly opened: number | null;
 }
 
 /** Rooms explored for keys when every floor is done (entrances come free). */
@@ -319,6 +330,7 @@ export const ALL_ROOMS = Array.from({ length: FLOOR_COUNT }, (_, i) => roomCount
 export function dungeonProgress(state: DungeonState): DungeonProgress {
   const explored = new Map<number, Set<number>>([[1, new Set([0])]]);
   const treasures = new Set<number>();
+  const steps: DungeonStep[] = [];
   let deepest = 1;
   let xp = 0;
   let rooms = 0;
@@ -334,12 +346,15 @@ export function dungeonProgress(state: DungeonState): DungeonProgress {
     if ((room.kind === 'treasure' || room.kind === 'hoard') && treasureOn(entry.floor)) {
       treasures.add(entry.floor);
     }
+    let opened: number | null = null;
     if (room.kind === 'stairs' && entry.floor === deepest) {
       deepest = entry.floor + 1;
+      opened = deepest;
       explored.set(deepest, new Set([0]));
     }
+    steps.push({ at: entry.at, floor: entry.floor, kind: room.kind, opened });
   }
-  return { explored, deepest, xp, level: levelOf(xp), treasures, rooms, last };
+  return { explored, deepest, xp, level: levelOf(xp), treasures, rooms, last, steps };
 }
 
 type Reach = Pick<DungeonProgress, 'explored' | 'deepest'>;

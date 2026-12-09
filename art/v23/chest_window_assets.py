@@ -11,10 +11,11 @@ Needs Python 3 with numpy, opencv-python and Pillow. Writes into OUT_DIR (WebP):
                         picture: corners of 120 px hold the brackets whole, the rest stretches)
     close.webp          the round golden button with the cross
     sparkles.webp       the two little sparkles after the title
+    plaque.webp         the purple plaque: both ends with their brackets and a strip of plain
+                        board between them, which the game stretches (a 9-slice picture;
+                        src/ui/Plaque.tsx)
   for src/assets/chest/:
     chest.webp          the open chest full of treasure, beside the title
-    plaque.webp         the purple plaque: both ends with their brackets and a strip of plain
-                        board between them, which the game stretches (a 9-slice picture)
     space-free.webp     a free space: cream tile with gold edges and two sparkles
     space-filled.webp   the same tile without the sparkles, for a space with a thing in it
     space-locked.webp   a space that is not open yet: purple planks, iron corners, padlock;

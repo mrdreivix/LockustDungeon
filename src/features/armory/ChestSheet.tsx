@@ -14,6 +14,7 @@ import { pl } from '../../i18n/pl';
 import { useGameActions } from '../../state/react/gameContext';
 import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
+import { Plaque } from '../../ui/Plaque';
 import { Sheet } from '../../ui/Sheet';
 import shared from './ArmorySheets.module.css';
 import styles from './ChestSheet.module.css';
@@ -45,7 +46,7 @@ export function ChestSheet({ open, view, onClose }: ChestSheetProps) {
       look="framed"
       art={<img src={chestPictureUrl} alt="" width={395} height={425} />}
     >
-      <Plaque view={view} />
+      <ChestPlaque view={view} />
       <Spaces view={view} />
       {shut ? (
         <p className={styles.note}>
@@ -59,40 +60,26 @@ export function ChestSheet({ open, view, onClose }: ChestSheetProps) {
 }
 
 /** The purple plaque: how full the chest is and when it grows — or, while shut, when it opens. */
-function Plaque({ view }: { readonly view: ArmoryView }) {
+function ChestPlaque({ view }: { readonly view: ArmoryView }) {
   const { armory, totalStudyMs } = view;
   if (armory.spaces === 0) {
-    const fraction = Math.min(1, totalStudyMs / CHEST_OPENS_AT);
     return (
-      <div className={styles.plaque}>
-        <p className={styles.plaqueTitle}>{pl.chest.shut}</p>
-        <p className={styles.plaqueText}>
-          {pl.chest.opens(CHEST_OPENS_AT, CHEST_OPENS_AT - totalStudyMs)}
-        </p>
-        <div
-          className={styles.track}
-          role="progressbar"
-          aria-label={pl.chest.progressLabel}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(fraction * 100)}
-        >
-          <div className={styles.fill} style={{ width: `${fraction * 100}%` }} />
-        </div>
-      </div>
+      <Plaque
+        title={pl.chest.shut}
+        text={pl.chest.opens(CHEST_OPENS_AT, CHEST_OPENS_AT - totalStudyMs)}
+        progress={{ fraction: totalStudyMs / CHEST_OPENS_AT, label: pl.chest.progressLabel }}
+      />
     );
   }
   const nextSpaceIn =
     armory.spaces < CHEST_MAX_SPACES ? chestSpaceOpensAt(armory.spaces) - totalStudyMs : null;
   return (
-    <div className={styles.plaque}>
-      <p className={styles.plaqueTitle}>{pl.chest.hint(armory.stored.length, armory.spaces)}</p>
-      <p className={styles.plaqueText}>
-        {nextSpaceIn === null
-          ? pl.chest.biggest(CHEST_MAX_SPACES)
-          : pl.chest.nextSpace(nextSpaceIn)}
-      </p>
-    </div>
+    <Plaque
+      title={pl.chest.hint(armory.stored.length, armory.spaces)}
+      text={
+        nextSpaceIn === null ? pl.chest.biggest(CHEST_MAX_SPACES) : pl.chest.nextSpace(nextSpaceIn)
+      }
+    />
   );
 }
 
