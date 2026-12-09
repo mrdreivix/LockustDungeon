@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { CosmeticId } from '../../domain/wardrobe';
+import { starPath } from '../../ui/icons/starPath';
 
 /** Same ink as the outlines in the room pictures; the colours match Pufek's real clothes. */
 const OUTLINE = '#241A3F';
@@ -33,18 +34,6 @@ export function CosmeticIcon({ item, size = 48, className }: CosmeticIconProps) 
     >
       {DRAWINGS[item]}
     </svg>
-  );
-}
-
-function star(cx: number, cy: number, outer: number, inner: number): string {
-  return (
-    Array.from({ length: 10 }, (_, i) => {
-      const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-      const r = i % 2 === 0 ? outer : inner;
-      const x = cx + r * Math.cos(angle);
-      const y = cy + r * Math.sin(angle);
-      return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
-    }).join('') + 'Z'
   );
 }
 
@@ -86,8 +75,8 @@ const DRAWINGS: Readonly<Record<CosmeticId, ReactNode>> = {
     <>
       <path d="M11 36 27 5l9 31z" fill="#6A4FD8" {...line} />
       <ellipse cx="24" cy="37" rx="19" ry="5" fill="#5B3FD6" {...line} />
-      <path d={star(25, 23, 4.5, 1.9)} fill={GOLD} />
-      <path d={star(20, 31, 2.6, 1.1)} fill={GOLD} />
+      <path d={starPath(25, 23, 4.5, 1.9)} fill={GOLD} />
+      <path d={starPath(20, 31, 2.6, 1.1)} fill={GOLD} />
     </>
   ),
   readingGlasses: (

@@ -6,7 +6,6 @@ import { bump, hash01, hashRange, loopPhase, LOOP, TAU, wave } from '../core/mat
 import {
   addGlow,
   circle,
-  dot,
   ellipse,
   fade,
   fill,
@@ -20,6 +19,8 @@ import {
 import { picture } from '../core/picture';
 import type { Rect, Scene } from '../core/scene';
 import { drawPufek } from '../creature/paintedPufek';
+import { drawHearthFire, type Hearth } from '../props/hearth';
+import { drawSpotLight, type SpotLight } from '../props/spotLight';
 import { blink, drawStandIn, ROOM_HEIGHT, ROOM_WIDTH, type RoomSceneProps } from './common';
 import { drawPaintedWindow, type PaintedWindow } from './paintedWindow';
 
@@ -68,17 +69,11 @@ export const KITCHEN_STATIONS: Readonly<Record<CraftingStation, Rect>> = {
   stove: { x: 530, y: 404, width: 246, height: 344 },
 };
 
-interface StationLight {
-  readonly center: Point;
-  readonly radius: number;
-  /** Where the twinkles of a highlighted station appear. */
-  readonly sparkles: readonly Point[];
-}
-
-const STATION_LIGHT: Readonly<Record<CraftingStation, StationLight>> = {
+const STATION_LIGHT: Readonly<Record<CraftingStation, SpotLight>> = {
   cauldron: {
     center: [CX, CY - 120],
     radius: 200,
+    large: true,
     sparkles: [
       [CX - 106, CY - 196],
       [CX + 108, CY - 208],
@@ -89,6 +84,7 @@ const STATION_LIGHT: Readonly<Record<CraftingStation, StationLight>> = {
   stove: {
     center: [650, 590],
     radius: 200,
+    large: true,
     sparkles: [
       [540, 488],
       [752, 428],
@@ -99,7 +95,13 @@ const STATION_LIGHT: Readonly<Record<CraftingStation, StationLight>> = {
 };
 
 /** Measured on the painting. */
-const FIRE: Point = [392, 570];
+const HEARTH: Hearth = {
+  fire: [392, 570],
+  glow: { radius: 150, alpha: 0.1, flicker: 0.14 },
+  floorGlow: { y: 700, radius: 230, alpha: 0.06, flicker: 0.08 },
+  opening: { left: 320, right: 456, archY: 514, bottom: 628 },
+  sparks: { fromY: 606, rise: 160, spread: 42, size: 2.6, seed: 300 },
+};
 const OVEN_WINDOW: Point = [628, 610];
 const KETTLE_SPOUT: Point = [669, 446];
 const PANCAKES: Point = [609, 450];
@@ -178,42 +180,19 @@ export function drawKitchen(ctx: Ctx, t: number, props: KitchenSceneProps): void
   }
   drawKitchenBackdrop(ctx, t, props.daylight);
   drawCauldronStation(ctx, t, props);
-  if (props.highlight) drawStationHighlight(ctx, t, STATION_LIGHT[props.highlight]);
+  if (props.highlight) drawSpotLight(ctx, t, STATION_LIGHT[props.highlight]);
   vignette(ctx, ROOM_WIDTH, ROOM_HEIGHT, 0.3, CX, 600);
 }
 
 /** The painted room and its living details, without Pufek and the cauldron. */
 function drawKitchenBackdrop(ctx: Ctx, t: number, daylight: number): void {
   painting.draw(ctx, 0, 0, ROOM_WIDTH, ROOM_HEIGHT);
-  drawFirelight(ctx, t);
+  drawHearthFire(ctx, t, HEARTH);
   drawPaintedWindow(ctx, t, KITCHEN_WINDOW, daylight);
   drawGlowingGlass(ctx, t);
   addGlow(ctx, ...OVEN_WINDOW, 95, '#FFB347', 0.12 + 0.08 * wave(t, 2));
   drawSteam(ctx, t, KETTLE_SPOUT, -30, 90, 0.75);
   drawSteam(ctx, t + 0.9, PANCAKES, 8, 60, 0.35);
-}
-
-/** The painted fire flickers: its light breathes and sparks fly up from the logs. */
-function drawFirelight(ctx: Ctx, t: number): void {
-  const flicker = 0.5 + 0.3 * wave(t, 3) + 0.2 * wave(t, 7, 1.3);
-  const [x, y] = FIRE;
-  addGlow(ctx, x, y, 150, '#FF9A3C', 0.1 + 0.14 * flicker);
-  addGlow(ctx, x, 700, 230, '#FF8A2A', 0.06 + 0.08 * flicker);
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(320, 628);
-  ctx.lineTo(320, 514);
-  ctx.arc(388, 514, 68, Math.PI, 0);
-  ctx.lineTo(456, 628);
-  ctx.closePath();
-  ctx.clip();
-  for (let i = 0; i < 9; i++) {
-    const k = loopPhase(t, 0.7, hash01(i + 300));
-    const sx = x + hashRange(i + 310, -42, 42) + Math.sin(TAU * k * 2 + i) * 8;
-    dot(ctx, sx, 606 - k * 160, 2.6 * (1 - k) + 0.8, `rgba(255,${190 + 50 * k},110,${1 - k})`);
-  }
-  ctx.restore();
 }
 
 /** Potions and dungeon mushrooms glow softly, and now and then a bottle twinkles. */
@@ -306,16 +285,4 @@ function drawCauldronStation(ctx: Ctx, t: number, props: KitchenSceneProps): voi
     stroke(ctx, '#C98B5B', 8);
   }
   ctx.restore();
-}
-
-/** Warm light and twinkles over the station the player points at. */
-function drawStationHighlight(ctx: Ctx, t: number, light: StationLight): void {
-  const [x, y] = light.center;
-  addGlow(ctx, x, y, light.radius, '#FFE3A0', 0.34 + 0.08 * wave(t, 1));
-  light.sparkles.forEach(([sx, sy], i) => {
-    const k = loopPhase(t, 1, i / light.sparkles.length);
-    const alpha = bump(k, 0, 1);
-    addGlow(ctx, sx, sy, 30, '#FFF1B0', 0.5 * alpha);
-    sparkle(ctx, sx, sy, 14 + 10 * k, 0.6 * k, '#FFF6C8', alpha);
-  });
 }

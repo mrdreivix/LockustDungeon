@@ -10,6 +10,7 @@ import { addGlow, dot, sparkle, vignette, type Ctx, type Point } from '../core/p
 import { picture, type Picture } from '../core/picture';
 import type { Rect, Scene } from '../core/scene';
 import { drawPufek } from '../creature/paintedPufek';
+import { drawHearthFire, type Hearth } from '../props/hearth';
 import { blink, drawStandIn, ROOM_HEIGHT, ROOM_WIDTH, type RoomSceneProps } from './common';
 import { drawPaintedWindow, type PaintedWindow } from './paintedWindow';
 
@@ -148,9 +149,13 @@ const SHOP_WINDOW: PaintedWindow = {
 };
 
 /** Measured on the painting. */
-const FIRE: Point = [333, 488];
-/** The opening of the fireplace, where the sparks fly: an arch on two straight sides. */
-const HEARTH = { left: 266, right: 402, archY: 452, bottom: 522 } as const;
+const HEARTH: Hearth = {
+  fire: [333, 488],
+  glow: { radius: 150, alpha: 0.12, flicker: 0.14 },
+  floorGlow: { y: 620, radius: 250, alpha: 0.05, flicker: 0.07 },
+  opening: { left: 266, right: 402, archY: 452, bottom: 522 },
+  sparks: { fromY: 512, rise: 120, spread: 40, size: 2.4, seed: 1200 },
+};
 const WALL_LANTERNS: readonly Point[] = [
   [250, 300],
   [420, 300],
@@ -202,7 +207,7 @@ export function drawShop(ctx: Ctx, t: number, props: ShopSceneProps): void {
   drawPaintedWindow(ctx, t, SHOP_WINDOW, props.daylight);
   const pose = keeperPose(t, props.greetedAt);
   drawKeeper(ctx, pose);
-  drawFirelight(ctx, t);
+  drawHearthFire(ctx, t, HEARTH);
   drawWallLanterns(ctx, t);
   drawMagicLantern(ctx, t, lanternGlass(pose), props.highlight === true);
   drawGlints(ctx, t);
@@ -210,31 +215,6 @@ export function drawShop(ctx: Ctx, t: number, props: ShopSceneProps): void {
   if (props.highlight) drawKeeperLight(ctx, t);
   if (props.showCreature !== false) drawCustomer(ctx, t, props);
   vignette(ctx, ROOM_WIDTH, ROOM_HEIGHT, 0.3, 390, 560);
-}
-
-/** The painted fire flickers: its light breathes and sparks fly up from the logs. */
-function drawFirelight(ctx: Ctx, t: number): void {
-  const flicker = 0.5 + 0.3 * wave(t, 3) + 0.2 * wave(t, 7, 1.3);
-  const [x, y] = FIRE;
-  addGlow(ctx, x, y, 150, '#FF9A3C', 0.12 + 0.14 * flicker);
-  addGlow(ctx, x, 620, 250, '#FF8A2A', 0.05 + 0.07 * flicker);
-
-  const { left, right, archY, bottom } = HEARTH;
-  const radius = (right - left) / 2;
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(left, bottom);
-  ctx.lineTo(left, archY);
-  ctx.arc(left + radius, archY, radius, Math.PI, 0);
-  ctx.lineTo(right, bottom);
-  ctx.closePath();
-  ctx.clip();
-  for (let i = 0; i < 9; i++) {
-    const k = loopPhase(t, 0.7, hash01(i + 1200));
-    const sx = x + hashRange(i + 1210, -40, 40) + Math.sin(TAU * k * 2 + i) * 8;
-    dot(ctx, sx, 512 - k * 120, 2.4 * (1 - k) + 0.8, `rgba(255,${190 + 50 * k},110,${1 - k})`);
-  }
-  ctx.restore();
 }
 
 function drawWallLanterns(ctx: Ctx, t: number): void {

@@ -42,3 +42,28 @@ export function loopPhase(t: number, speed = 1, offset = 0): number {
   const value = (t / LOOP) * speed + offset;
   return value - Math.floor(value);
 }
+
+// ----- easing: 0…1 in, 0…1 out -----
+
+/** Slow at both ends (Hermite smoothstep); takes any input and clamps it to 0…1 first. */
+export function smoothstep(x: number): number {
+  const k = clamp(x);
+  return k * k * (3 - 2 * k);
+}
+
+/** Fast at first, slowing to a stop. */
+export function easeOut(x: number): number {
+  return 1 - (1 - x) * (1 - x);
+}
+
+/** Speeding up, then slowing down. */
+export function easeInOut(x: number): number {
+  return x < 0.5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x);
+}
+
+/** Overshoots a little and settles: for things that pop. */
+export function backOut(x: number): number {
+  const c = 1.70158;
+  const k = x - 1;
+  return 1 + (c + 1) * k * k * k + c * k * k;
+}

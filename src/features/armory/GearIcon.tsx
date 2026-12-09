@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { GearId } from '../../domain/armory';
+import { starPath } from '../../ui/icons/starPath';
 
 /** Same ink as the outlines in the room pictures; the colours match the gear Pufek holds. */
 const OUTLINE = '#241A3F';
@@ -74,18 +75,6 @@ function charm(pendant: ReactNode): ReactNode {
   );
 }
 
-function star(cx: number, cy: number, outer: number, inner: number, points = 5): string {
-  return (
-    Array.from({ length: points * 2 }, (_, i) => {
-      const angle = -Math.PI / 2 + (i * Math.PI) / points;
-      const r = i % 2 === 0 ? outer : inner;
-      const x = cx + r * Math.cos(angle);
-      const y = cy + r * Math.sin(angle);
-      return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
-    }).join('') + 'Z'
-  );
-}
-
 const HEATER = 'M9 9q15-4 30 0v15q-2 13-15 20Q11 37 9 24z';
 
 const DRAWINGS: Readonly<Record<GearId, ReactNode>> = {
@@ -135,7 +124,7 @@ const DRAWINGS: Readonly<Record<GearId, ReactNode>> = {
         {...thin}
         transform="rotate(-55 20 32)"
       />
-      <path d={star(41, 22, 3.4, 1.3, 4)} fill="#FFFFFF" />
+      <path d={starPath(41, 22, 3.4, 1.3, 4)} fill="#FFFFFF" />
     </>
   ),
   knightSword: sword(
@@ -150,7 +139,7 @@ const DRAWINGS: Readonly<Record<GearId, ReactNode>> = {
     },
     <>
       <circle cx="24" cy="32.3" r="2.2" fill="#4FB0FF" {...thin} strokeWidth={1.4} />
-      <path d={star(19, 12, 3.6, 1.3, 4)} fill="#FFFFFF" />
+      <path d={starPath(19, 12, 3.6, 1.3, 4)} fill="#FFFFFF" />
     </>,
   ),
   leatherVest: (
@@ -194,9 +183,9 @@ const DRAWINGS: Readonly<Record<GearId, ReactNode>> = {
       <path d="M17 6h14l4 6 5 30H8l5-30z" fill="#6A4FD8" {...line} />
       <path d="M22 6h4v36h-4z" fill={GOLD} {...thin} />
       <path d="M17 6q7 6 14 0" fill="none" stroke={OUTLINE} strokeWidth={2.2} />
-      <path d={star(14.5, 22, 2.6, 1.1)} fill="#FFE38A" />
-      <path d={star(33, 28, 2.6, 1.1)} fill="#FFE38A" />
-      <path d={star(13, 35, 2.2, 0.9)} fill="#FFE38A" />
+      <path d={starPath(14.5, 22, 2.6, 1.1)} fill="#FFE38A" />
+      <path d={starPath(33, 28, 2.6, 1.1)} fill="#FFE38A" />
+      <path d={starPath(13, 35, 2.2, 0.9)} fill="#FFE38A" />
     </>
   ),
   woodenShield: (
@@ -231,7 +220,7 @@ const DRAWINGS: Readonly<Record<GearId, ReactNode>> = {
       />
       <path d={HEATER} fill="none" stroke="#E8FBFF" strokeWidth={3} />
       <path d={HEATER} fill="none" {...line} />
-      <path d={star(16, 15, 3.4, 1.2, 4)} fill="#FFFFFF" />
+      <path d={starPath(16, 15, 3.4, 1.2, 4)} fill="#FFFFFF" />
     </>
   ),
   luckyClover: charm(
@@ -261,7 +250,7 @@ const DRAWINGS: Readonly<Record<GearId, ReactNode>> = {
   ),
   sunAmulet: charm(
     <>
-      <path d={star(24, 30, 12.5, 7.5, 8)} fill="#FFB547" {...thin} />
+      <path d={starPath(24, 30, 12.5, 7.5, 8)} fill="#FFB547" {...thin} />
       <circle cx="24" cy="30" r="5.8" fill="#FFE07A" {...thin} />
     </>,
   ),

@@ -1,4 +1,4 @@
-import { clamp } from '../core/math';
+import { clamp, smoothstep } from '../core/math';
 import type { Point } from '../core/paint';
 import type { Rect } from '../core/scene';
 
@@ -193,13 +193,9 @@ export function lookedAtSpot(
 }
 
 function focusLevel(focus: SpotFocus, t: number): number {
-  const rise = smooth(clamp((t - focus.since) / REACTION_IN));
-  const fall = focus.until === null ? 0 : smooth(clamp((t - focus.until) / REACTION_OUT));
+  const rise = smoothstep((t - focus.since) / REACTION_IN);
+  const fall = focus.until === null ? 0 : smoothstep((t - focus.until) / REACTION_OUT);
   return rise * (1 - fall);
-}
-
-function smooth(x: number): number {
-  return x * x * (3 - 2 * x);
 }
 
 /** 0 … 1 through a repeating show of `period` seconds; `still` in a still picture. */

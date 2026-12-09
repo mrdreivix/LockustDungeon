@@ -4,6 +4,7 @@ import { addGlow, dot, sparkle, vignette, type Ctx, type Point } from '../core/p
 import { picture } from '../core/picture';
 import type { Rect, Scene } from '../core/scene';
 import { drawPufek as drawPaintedPufek } from '../creature/paintedPufek';
+import { drawSpotLight, type SpotLight } from '../props/spotLight';
 import { blink, drawStandIn, ROOM_HEIGHT, ROOM_WIDTH, type RoomSceneProps } from './common';
 
 /*
@@ -65,13 +66,6 @@ const GLINTS: readonly Point[] = [
   [728, 176],
 ];
 const PUFEK_FEET: Point = [390, 850];
-
-interface SpotLight {
-  readonly center: Point;
-  readonly radius: number;
-  /** Where the twinkles of the lit-up spot appear. */
-  readonly sparkles: readonly Point[];
-}
 
 const SPOT_LIGHT: Readonly<Record<ChronicleSpot, SpotLight>> = {
   medals: {
@@ -147,17 +141,6 @@ function drawGlints(ctx: Ctx, t: number): void {
     sparkle(ctx, x, y, 12, k * 0.8, '#FFFFFF', bump(k, 0, 0.25));
   });
   addGlow(ctx, 722, 186, 40, '#7FC4FF', 0.18 + 0.1 * wave(t, 1));
-}
-
-/** A warm glow over the board or the book, with twinkles coming and going. */
-function drawSpotLight(ctx: Ctx, t: number, light: SpotLight): void {
-  addGlow(ctx, ...light.center, light.radius, '#FFE3A0', 0.3 + 0.08 * wave(t, 1));
-  light.sparkles.forEach(([x, y], i) => {
-    const k = loopPhase(t, 1, i / light.sparkles.length);
-    const alpha = bump(k, 0, 1);
-    addGlow(ctx, x, y, 26, '#FFF1B0', 0.5 * alpha);
-    sparkle(ctx, x, y, 12 + 9 * k, 0.6 * k, '#FFF6C8', alpha);
-  });
 }
 
 /** Specks of dust drift up through the candlelight. */

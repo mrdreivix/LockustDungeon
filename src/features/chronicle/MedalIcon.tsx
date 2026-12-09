@@ -1,4 +1,5 @@
 import type { AchievementGroup } from '../../domain/achievements';
+import { starPath } from '../../ui/icons/starPath';
 
 /** Same ink as the outlines in the room pictures. */
 const OUTLINE = '#241A3F';
@@ -32,14 +33,7 @@ const LOCKED: MedalColors = {
 };
 
 /** A five-pointed star in the middle of the disc. */
-const STAR =
-  Array.from({ length: 10 }, (_, i) => {
-    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-    const radius = i % 2 === 0 ? 6.4 : 2.7;
-    const x = 24 + radius * Math.cos(angle);
-    const y = 31 + radius * Math.sin(angle);
-    return `${i === 0 ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)}`;
-  }).join('') + 'Z';
+const STAR = starPath(24, 31, 6.4, 2.7);
 
 interface MedalIconProps {
   readonly group: AchievementGroup;

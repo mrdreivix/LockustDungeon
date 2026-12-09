@@ -1,5 +1,5 @@
 import wardrobePaintingUrl from '../../assets/rooms/wardrobe.webp';
-import { bump, hashRange, loopPhase, progress, TAU, wave } from '../core/math';
+import { hashRange, loopPhase, progress, TAU, wave } from '../core/math';
 import {
   addGlow,
   circle,
@@ -14,6 +14,7 @@ import {
 import { picture } from '../core/picture';
 import type { Rect, Scene } from '../core/scene';
 import { drawPufek as drawPaintedPufek } from '../creature/paintedPufek';
+import { drawSpotLight, type SpotLight } from '../props/spotLight';
 import { drawStandIn, ROOM_HEIGHT, ROOM_WIDTH, type RoomSceneProps } from './common';
 
 /*
@@ -44,15 +45,19 @@ const painting = picture(wardrobePaintingUrl);
 
 /** How long the puff of smoke of a change lasts, in seconds. */
 const PUFF_SECONDS = 0.45;
-/** Twinkles over the clothes when the wardrobe is pointed at. */
-const CLOSET_SPARKLES: readonly Point[] = [
-  [62, 300],
-  [122, 276],
-  [178, 300],
-  [232, 292],
-  [88, 560],
-  [240, 545],
-];
+/** The light over the wardrobe when it is pointed at, twinkling on the clothes. */
+const CLOSET_LIGHT: SpotLight = {
+  center: [160, 410],
+  radius: 230,
+  sparkles: [
+    [62, 300],
+    [122, 276],
+    [178, 300],
+    [232, 292],
+    [88, 560],
+    [240, 545],
+  ],
+};
 
 const BULBS: readonly Point[] = [
   [17, 88],
@@ -82,7 +87,7 @@ export function drawWardrobe(ctx: Ctx, t: number, props: WardrobeSceneProps): vo
   painting.draw(ctx, 0, 0, ROOM_WIDTH, ROOM_HEIGHT);
   drawStringLights(ctx, t);
   drawMirrorGleam(ctx, t);
-  if (props.highlight) drawClosetLight(ctx, t);
+  if (props.highlight) drawSpotLight(ctx, t, CLOSET_LIGHT);
   if (props.showCreature !== false) drawPufek(ctx, t, props);
   vignette(ctx, ROOM_WIDTH, ROOM_HEIGHT, 0.28, 440, 520);
 }
@@ -113,17 +118,6 @@ function drawMirrorGleam(ctx: Ctx, t: number): void {
   ctx.fillStyle = band;
   ctx.fillRect(-120, -26, 240, 52);
   ctx.restore();
-}
-
-/** A warm glow over the wardrobe, with twinkles coming and going on the clothes. */
-function drawClosetLight(ctx: Ctx, t: number): void {
-  addGlow(ctx, 160, 410, 230, '#FFE3A0', 0.3 + 0.08 * wave(t, 1));
-  CLOSET_SPARKLES.forEach(([x, y], i) => {
-    const k = loopPhase(t, 1, i / CLOSET_SPARKLES.length);
-    const alpha = bump(k, 0, 1);
-    addGlow(ctx, x, y, 26, '#FFF1B0', 0.5 * alpha);
-    sparkle(ctx, x, y, 12 + 9 * k, 0.6 * k, '#FFF6C8', alpha);
-  });
 }
 
 /** Pufek shows off his outfit in front of the mirror. */

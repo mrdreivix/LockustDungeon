@@ -1,22 +1,15 @@
 import armoryWindowDayUrl from '../../assets/rooms/armory-window-day.webp';
 import armoryPaintingUrl from '../../assets/rooms/armory.webp';
-import { bump, hash01, hashRange, loopPhase, progress, TAU, wave } from '../core/math';
-import {
-  addGlow,
-  dot,
-  ellipse,
-  fade,
-  sparkle,
-  vignette,
-  type Ctx,
-  type Point,
-} from '../core/paint';
+import { bump, hash01, loopPhase, progress, wave } from '../core/math';
+import { addGlow, ellipse, fade, sparkle, vignette, type Ctx, type Point } from '../core/paint';
 import { picture } from '../core/picture';
 import type { Rect, Scene } from '../core/scene';
 import type { ArmorKind, CharmKind, CreatureLook } from '../creature/creature';
 import { drawPufek } from '../creature/paintedPufek';
 import { padlock } from '../props/decor';
 import { drawShield, drawWeapon, type ShieldKind, type WeaponKind } from '../props/gear';
+import { drawHearthFire, type Hearth } from '../props/hearth';
+import { drawSpotLight, type SpotLight } from '../props/spotLight';
 import { blink, drawStandIn, ROOM_HEIGHT, ROOM_WIDTH, type RoomSceneProps } from './common';
 import { drawPaintedWindow, type PaintedWindow } from './paintedWindow';
 import { drawChangePuff } from './wardrobe';
@@ -105,7 +98,13 @@ const ARMORY_WINDOW: PaintedWindow = {
 };
 
 /** Measured on the painting. */
-const FIRE: Point = [392, 566];
+const HEARTH: Hearth = {
+  fire: [392, 566],
+  glow: { radius: 160, alpha: 0.12, flicker: 0.14 },
+  floorGlow: { y: 740, radius: 260, alpha: 0.06, flicker: 0.08 },
+  opening: { left: 330, right: 456, archY: 534, bottom: 630 },
+  sparks: { fromY: 604, rise: 140, spread: 40, size: 2.6, seed: 900 },
+};
 const LANTERNS: readonly Point[] = [
   [252, 292],
   [527, 292],
@@ -140,16 +139,11 @@ const BREASTPLATE = { x: 521, y: 472, rx: 36, ry: 56 } as const;
 const PUFEK_FEET: Point = [318, 884];
 const PUFEK_SCALE = 1.12;
 
-interface SpotLight {
-  readonly center: Point;
-  readonly radius: number;
-  readonly sparkles: readonly Point[];
-}
-
 const SPOT_LIGHTS: Readonly<Record<ArmorySpot, SpotLight>> = {
   rack: {
     center: [105, 700],
     radius: 190,
+    large: true,
     sparkles: [
       [52, 574],
       [118, 712],
@@ -161,6 +155,7 @@ const SPOT_LIGHTS: Readonly<Record<ArmorySpot, SpotLight>> = {
   chest: {
     center: [682, 704],
     radius: 170,
+    large: true,
     sparkles: [
       [612, 650],
       [718, 662],
@@ -178,7 +173,7 @@ export function drawArmory(ctx: Ctx, t: number, props: ArmorySceneProps): void {
   }
   painting.draw(ctx, 0, 0, ROOM_WIDTH, ROOM_HEIGHT);
   drawPaintedWindow(ctx, t, ARMORY_WINDOW, props.daylight);
-  drawFirelight(ctx, t);
+  drawHearthFire(ctx, t, HEARTH);
   drawLanterns(ctx, t);
   drawJewels(ctx, t);
   drawArmorGleam(ctx, t);
@@ -220,29 +215,6 @@ export function drawArmedPufek(
     const [hx, hy] = pufek.handLeft;
     drawShield(ctx, gear.shield, [hx + 4 * scale, hy - 2 * scale], scale, t);
   }
-}
-
-/** The painted fire flickers: its light breathes and sparks fly up from the logs. */
-function drawFirelight(ctx: Ctx, t: number): void {
-  const flicker = 0.5 + 0.3 * wave(t, 3) + 0.2 * wave(t, 7, 1.3);
-  const [x, y] = FIRE;
-  addGlow(ctx, x, y, 160, '#FF9A3C', 0.12 + 0.14 * flicker);
-  addGlow(ctx, x, 740, 260, '#FF8A2A', 0.06 + 0.08 * flicker);
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(330, 630);
-  ctx.lineTo(330, 534);
-  ctx.arc(393, 534, 63, Math.PI, 0);
-  ctx.lineTo(456, 630);
-  ctx.closePath();
-  ctx.clip();
-  for (let i = 0; i < 9; i++) {
-    const k = loopPhase(t, 0.7, hash01(i + 900));
-    const sx = x + hashRange(i + 910, -40, 40) + Math.sin(TAU * k * 2 + i) * 8;
-    dot(ctx, sx, 604 - k * 140, 2.6 * (1 - k) + 0.8, `rgba(255,${190 + 50 * k},110,${1 - k})`);
-  }
-  ctx.restore();
 }
 
 function drawLanterns(ctx: Ctx, t: number): void {
@@ -289,17 +261,5 @@ function drawTreasure(ctx: Ctx, t: number): void {
     const k = loopPhase(t, 0.6, i / TREASURE.length);
     const alpha = bump(k, 0, 0.5);
     sparkle(ctx, x, y, 9 + 6 * alpha, 0.4 * k, '#FFF6D8', alpha);
-  });
-}
-
-/** Warm light and twinkles over the thing the player points at. */
-function drawSpotLight(ctx: Ctx, t: number, light: SpotLight): void {
-  const [x, y] = light.center;
-  addGlow(ctx, x, y, light.radius, '#FFE3A0', 0.34 + 0.08 * wave(t, 1));
-  light.sparkles.forEach(([sx, sy], i) => {
-    const k = loopPhase(t, 1, i / light.sparkles.length);
-    const alpha = bump(k, 0, 1);
-    addGlow(ctx, sx, sy, 30, '#FFF1B0', 0.5 * alpha);
-    sparkle(ctx, sx, sy, 14 + 10 * k, 0.6 * k, '#FFF6C8', alpha);
   });
 }

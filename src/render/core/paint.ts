@@ -46,6 +46,18 @@ export function dot(ctx: Ctx, x: number, y: number, r: number, paint: Paint): vo
   fill(ctx, paint);
 }
 
+/** Applies `transform` (a turn, a stretch…) around `point`: the point itself stays put. */
+export function aroundPoint(ctx: Ctx, [x, y]: Point, transform: () => void): void {
+  ctx.translate(x, y);
+  transform();
+  ctx.translate(-x, -y);
+}
+
+/** Turns the canvas by `angle` around `point`. */
+export function rotateAround(ctx: Ctx, point: Point, angle: number): void {
+  aroundPoint(ctx, point, () => ctx.rotate(angle));
+}
+
 /** Multiplies the current opacity, so nested fades combine naturally. */
 export function fade(ctx: Ctx, alpha: number): void {
   ctx.globalAlpha *= clamp(alpha);

@@ -15,13 +15,14 @@ import salonDeskPufekUrl from '../../assets/rooms/salon-desk-pufek.webp';
 import salonPufekScarfUrl from '../../assets/rooms/salon-pufek-scarf.webp';
 import salonPaintingUrl from '../../assets/rooms/salon.webp';
 import type { ClockFace } from '../../domain/time';
-import { bump, clamp, hash01, hashRange, loopPhase, TAU, wave } from '../core/math';
+import { bump, clamp, hash01, hashRange, loopPhase, smoothstep, TAU, wave } from '../core/math';
 import {
   addGlow,
   dot,
-  sparkle,
   ellipse,
   fill,
+  rotateAround,
+  sparkle,
   stroke,
   vignette,
   type Ctx,
@@ -480,15 +481,15 @@ function drawPufek(ctx: Ctx, t: number, props: SalonSceneProps, reaction: SpotRe
   const drift = Math.sin((TAU * t) / 6.1 + 0.4);
   ctx.save();
   ctx.translate(1.2 * pose.look[0], -0.6 * breath + 0.9 * pose.look[1] + pose.bob);
-  aroundPoint(ctx, NECK, 0.006 * drift + 0.003 * breath + 0.01 * pose.look[0]);
+  rotateAround(ctx, NECK, 0.006 * drift + 0.003 * breath + 0.01 * pose.look[0]);
   drawPiece(ctx, PUFEK.head);
   if (pose.eyes === 'happy') drawPiece(ctx, PUFEK.eyesHappy);
   else drawPiece(ctx, PUFEK.eyesClosed, clamp(pose.blink * 2.5 - 0.5, 0, 1));
   ctx.save();
-  aroundPoint(ctx, LEAF_STEM, 0.04 * Math.sin((TAU * t) / 2.7 + 0.9));
+  rotateAround(ctx, LEAF_STEM, 0.04 * Math.sin((TAU * t) / 2.7 + 0.9));
   drawPiece(ctx, PUFEK.leaves);
   ctx.restore();
-  aroundPoint(ctx, KEY_HOOK, 0.06 * Math.sin((TAU * t) / 3.1) + 0.02 * drift);
+  rotateAround(ctx, KEY_HOOK, 0.06 * Math.sin((TAU * t) / 3.1) + 0.02 * drift);
   drawPiece(ctx, PUFEK.key);
   ctx.restore();
   drawPiece(ctx, PUFEK.scarf);
@@ -515,11 +516,11 @@ function drawDeskPufek(ctx: Ctx, t: number): void {
   drawPiece(ctx, DESK.pufek);
   ctx.save();
   const swing = 0.07 * Math.sin((TAU * t) / 2.9) + 0.02 * Math.sin((TAU * t) / 7.3);
-  aroundPoint(ctx, DESK_KEY_HOOK, swing);
+  rotateAround(ctx, DESK_KEY_HOOK, swing);
   drawPiece(ctx, DESK.key);
   ctx.restore();
   ctx.save();
-  aroundPoint(ctx, DESK_WRIST, readingRock(t));
+  rotateAround(ctx, DESK_WRIST, readingRock(t));
   drawPiece(ctx, DESK.paw);
   ctx.restore();
   drawStarGlimmer(ctx, t, flare);
@@ -538,11 +539,6 @@ function readingRock(t: number): number {
       ? smoothstep(phase / LINE_END)
       : 1 - smoothstep((phase - LINE_END) / (1 - LINE_END));
   return 0.1 * (2 * along - 1) + 0.015 * Math.sin((TAU * t) / 0.9);
-}
-
-function smoothstep(x: number): number {
-  const k = clamp(x, 0, 1);
-  return k * k * (3 - 2 * k);
 }
 
 /** A read line's star flies from the page to his beret in this long. */
@@ -767,13 +763,6 @@ function drawSteam(ctx: Ctx, t: number): void {
     }
   });
   ctx.restore();
-}
-
-/** Turns the canvas by `angle` around `point` (the point stays put). */
-function aroundPoint(ctx: Ctx, [x, y]: Point, angle: number): void {
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-  ctx.translate(-x, -y);
 }
 
 function drawPiece(ctx: Ctx, { picture: piece, rect }: PufekPiece, alpha = 1): void {

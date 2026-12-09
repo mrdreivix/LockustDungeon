@@ -9,7 +9,7 @@ import leavesUrl from '../../assets/pufek/pufek-leaves.webp';
 import scarfUrl from '../../assets/pufek/pufek-scarf.webp';
 import tailUrl from '../../assets/pufek/pufek-tail.webp';
 import { clamp, TAU } from '../core/math';
-import { ellipse, fill, type Ctx, type Point } from '../core/paint';
+import { aroundPoint, ellipse, fill, rotateAround, type Ctx, type Point } from '../core/paint';
 import { picture, type Picture } from '../core/picture';
 import type { CreatureAnchors, CreatureLook } from './creature';
 
@@ -146,7 +146,7 @@ export function drawPufek(
 
   ctx.save();
   ctx.translate(m.headShift[0], m.headShift[1]);
-  aroundPoint(ctx, NECK, () => ctx.rotate(m.headTurn));
+  rotateAround(ctx, NECK, m.headTurn);
   drawBent(ctx, PARTS.earLeft, EAR_LEFT_BEND, m.earLeft);
   drawBent(ctx, PARTS.earRight, EAR_RIGHT_BEND, m.earRight);
   drawPart(ctx, PARTS.head);
@@ -154,11 +154,11 @@ export function drawPufek(
   if (pose.eyes === 'happy') drawPart(ctx, PARTS.eyesHappy);
   else if (closed > 0) drawPart(ctx, PARTS.eyesClosed, closed);
   ctx.save();
-  aroundPoint(ctx, LEAF_STEM, () => ctx.rotate(m.leaves));
+  rotateAround(ctx, LEAF_STEM, m.leaves);
   drawPart(ctx, PARTS.leaves);
   ctx.restore();
   ctx.save();
-  aroundPoint(ctx, KEY_HOOK, () => ctx.rotate(m.key));
+  rotateAround(ctx, KEY_HOOK, m.key);
   drawPart(ctx, PARTS.key);
   ctx.restore();
   const headMatrix = ctx.getTransform();
@@ -185,13 +185,6 @@ export function drawPufek(
     handRight: scene(bodyMatrix, PAW_SATCHEL),
     handRadius: 55 * k,
   };
-}
-
-/** Applies `transform` around `point` (the point stays put). */
-function aroundPoint(ctx: Ctx, point: Point, transform: () => void): void {
-  ctx.translate(point[0], point[1]);
-  transform();
-  ctx.translate(-point[0], -point[1]);
 }
 
 function drawPartNow(ctx: Ctx, p: Part, alpha = 1): void {

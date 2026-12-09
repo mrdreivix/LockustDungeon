@@ -1,4 +1,4 @@
-import { bump, hash01, TAU, wave } from '../core/math';
+import { backOut, bump, easeInOut, easeOut, hash01, TAU, wave } from '../core/math';
 import { addGlow, dot, fill, sparkle, stroke, type Ctx, type Point } from '../core/paint';
 import { drawSproutAt } from '../props/sprout';
 import { glyph, heart, musicNote } from '../props/charms';
@@ -308,23 +308,6 @@ export function switchOn(age: number): number {
   if (age < 0.25) return 1;
   if (age < 0.3) return 0.45;
   return 1;
-}
-
-// ----- easing -----
-
-function easeOut(x: number): number {
-  return 1 - (1 - x) * (1 - x);
-}
-
-function easeInOut(x: number): number {
-  return x < 0.5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x);
-}
-
-/** Overshoots a little and settles: things that pop. */
-function backOut(x: number): number {
-  const c = 1.70158;
-  const k = x - 1;
-  return 1 + (c + 1) * k * k * k + c * k * k;
 }
 
 /** Shared by the clock: eases its hands round one full turn. */
