@@ -27,6 +27,8 @@ Co już jest (wszystko wygenerowane w Gemini):
 | `src/assets/rooms/cellar.webp`               | Piwnica                                                                    |
 | `src/assets/house/day.webp`, `night.webp`    | mapa domu w dzień i w nocy                                                 |
 | `src/assets/pufek/pufek-*.webp`              | Pufek na stojąco, pocięty na kawałki (z `docs/pufek.png`)                  |
+| `src/assets/sheet/*.webp`                    | okno w ramie: rama z pergaminem, złoty przycisk zamknięcia, gwiazdki       |
+| `src/assets/chest/*.webp`                    | okno skrzyni: skrzynia przy tytule, tabliczka, kafelki miejsc              |
 
 ## Pufek na obrazkach
 
@@ -297,3 +299,40 @@ sklepikarza wypada poniżej etykiety pokoju.
 Nowy obrazek domu musi mieć ten sam układ w wersji dziennej i nocnej (najlepiej generować
 nocną z dziennej: „ta sama scena nocą”). Po podmianie trzeba na nowo zmierzyć prostokąty
 pokoi, obrys strychu, położenie kominków, latarni, gwiazd i komina.
+
+## Okno skrzyni
+
+Okno skrzyni w zbrojowni jest namalowane według projektu gracza: `docs/skrzynia-okno.jpg`
+(1817 × 2272 px, z Gemini) — pergamin w drewnianej ramie ze złotymi okuciami, skrzynia ze
+skarbami i tytuł, złoty przycisk z krzyżykiem, fioletowa tabliczka „Zajęte: 0 z 6 miejsc”
+i kafelki miejsc: kremowe wolne oraz fioletowe zamknięte z kłódką i „po 13 h”. Gra nie
+pokazuje tego obrazka w całości: tnie go na części, a teksty i liczby pisze sama, bo się
+zmieniają. Skrypt: `art/v23/chest_window_assets.py` (Python z numpy, opencv-python i Pillow):
+
+```bash
+python3 art/v23/chest_window_assets.py docs/skrzynia-okno.jpg out/ [debug/]
+```
+
+Jak to działa:
+
+1. **Czysty pergamin.** Wszystko, co namalowano na papierze (i miękki cień, który rzuca),
+   to dziura, wypełniana możliwie gładko papierem dookoła (równanie Laplace'a, od małej
+   rozdzielczości do pełnej) — zostaje cieniowanie papieru, znika cała reszta. Ozdobniki
+   w rogach cienkiej ramki to czysty lewy górny róg, odbity do pozostałych trzech (na tamtych
+   leżał przycisk albo cienie kafelków).
+2. **Części z przezroczystością.** Każda część jest wycinana tam, gdzie różni się od czystego
+   papieru: w środku swojego konturu w pełni kryjąca, a tam, gdzie tylko przyciemnia papier
+   (cienie, poświaty), półprzezroczysta, z kolorem odjętym od papieru. Na pergaminie w grze
+   wygląda więc tak jak w projekcie.
+3. **Co powstaje:** `sheet/frame.webp` (rama z pustym pergaminem), `sheet/close.webp`,
+   `sheet/sparkles.webp` (gwiazdki przy tytule), `chest/chest.webp`, `chest/plaque.webp`
+   (oba końce tabliczki z okuciami i między nimi pasek gładkich desek bez napisu),
+   `chest/space-free.webp`, `chest/space-filled.webp` (ten sam kafelek bez gwiazdek — pod
+   rzeczą w skrzyni) i `chest/space-locked.webp` (napis „po 13 h” zamalowany deskami).
+
+Rama i tabliczka są w CSS cięte na dziewięć części (`border-image`): narożniki trzymają okucia
+w całości i mają stały rozmiar, a boki i środek się rozciągają — deski tabliczki biegną
+wzdłuż, więc rozciągnięte wyglądają naturalnie. Liczby podziału (`120` dla ramy,
+`85 106 99 104` dla tabliczki) i to, gdzie w obrazku kafelka leży sam kafelek (wcięcia
+w `ChestSheet.module.css`), wypisuje skrypt. Gdy przyjdzie nowy projekt okna (np. stojaka),
+skrypt jest wzorem: zmierzyć prostokąty części na nowym obrazku i wpisać je u góry skryptu.

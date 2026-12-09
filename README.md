@@ -1,10 +1,11 @@
 # Skupiaki
 
 Przytulna gra, która motywuje do nauki. Stworek Pufek mieszka w domu z kominkiem,
-a każda minuta Twojej nauki daje mu nagrody. To wersja **0.22.2**: malowany salon ze stoperem,
+a każda minuta Twojej nauki daje mu nagrody. To wersja **0.23.0**: malowany salon ze stoperem,
 w którym rzeczy reagują na kursor (albo dotknięcie), malowane pokoje, które otwierają się
 w miarę nauki, i dom, który za dnia i w nocy wygląda tak jak niebo za oknem — z żywymi
-miniaturkami wszystkich pokoi.
+miniaturkami wszystkich pokoi. Skrzynia w zbrojowni ma teraz malowane okno w drewnianej ramie
+i mieści do 20 rzeczy.
 
 ## Co już działa
 
@@ -115,8 +116,14 @@ miniaturkami wszystkich pokoi.
   Pufek stoi na dywanie z wybraną bronią w łapce na torbie i tarczą na wyciągniętej łapce
   (z obłoczkiem przy każdej zmianie); zbroi i talizmanu na malowanym Pufku jeszcze nie widać. **Skrzynia** to schowek: otwiera się po 5 h nauki
   (do tego czasu wisi na niej kłódka), na początek mieści 3 rzeczy i z każdymi kolejnymi
-  2 h nauki dostaje jedno miejsce więcej — aż do 12. Rzecz w skrzyni znika ze stojaka;
+  2 h nauki dostaje jedno miejsce więcej — aż do 20 (po 39 h). Rzecz w skrzyni znika ze stojaka;
   można ją wyjąć albo od razu wziąć do ekwipunku. Ekwipunek i skrzynia się zapisują.
+  Okno skrzyni jest namalowane według projektu gracza (`docs/skrzynia-okno.jpg`): pergamin
+  w drewnianej ramie ze złotymi narożnikami, malowana skrzynia ze skarbami przy tytule, złoty
+  przycisk zamknięcia, fioletowa tabliczka (ile miejsc zajętych i kiedy przybędzie następne —
+  albo, póki skrzynia zamknięta, kiedy się otworzy) i wszystkie miejsca jako kafelki: wolne,
+  z rzeczą (dotknięta wraca na stojak) i zamknięte — z kłódką i godziną nauki, po której się
+  otworzą. Pod spodem lista rzeczy do schowania.
 - **Piwnica** — malowane tło (drzwi do schodów w fioletowym blasku, kryształy, skrzynia ze
   skarbami, Pufek gotowy do wyprawy). Drzwi na obrazku (albo przycisk „Zejdź do
   lochów”) prowadzą do lochów; po najechaniu fioletowy blask się wzmacnia.
@@ -212,8 +219,10 @@ src/
                 w kominku, podświetlenie rzeczy wskazanych kursorem
     scenes/     sceny: salon (pokój w `salon.ts`, Pufek w nim w `salonPufek.ts`), pokoje,
                 mapa domu
-  assets/     czcionki, malowane obrazki (rooms/, house/), muzyka (music/) i dźwięki (sounds/)
-  ui/         uniwersalne komponenty: przycisk, arkusz, płótno sceny, ikony, komunikaty
+  assets/     czcionki, malowane obrazki (rooms/, house/, okna: sheet/, chest/), muzyka (music/)
+              i dźwięki (sounds/)
+  ui/         uniwersalne komponenty: przycisk, arkusz (zwykły albo w malowanej ramie), płótno
+              sceny, ikony, komunikaty
   features/   ekrany i widżety gry — każdy pokój ma swój folder:
     salon/ study/          salon i stoper nauki
     chronicle/ kitchen/ wardrobe/ armory/ shop/ cellar/   pozostałe pokoje
@@ -295,7 +304,18 @@ obrazek do `src/features/armory/GearIcon.tsx`, rysunek broni albo tarczy w
 `src/render/props/gear.ts` (zbroi i talizmanów malowany Pufek jeszcze nie nosi), plus
 wpis w `LOOKS` (`src/features/armory/useArmory.ts`). Wielkość skrzyni ustawiają
 `CHEST_OPENS_AT`, `CHEST_FIRST_SPACES`, `CHEST_SPACE_EVERY` i `CHEST_MAX_SPACES`
-w `src/domain/armory.ts`.
+w `src/domain/armory.ts` (okno skrzyni pokaże tyle kafelków, ile jest `CHEST_MAX_SPACES`).
+
+### Okno w malowanej ramie
+
+Okno skrzyni (`src/features/armory/ChestSheet.tsx`) to zwykły `Sheet` z `look="framed"`:
+pergamin w drewnianej ramie ze złotymi narożnikami, złoty przycisk zamknięcia i gwiazdki przy
+tytule (style w `src/ui/Sheet.module.css`, obrazki w `src/assets/sheet/`). Obrazek obok tytułu
+przekazuje się w `art`. Każde inne okno może wyglądać tak samo — wystarczy mu dać
+`look="framed"`. Rama to jeden obrazek cięty na dziewięć części (CSS `border-image`): narożniki
+z okuciami mają stały rozmiar, a boki i środek się rozciągają, więc okno może mieć dowolną
+wysokość. Tak samo zrobiona jest fioletowa tabliczka w skrzyni. Jak to wycięto z projektu
+gracza: `docs/grafiki-tla.md`, sekcja „Okno skrzyni”.
 
 ### Nowe osiągnięcie
 
@@ -379,6 +399,9 @@ Kolory, zaokrąglenia i cienie interfejsu są w `src/styles/tokens.css`.
   i lepsze generowanie planów, osiągnięcia za lochy. Propozycje są w `docs/lochy.md`.
 - **Zbrojownia** — własny obrazek okna zbrojowni w dzień (teraz to dzienny widok z kuchni,
   bo pejzaż za oknami jest ten sam).
+- **Malowane okna** — stojak z bronią, szafa, przepisy w kuchni czy krainy lochów w tej samej
+  drewnianej ramie co skrzynia (`look="framed"`), a do skrzyni łupy z lochów, bo 20 miejsc
+  to więcej, niż jest teraz rzeczy w zbrojowni.
 - **Kronika** — wyszukiwanie w księdze i poprawianie opisów starszych sesji.
 - **Kuchnia** — spiżarnia, warzenie i efekty mikstur oraz przysmaków (przepisy i okna już są).
 - **Malowane stroje** — rzeczy z szafy, zbroje i talizmany na malowanym Pufku (np. jako
@@ -406,3 +429,5 @@ w `features/sound/mouseSqueaks.ts`) i dźwięki salonu (`src/assets/sounds/salon
 w `features/salon/spotSounds.ts`) — też wygenerowane kodem, bez nagrań.
 Malowane obrazki pokoi, domu i Pufka (`src/assets/rooms/`, `src/assets/house/`,
 `src/assets/pufek/` oraz ich źródła w `docs/`) — wygenerowane dla projektu w Gemini.
+Okno skrzyni (`src/assets/sheet/`, `src/assets/chest/`) — wycięte z projektu gracza
+`docs/skrzynia-okno.jpg`, też z Gemini (skrypt: `art/v23/chest_window_assets.py`).
