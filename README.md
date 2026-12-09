@@ -1,7 +1,7 @@
 # Skupiaki
 
 Przytulna gra, która motywuje do nauki. Stworek Pufek mieszka w domu z kominkiem,
-a każda minuta Twojej nauki daje mu nagrody. To wersja **0.22.1**: malowany salon ze stoperem,
+a każda minuta Twojej nauki daje mu nagrody. To wersja **0.22.2**: malowany salon ze stoperem,
 w którym rzeczy reagują na kursor (albo dotknięcie), malowane pokoje, które otwierają się
 w miarę nauki, i dom, który za dnia i w nocy wygląda tak jak niebo za oknem — z żywymi
 miniaturkami wszystkich pokoi.
@@ -381,9 +381,6 @@ Kolory, zaokrąglenia i cienie interfejsu są w `src/styles/tokens.css`.
   bo pejzaż za oknami jest ten sam).
 - **Kronika** — wyszukiwanie w księdze i poprawianie opisów starszych sesji.
 - **Kuchnia** — spiżarnia, warzenie i efekty mikstur oraz przysmaków (przepisy i okna już są).
-- **Pufek przy biurku** — na obrazku salonu Pufek siedzi w fotelu, więc gra uczy się
-  z nim w fotelu. Wersja obrazka bez Pufka (przepis w `docs/grafiki-tla.md`) pozwoli
-  przesadzać go przy nauce do biurka.
 - **Malowane stroje** — rzeczy z szafy, zbroje i talizmany na malowanym Pufku (np. jako
   malowane nakładki na kawałki z `paintedPufek.ts`), a może też inne pozy (machanie,
   mieszanie chochlą, pisanie piórem).
@@ -391,7 +388,7 @@ Kolory, zaokrąglenia i cienie interfejsu są w `src/styles/tokens.css`.
   pokazuje).
 - **Kalendarz** — plany powtarzane co tydzień, przenoszenie na inny dzień, sesja nauki
   zaczęta prosto z zadania z kalendarza.
-- Dźwięki kominka, powiadomienie o końcu sesji, przypomnienie o serii.
+- Powiadomienie o końcu sesji, przypomnienie o serii.
 - Wydajność: zapamiętywanie nieruchomych warstw sceny (teraz rysujemy całość
   24 razy na sekundę, a mapę domu z miniaturkami 15 razy).
 - Aplikacja na telefon (PWA lub Capacitor) i ESLint.
@@ -407,5 +404,5 @@ Piski myszki (`src/assets/sounds/mouse-squeaks.wav`, sześć w jednym pliku, ich
 w `features/sound/mouseSqueaks.ts`) i dźwięki salonu (`src/assets/sounds/salon-sounds.wav`,
 24 dźwięki w jednym pliku, miejsca w `features/sound/salonSoundSheet.ts`, kiedy grają —
 w `features/salon/spotSounds.ts`) — też wygenerowane kodem, bez nagrań.
-Malowane obrazki pokoi i domu (`src/assets/rooms/`, `src/assets/house/`) — wygenerowane
-dla projektu w Gemini.
+Malowane obrazki pokoi, domu i Pufka (`src/assets/rooms/`, `src/assets/house/`,
+`src/assets/pufek/` oraz ich źródła w `docs/`) — wygenerowane dla projektu w Gemini.

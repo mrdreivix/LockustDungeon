@@ -1,0 +1,13 @@
+# Text files keep LF line endings on every system (Prettier expects LF).
+* text=auto eol=lf
+
+# Pictures, sounds and fonts are binary: no line-ending changes, no text diffs.
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.svg text
+*.mp3 binary
+*.wav binary
+*.woff binary
+*.woff2 binary

@@ -1,8 +1,12 @@
 {
   "name": "skupiaki",
   "private": true,
-  "version": "0.22.1",
-  "description": "Skupiaki – przytulna gra, która motywuje do nauki. Wersja 0.2: salon ze stoperem nauki i dom z pokojami otwieranymi nauką.",
+  "version": "0.22.2",
+  "description": "Skupiaki – przytulna gra, która motywuje do nauki: stoper nauki w malowanym domku Pufka, pokoje i nagrody otwierane kolejnymi godzinami nauki.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mrdreivix/LockustDungeon.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
