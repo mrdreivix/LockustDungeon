@@ -159,7 +159,7 @@ w łapkach (obrazek 1856 × 2304 px z Gemini, przycięty o 20 px u dołu i zmnie
    i trochę wystaje za krawędź biurka salonu) — i postawiony przed biurkiem
    z obrazu salonu (`salon-desk-pufek.webp`, z miękkim cieniem pod krzesłem). Biurko, lampa,
    książki i kwiatek zostają z salonu: na obrazku z Gemini biurko wygląda trochę inaczej.
-   Pusty fotel (`salon-desk-chair.webp`) jest z `docs/salon-pusty-fotel.jpg`, wklejony metodą
+   Pusty fotel (`salon-armchair-empty.webp`) jest z `docs/salon-pusty-fotel.jpg`, wklejony metodą
    Poissona tylko tam, gdzie fotel się różni. Obie łaty rysują się tylko przy nauce. Poza nauką
    przy biurku stoi puste krzesło (`salon-desk-empty-chair.webp`, z tego samego obrazka, gdzie
    stoi w cieniu): kontury to prawie czarny tusz (L < 36), drewniane części — obszary, które

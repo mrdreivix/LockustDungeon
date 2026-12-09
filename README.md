@@ -208,8 +208,10 @@ src/
     core/       matematyka, kolory, pędzle, obrazki, dopasowanie sceny do ekranu
     creature/   Pufek z obrazka (`docs/pufek.png`) pocięty na kawałki, które się ruszają;
                 jego wygląd i strój (typy)
-    props/      rekwizyty na obrazkach: książki, kłódka, kiełek, śnieg, broń i tarcze
-    scenes/     sceny: salon, pokoje, mapa domu
+    props/      rekwizyty na obrazkach: książki, kłódka, kiełek, śnieg, broń i tarcze, ogień
+                w kominku, podświetlenie rzeczy wskazanych kursorem
+    scenes/     sceny: salon (pokój w `salon.ts`, Pufek w nim w `salonPufek.ts`), pokoje,
+                mapa domu
   assets/     czcionki, malowane obrazki (rooms/, house/), muzyka (music/) i dźwięki (sounds/)
   ui/         uniwersalne komponenty: przycisk, arkusz, płótno sceny, ikony, komunikaty
   features/   ekrany i widżety gry — każdy pokój ma swój folder:
