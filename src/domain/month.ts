@@ -35,7 +35,7 @@ export function daysInMonth({ year, month }: CalendarMonth): number {
 }
 
 /** The day `date` (1 …) of the month. */
-export function dayInMonth({ year, month }: CalendarMonth, date: number): DayKey {
+function dayInMonth({ year, month }: CalendarMonth, date: number): DayKey {
   return dayKeyFrom(year, month, date);
 }
 

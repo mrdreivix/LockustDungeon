@@ -55,7 +55,7 @@ export function getRoom(id: RoomId): RoomDefinition {
   return room;
 }
 
-export function isUnlocked(rule: UnlockRule | undefined, progress: PlayerProgress): boolean {
+function isUnlocked(rule: UnlockRule | undefined, progress: PlayerProgress): boolean {
   if (!rule) return true;
   return progress.totalStudyMs >= rule.minMs;
 }

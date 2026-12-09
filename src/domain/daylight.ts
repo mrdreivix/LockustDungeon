@@ -11,7 +11,7 @@ export interface Place {
   readonly longitude: number;
 }
 
-export const POLAND: Place = { latitude: 52.1, longitude: 19.4 };
+const POLAND: Place = { latitude: 52.1, longitude: 19.4 };
 
 /** Fully light from this sun height upwards… */
 const DAY_FROM_DEGREES = 2;

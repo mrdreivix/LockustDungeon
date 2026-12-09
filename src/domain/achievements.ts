@@ -196,7 +196,7 @@ export function goalProgress(goal: Goal, stats: StudyStats): GoalProgress {
   }
 }
 
-export function isReached(goal: Goal, stats: StudyStats): boolean {
+function isReached(goal: Goal, stats: StudyStats): boolean {
   const { current, target } = goalProgress(goal, stats);
   return current >= target;
 }

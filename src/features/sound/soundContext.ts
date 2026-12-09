@@ -16,7 +16,7 @@ export interface GameSounds {
   readonly salon: SoundSprite<SalonSoundName> | null;
 }
 
-export const NO_SOUNDS: GameSounds = { output: null, fire: null, mouse: null, salon: null };
+const NO_SOUNDS: GameSounds = { output: null, fire: null, mouse: null, salon: null };
 
 export const SoundContext = createContext<GameSounds>(NO_SOUNDS);
 

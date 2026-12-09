@@ -83,7 +83,7 @@ const LAND_LOOKS: readonly LandLook[] = [
 ];
 
 /** Where a floor's mark is on the map. */
-export function floorPoint(floor: number): Point {
+function floorPoint(floor: number): Point {
   const land = Math.floor((floor - 1) / FLOORS_PER_LAND);
   const step = (floor - 1) % FLOORS_PER_LAND;
   const column = land % 2 === 0 ? step : FLOORS_PER_LAND - 1 - step;
@@ -96,7 +96,7 @@ export function floorSpot(floor: number): Rect {
   return { x: x - 42, y: y - 42, width: 84, height: 84 };
 }
 
-export function drawDungeonMap(ctx: Ctx, t: number, props: DungeonMapProps): void {
+function drawDungeonMap(ctx: Ctx, t: number, props: DungeonMapProps): void {
   drawStoneFloor(ctx);
   drawParchment(ctx);
   ctx.save();

@@ -138,7 +138,7 @@ const EDGE_COLORS = {
   night: { sky: '#252350', soil: '#412436' },
 } as const;
 
-export function drawHouse(ctx: Ctx, t: number, props: HouseSceneProps): void {
+function drawHouse(ctx: Ctx, t: number, props: HouseSceneProps): void {
   const night = 1 - props.daylight;
   if (!dayPicture.ready || !nightPicture.ready) {
     ctx.fillStyle = night > 0.5 ? '#1D1B4A' : '#BFD9EE';

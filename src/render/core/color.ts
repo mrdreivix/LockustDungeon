@@ -4,7 +4,7 @@ type Rgb = readonly [number, number, number];
 
 const cache = new Map<string, Rgb>();
 
-export function hexToRgb(hex: string): Rgb {
+function hexToRgb(hex: string): Rgb {
   const cached = cache.get(hex);
   if (cached) return cached;
   let digits = hex.replace('#', '');

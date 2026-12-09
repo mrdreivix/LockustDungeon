@@ -15,7 +15,7 @@ export interface DayActivity {
 }
 
 /** Total study time per local day. A session belongs to the day it ended. */
-export function studyByDay(history: readonly StudyEntry[]): Map<DayKey, Millis> {
+function studyByDay(history: readonly StudyEntry[]): Map<DayKey, Millis> {
   const totals = new Map<DayKey, Millis>();
   for (const entry of history) {
     const day = dayKeyOf(entry.endedAt);

@@ -28,7 +28,7 @@ export function useOutfit(): OutfitView {
  * How the drawing of Pufek shows the items. A slot left empty keeps his own piece: the beret,
  * the knitted scarf, the patched cape.
  */
-export function outfitPose(worn: readonly Cosmetic[]): CreatureOutfit {
+function outfitPose(worn: readonly Cosmetic[]): CreatureOutfit {
   const pose: { -readonly [K in keyof CreatureOutfit]: CreatureOutfit[K] } = {};
   for (const { id } of worn) {
     if (id === 'beanie') pose.hat = 'beanie';

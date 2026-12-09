@@ -5,7 +5,7 @@ import type { GameState } from '../gameState';
 
 export const GameContext = createContext<Game | null>(null);
 
-export function useGame(): Game {
+function useGame(): Game {
   const game = useContext(GameContext);
   if (!game) throw new Error('useGame() must be used inside <GameProvider>.');
   return game;

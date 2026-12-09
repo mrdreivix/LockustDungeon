@@ -13,7 +13,7 @@ const FIRE_STRENGTH: Readonly<Record<FireLevel, number>> = {
 /** Studying feeds the fire a little — instant feedback that the session counts. */
 const STUDY_FIRE_BOOST = 0.1;
 
-export function salonActivity(session: ActiveSession | null): SalonActivity {
+function salonActivity(session: ActiveSession | null): SalonActivity {
   if (!session) return 'resting';
   return isRunning(session) ? 'studying' : 'onBreak';
 }

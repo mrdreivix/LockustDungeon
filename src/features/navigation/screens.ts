@@ -1,7 +1,7 @@
 import type { RoomId } from '../../domain/house';
 
 /** Rooms that have their own screen. A new room screen gets added here. */
-export const ROOM_SCREENS = [
+const ROOM_SCREENS = [
   'salon',
   'chronicle',
   'kitchen',
@@ -27,7 +27,7 @@ export const NAV_ROOMS = [
 ] as const satisfies readonly RoomScreenId[];
 export type NavRoom = (typeof NAV_ROOMS)[number];
 
-export function hasScreen(room: RoomId): room is RoomScreenId {
+function hasScreen(room: RoomId): room is RoomScreenId {
   return (ROOM_SCREENS as readonly RoomId[]).includes(room);
 }
 

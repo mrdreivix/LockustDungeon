@@ -1,11 +1,4 @@
-import {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
   addMonths,
   monthOf,
@@ -19,10 +12,11 @@ import { monthName } from '../../i18n/format';
 import { pl } from '../../i18n/pl';
 import { useClock, useGameActions, useGameState } from '../../state/react/gameContext';
 import { cx } from '../../ui/cx';
-import { useSounds } from '../sound/soundContext';
 import { usePrefersReducedMotion } from '../../ui/hooks/usePrefersReducedMotion';
+import { useSwipe } from '../../ui/hooks/useSwipe';
 import { LineIcon } from '../../ui/icons/LineIcon';
 import { Sheet } from '../../ui/Sheet';
+import { useSounds } from '../sound/soundContext';
 import { CalendarPage } from './CalendarPage';
 import { calendarPage, keyboardStep, turnDirection, type CalendarDay } from './calendarView';
 import { DayPanel } from './DayPanel';
@@ -56,8 +50,6 @@ interface View {
   readonly turn: Turn | null;
 }
 
-/** A finger has to travel this far sideways to turn a page. */
-const SWIPE_PX = 46;
 const TURN_MS = 540;
 const TURN_EASING = 'cubic-bezier(0.42, 0.05, 0.36, 1)';
 
@@ -77,8 +69,6 @@ function Calendar() {
   const ghostRef = useRef<HTMLDivElement>(null);
   /** Focus follows the selected day after a keyboard move (also onto a new page). */
   const focusDay = useRef(false);
-  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
-  const swiped = useRef(false);
 
   const byDay = useMemo(() => plansByDay(planner), [planner]);
   const page = useMemo(() => calendarPage(view.month, byDay, today), [view.month, byDay, today]);
@@ -145,23 +135,8 @@ function Calendar() {
     else goTo(sameDayMonthsLater(day.day, step.months));
   };
 
-  const startSwipe = (event: PointerEvent<HTMLDivElement>) => {
-    swiped.current = false;
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    swipe.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
-  };
-  const endSwipe = (event: PointerEvent<HTMLDivElement>) => {
-    const start = swipe.current;
-    swipe.current = null;
-    if (!start || start.id !== event.pointerId) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < 1.4 * Math.abs(dy)) return;
-    // the click that may follow is not a choice of day
-    swiped.current = true;
-    window.setTimeout(() => (swiped.current = false), 350);
-    turnBy(dx < 0 ? 1 : -1);
-  };
+  // a swipe sideways turns the page
+  const swipe = useSwipe(turnBy);
 
   const onToday = sameMonth(view.month, monthOf(today)) && view.selected === today;
   const previous = addMonths(view.month, -1);
@@ -170,12 +145,7 @@ function Calendar() {
 
   return (
     <div className={styles.calendar}>
-      <div
-        className={styles.board}
-        onPointerDown={startSwipe}
-        onPointerUp={endSwipe}
-        onPointerCancel={() => (swipe.current = null)}
-      >
+      <div className={styles.board} {...swipe.handlers}>
         <div className={styles.stack} data-turn={turning}>
           <CalendarPage
             ref={liveRef}
@@ -184,11 +154,8 @@ function Calendar() {
             today={today}
             selected={view.selected}
             onSelect={(day) => {
-              if (swiped.current) {
-                swiped.current = false;
-                return;
-              }
-              goTo(day);
+              // the click that ends a swipe is no choice of a day
+              if (!swipe.consumeSwipe()) goTo(day);
             }}
             onGridKey={onGridKey}
           />

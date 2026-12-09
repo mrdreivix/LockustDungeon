@@ -43,7 +43,7 @@ export interface GearStats {
 
 export const GEAR_STAT_KEYS: readonly (keyof GearStats)[] = ['attack', 'defense', 'magic'];
 
-export const NO_STATS: GearStats = { attack: 0, defense: 0, magic: 0 };
+const NO_STATS: GearStats = { attack: 0, defense: 0, magic: 0 };
 
 export interface Gear {
   readonly id: GearId;

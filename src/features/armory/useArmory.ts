@@ -61,6 +61,6 @@ const LOOKS: Readonly<Record<GearId, GearPose>> = {
   dragonEye: { charm: 'dragon' },
 };
 
-export function gearPose(carried: readonly Gear[]): GearPose {
+function gearPose(carried: readonly Gear[]): GearPose {
   return Object.assign({}, ...carried.map((item) => LOOKS[item.id])) as GearPose;
 }

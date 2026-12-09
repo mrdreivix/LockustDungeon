@@ -47,7 +47,7 @@ export interface SpotReaction {
 export const REACTION_IN = 0.3;
 export const REACTION_OUT = 0.8;
 
-export const NO_REACTION: SpotReaction = { level: 0, age: Infinity };
+const NO_REACTION: SpotReaction = { level: 0, age: Infinity };
 
 interface Oval {
   readonly x: number;

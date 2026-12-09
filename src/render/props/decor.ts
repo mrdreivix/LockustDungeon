@@ -1,58 +1,8 @@
-import { box, circle, fill, OUTLINE, shape, sparkle, stroke, type Ctx } from '../core/paint';
+import { box, circle, fill, OUTLINE, shape, stroke, type Ctx } from '../core/paint';
 
 /*
  * Small props drawn over the painted rooms: books and the padlock that marks closed places.
  */
-
-/**
- * A book held open towards the reader, seen from the front: the two covers fan out from the
- * spine and the pages show above them. (x, y) is the bottom of the spine.
- */
-export function heldBook(
-  ctx: Ctx,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  cover: string,
-): void {
-  const half = width / 2;
-  const top = y - height;
-  ctx.save();
-  shape(
-    ctx,
-    () => {
-      ctx.moveTo(x - half + 4, top);
-      ctx.quadraticCurveTo(x - half / 2, top - 9, x, top - 3);
-      ctx.quadraticCurveTo(x + half / 2, top - 9, x + half - 4, top);
-      ctx.lineTo(x + half - 4, top + 8);
-      ctx.lineTo(x - half + 4, top + 8);
-      ctx.closePath();
-    },
-    '#FFF4DC',
-    3,
-  );
-  for (const side of [-1, 1]) {
-    shape(
-      ctx,
-      () => {
-        ctx.moveTo(x, top + 3);
-        ctx.lineTo(x + side * half, top);
-        ctx.lineTo(x + side * half, y - 3);
-        ctx.lineTo(x, y);
-        ctx.closePath();
-      },
-      cover,
-      4,
-    );
-  }
-  ctx.beginPath();
-  ctx.moveTo(x, top + 3);
-  ctx.lineTo(x, y);
-  stroke(ctx, OUTLINE, 3);
-  sparkle(ctx, x + half * 0.5, y - height * 0.5, Math.min(half, height) * 0.3, 0, '#FFD46B');
-  ctx.restore();
-}
 
 /** A closed book lying flat, its pages towards us; (x, y) is the middle of its bottom edge. */
 export function lyingBook(

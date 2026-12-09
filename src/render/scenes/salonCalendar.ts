@@ -13,7 +13,7 @@ import { showOnce, type SpotReaction } from './salonSpots';
  */
 
 /** Where the calendar stands (scene units): its base rests on the mantel. */
-export const SALON_CALENDAR: Rect = { x: 232, y: 258.5, width: 50, height: 39.5 };
+const SALON_CALENDAR: Rect = { x: 232, y: 258.5, width: 50, height: 39.5 };
 
 /** The tappable place around it: a little bigger than the calendar, for fingers. */
 export const SALON_CALENDAR_SPOT: Rect = { x: 226, y: 248, width: 62, height: 54 };
