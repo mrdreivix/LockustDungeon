@@ -1,0 +1,200 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid var(--color-field-border);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  font-size: 16px; /* 16px stops iOS from zooming in on focus */
+  line-height: 1.4;
+}
+
+.input {
+  min-height: 52px;
+}
+
+.textarea {
+  resize: none;
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: var(--color-primary);
+  outline: none;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 0 14px;
+  overflow: hidden;
+  border: 2px solid var(--color-chip-border);
+  border-radius: 12px;
+  background: var(--color-card);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chipActive {
+  border-color: var(--color-primary);
+  background: #fff1dc;
+}
+
+.rules {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fff1d6;
+  color: #6b4a1a;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ruleIcons {
+  display: inline-flex;
+  flex: none;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+.actions > * {
+  flex: 1;
+}
+
+.text {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.rewards {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reward {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 12px 14px;
+  border: 2px solid #f6d68a;
+  border-radius: var(--radius-card);
+  background: #fff6dc;
+  animation: reward-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.reward > svg {
+  grid-row: span 2;
+}
+
+.rewardValue {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.rewardLabel {
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.reward + .reward {
+  animation-delay: 120ms;
+}
+
+.newRoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-card);
+  background: #dcf7e8;
+  color: #1f6b44;
+  font-size: 15px;
+  font-weight: 700;
+  animation: reward-in 420ms 240ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.newAchievement {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px 10px 10px;
+  border-radius: var(--radius-card);
+  background: #fff1d6;
+  color: #7a4310;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  animation: reward-in 420ms 320ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.newAchievement > svg {
+  flex: none;
+}
+
+.streak {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+@keyframes reward-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}

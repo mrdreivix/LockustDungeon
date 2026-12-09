@@ -1,0 +1,297 @@
+/* One calendar page, drawn after the player's design: cream paper, dark brown ink, a spiral
+   binding on top and a curling corner. Sizes follow the page's own width (container units). */
+
+.page {
+  --calendar-ink: #3a2418;
+  --calendar-sunday: #a5402a;
+  --curl: 52px;
+
+  position: relative;
+  container-type: inline-size;
+  padding: 28px 12px 14px;
+  border: 3px solid var(--calendar-ink);
+  border-radius: 14px;
+  background:
+    radial-gradient(90% 70% at 30% 25%, rgba(255, 255, 255, 0.35), transparent 70%),
+    radial-gradient(130% 95% at 50% 45%, #fbf1da 0%, #f5e3bd 72%, #ead2a2 100%);
+  color: var(--calendar-ink);
+  font-family: var(--font-hand);
+  /* the bottom right corner is cut off: the curl is drawn there, and the next page shows */
+  clip-path: polygon(
+    -20px -40px,
+    calc(100% + 20px) -40px,
+    calc(100% + 20px) calc(100% - var(--curl)),
+    calc(100% - var(--curl)) calc(100% + 20px),
+    -20px calc(100% + 20px)
+  );
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+}
+
+.rings {
+  position: absolute;
+  inset: -27px 0 auto;
+  height: 44px;
+  pointer-events: none;
+}
+
+.ring {
+  position: absolute;
+  top: 0;
+  width: 30px;
+  height: 44px;
+  transform: translateX(-50%);
+}
+
+.ring:nth-child(1) {
+  left: 19%;
+}
+
+.ring:nth-child(2) {
+  left: 39.5%;
+}
+
+.ring:nth-child(3) {
+  left: 60.5%;
+}
+
+.ring:nth-child(4) {
+  left: 81%;
+}
+
+.title {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.month {
+  font-size: clamp(22px, 8.6cqi, 34px);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.year {
+  font-size: clamp(13px, 4.2cqi, 17px);
+  font-weight: 400;
+  opacity: 0.72;
+}
+
+.underline {
+  display: block;
+  width: 88%;
+  height: 8px;
+  margin: 1px auto 4px;
+}
+
+.gridBox {
+  position: relative;
+}
+
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.weekday {
+  padding: 2px 0 4px;
+  font-size: clamp(13px, 4.7cqi, 19px);
+  font-weight: 700;
+  text-align: center;
+}
+
+.cell {
+  padding: 1px;
+}
+
+.day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: clamp(42px, 13.2cqi, 54px);
+  padding: clamp(3px, 1.2cqi, 6px) 0 0;
+  border: 0;
+  border-radius: 12px 9px 13px 10px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.day:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: -1px;
+}
+
+@media (hover: hover) {
+  .day:hover {
+    background: rgba(58, 36, 24, 0.08);
+  }
+}
+
+/* the chosen day: a stroke of yellow highlighter */
+.day.selected {
+  background: rgba(246, 196, 69, 0.5);
+  box-shadow: inset 0 0 0 1.5px rgba(58, 36, 24, 0.22);
+}
+
+.date {
+  position: relative;
+  font-size: clamp(16px, 6.1cqi, 24px);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.sunday {
+  color: var(--calendar-sunday);
+}
+
+.past .date {
+  opacity: 0.5;
+}
+
+.todayRing {
+  position: absolute;
+  top: clamp(0px, 0.4cqi, 2px);
+  left: 50%;
+  width: clamp(34px, 11.5cqi, 46px);
+  height: clamp(24px, 8.4cqi, 33px);
+  transform: translateX(-50%) rotate(-5deg);
+}
+
+.today .date {
+  color: #b13a1f;
+}
+
+.marks {
+  display: flex;
+  gap: 1px;
+  height: clamp(12px, 4.4cqi, 17px);
+  margin-top: 1px;
+}
+
+.mark {
+  width: clamp(12px, 4.4cqi, 17px);
+  height: clamp(12px, 4.4cqi, 17px);
+}
+
+.markDone {
+  opacity: 0.45;
+}
+
+.curl {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: calc(var(--curl) + 6px);
+  height: calc(var(--curl) + 6px);
+  pointer-events: none;
+}
+
+/* ----- the note under the mouse pointer: a sticky note with the day's plans ----- */
+
+.note {
+  position: absolute;
+  z-index: 3;
+  padding: 10px 11px 10px;
+  border-radius: 3px 3px 6px 3px;
+  background: linear-gradient(170deg, #fff7c4 0%, #ffeea0 100%);
+  box-shadow:
+    0 1px 0 rgba(58, 36, 24, 0.15),
+    0 8px 18px rgba(40, 20, 10, 0.3);
+  color: var(--calendar-ink);
+  font-size: 14px;
+  line-height: 1.3;
+  pointer-events: none;
+  animation: note-in 120ms ease-out;
+}
+
+/* a strip of tape holds it */
+.note::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 46px;
+  height: 14px;
+  background: rgba(240, 226, 196, 0.85);
+  box-shadow: 0 1px 2px rgba(40, 20, 10, 0.15);
+  transform: translateX(-50%) rotate(-3deg);
+}
+
+.noteBelow {
+  transform: rotate(-1.2deg);
+}
+
+.noteAbove {
+  transform: rotate(1deg);
+}
+
+.noteDay {
+  margin: 0 0 5px;
+  font-weight: 700;
+}
+
+.noteList {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.noteItem {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.noteItem > svg {
+  flex: none;
+}
+
+.noteTime {
+  flex: none;
+  font-weight: 700;
+}
+
+.noteTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.noteDone .noteTitle {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.noteEmpty,
+.noteMore {
+  margin: 0;
+  opacity: 0.75;
+}
+
+.noteMore {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+@keyframes note-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note {
+    animation: none;
+  }
+}

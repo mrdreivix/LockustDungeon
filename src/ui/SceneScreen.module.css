@@ -1,0 +1,55 @@
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.scene {
+  flex: 1 0 260px;
+}
+
+/*
+ * A steady picture: as tall as its own proportions allow, but leaving room below for the
+ * tallest panel the room shows (and the room tabs) — never sized by the panel itself, so the
+ * picture does not grow or shrink when the panel changes. The panel takes what is left.
+ */
+.steady {
+  --steady-reserve: 400px;
+
+  flex: 0 0 auto;
+  min-height: 260px;
+  max-height: calc(100vh - var(--steady-reserve));
+  max-height: calc(100dvh - var(--steady-reserve));
+  aspect-ratio: 780 / 960;
+}
+
+.steadyPanel {
+  flex: 1 0 auto;
+}
+
+/*
+ * The column still scrolls when a panel is taller than the room left for it, but without a
+ * scrollbar: one would take its width from the picture, and the picture would zoom out a little
+ * whenever the panel grows past the edge (e.g. resting, with the last session's line) and back in
+ * when it does not (studying).
+ */
+.steadyScreen {
+  scrollbar-width: none;
+}
+
+.steadyScreen::-webkit-scrollbar {
+  display: none;
+}
+
+.panel {
+  position: relative;
+  z-index: 1;
+  margin-top: calc(-1 * var(--radius-sheet));
+  padding: 20px 18px 18px;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--color-cream);
+  box-shadow: var(--shadow-sheet);
+}

@@ -1,0 +1,26 @@
+/* Coming down from the cellar, the purple light of the passage fades away. */
+.descend {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: radial-gradient(circle at 50% 35%, #e8d9ff 0%, #9b7be8 45%, #2a1e46 100%);
+  pointer-events: none;
+  animation: descend 900ms ease-out forwards;
+}
+
+@keyframes descend {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .descend {
+    display: none;
+  }
+}

@@ -1,0 +1,22 @@
+.flicker {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flicker 1.6s ease-in-out infinite;
+}
+
+.calm {
+  animation-duration: 3.2s;
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+  30% {
+    transform: scale(0.96, 1.06) rotate(-2deg);
+  }
+  60% {
+    transform: scale(1.03, 0.95) rotate(2deg);
+  }
+}

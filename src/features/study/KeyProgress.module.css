@@ -1,0 +1,46 @@
+.progress {
+  padding: 0 14px 0 2px;
+}
+
+.track {
+  position: relative;
+  height: 30px;
+}
+
+.rail {
+  position: absolute;
+  top: 10px;
+  right: 0;
+  left: 0;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--color-track);
+}
+
+.fill {
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #f7b25c, var(--color-fire));
+  transition: width 600ms linear;
+}
+
+.marker {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%) scale(0.86);
+  filter: grayscale(0.85);
+  opacity: 0.45;
+  transition:
+    transform 300ms ease,
+    opacity 300ms ease,
+    filter 300ms ease;
+}
+
+.reached {
+  transform: translate(-50%, -50%) scale(1);
+  filter: none;
+  opacity: 1;
+}

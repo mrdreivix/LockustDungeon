@@ -1,0 +1,121 @@
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* the wall behind the calendar, dark like in the player's design */
+.board {
+  padding: 34px clamp(8px, 3.4vw, 16px) 22px;
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 196, 120, 0.16), transparent 60%),
+    linear-gradient(180deg, #4a332a 0%, #35241e 100%);
+  touch-action: pan-y; /* sideways swipes turn pages, the sheet still scrolls up and down */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stack {
+  position: relative;
+  isolation: isolate;
+  perspective: 2600px;
+}
+
+/* the pages of the pad under the top one */
+.stack::before,
+.stack::after {
+  content: '';
+  position: absolute;
+  inset: 8px 2px -6px;
+  border: 3px solid #3a2418;
+  border-radius: 14px;
+  background: #ecd5a6;
+}
+
+.stack::after {
+  inset: 14px 5px -11px;
+  z-index: -1;
+  background: #e0c690;
+}
+
+.live {
+  position: relative;
+  z-index: 2;
+}
+
+.ghost {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* turning back, the earlier page comes down over the one that stays below */
+.stack[data-turn='backward'] .ghost {
+  z-index: 1;
+}
+
+.nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+}
+
+.turn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--color-chip-border);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.turn:first-child {
+  justify-self: start;
+  padding-left: 6px;
+}
+
+.next {
+  justify-self: end;
+  padding-right: 6px;
+}
+
+.next > svg {
+  transform: scaleX(-1);
+}
+
+.today {
+  border-color: var(--color-primary);
+  background: #ffe8c2;
+}
+
+.today:disabled {
+  border-color: var(--color-chip-border);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: default;
+}
+
+.turn:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.turn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+@media (hover: hover) {
+  .turn:hover:not(:disabled) {
+    border-color: var(--color-primary);
+  }
+}

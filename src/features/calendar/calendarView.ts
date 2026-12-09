@@ -1,0 +1,104 @@
+import { monthWeeks, weekColumn, type CalendarMonth } from '../../domain/month';
+import { dayPlans, NO_PLANS, type DayPlans, type PlanItem } from '../../domain/planner';
+import { dayKeyParts, type DayKey } from '../../domain/time';
+
+/** Under a day's number: a star for tasks (a cup once all are done), a cat for meetings. */
+export interface DayMark {
+  readonly kind: 'task' | 'meeting';
+  /** Everything of this kind is ticked off. */
+  readonly done: boolean;
+}
+
+export interface CalendarDay {
+  readonly day: DayKey;
+  readonly date: number;
+  /** 0 = Monday … 6 = Sunday. */
+  readonly column: number;
+  readonly isToday: boolean;
+  readonly isPast: boolean;
+  readonly items: readonly PlanItem[];
+  readonly plans: DayPlans;
+  readonly marks: readonly DayMark[];
+}
+
+export interface CalendarPage {
+  readonly month: CalendarMonth;
+  /** Always six rows, so every page is the same size (empty cells are `null`). */
+  readonly weeks: readonly (readonly (CalendarDay | null)[])[];
+}
+
+export const PAGE_ROWS = 6;
+const NOTHING: readonly PlanItem[] = [];
+
+/** One page of the calendar: the month's days with what is planned on each. */
+export function calendarPage(
+  month: CalendarMonth,
+  byDay: ReadonlyMap<DayKey, readonly PlanItem[]>,
+  today: DayKey,
+): CalendarPage {
+  const weeks = monthWeeks(month).map((week) =>
+    week.map((day): CalendarDay | null => {
+      if (day === null) return null;
+      const items = byDay.get(day) ?? NOTHING;
+      const plans = items.length > 0 ? dayPlans(items) : NO_PLANS;
+      return {
+        day,
+        date: dayKeyParts(day).date,
+        column: weekColumn(day),
+        isToday: day === today,
+        isPast: day < today,
+        items,
+        plans,
+        marks: dayMarks(plans),
+      };
+    }),
+  );
+  while (weeks.length < PAGE_ROWS) weeks.push(Array.from({ length: 7 }, () => null));
+  return { month, weeks };
+}
+
+export function dayMarks(plans: DayPlans): readonly DayMark[] {
+  const marks: DayMark[] = [];
+  if (plans.tasks > 0) marks.push({ kind: 'task', done: plans.tasksDone === plans.tasks });
+  if (plans.meetings > 0) {
+    marks.push({ kind: 'meeting', done: plans.meetingsDone === plans.meetings });
+  }
+  return marks;
+}
+
+/** Which way a page turns to show `to`: forwards (1), backwards (-1) or not at all (0). */
+export function turnDirection(from: CalendarMonth, to: CalendarMonth): -1 | 0 | 1 {
+  const a = from.year * 12 + from.month;
+  const b = to.year * 12 + to.month;
+  return a === b ? 0 : b > a ? 1 : -1;
+}
+
+export type KeyStep = { readonly days: number } | { readonly months: number };
+
+/**
+ * Where a key moves the selection in the grid (`column`: the selected day's, 0 = Monday): a day
+ * left or right, a week up or down, the week's start or end with Home/End, a month with Page
+ * Up/Down. `null` for other keys.
+ */
+export function keyboardStep(key: string, column: number): KeyStep | null {
+  switch (key) {
+    case 'ArrowLeft':
+      return { days: -1 };
+    case 'ArrowRight':
+      return { days: 1 };
+    case 'ArrowUp':
+      return { days: -7 };
+    case 'ArrowDown':
+      return { days: 7 };
+    case 'Home':
+      return { days: -column };
+    case 'End':
+      return { days: 6 - column };
+    case 'PageUp':
+      return { months: -1 };
+    case 'PageDown':
+      return { months: 1 };
+    default:
+      return null;
+  }
+}

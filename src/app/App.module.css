@@ -1,0 +1,20 @@
+.app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  max-width: var(--app-max-width);
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--color-night-deep);
+  box-shadow: 0 0 80px rgba(0, 0, 0, 0.5);
+}
+
+.main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}

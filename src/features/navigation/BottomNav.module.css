@@ -1,0 +1,83 @@
+.nav {
+  display: grid;
+  flex: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0;
+  padding: 8px 4px calc(10px + env(safe-area-inset-bottom));
+  container-type: inline-size;
+  background: var(--color-night);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 58px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--color-tab);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Seven tabs share a phone's width: the labels get a little smaller instead of cut off. */
+@container (max-width: 399px) {
+  .tab {
+    font-size: 11px;
+  }
+}
+
+@container (max-width: 339px) {
+  .tab {
+    font-size: 10px;
+  }
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.active {
+  color: var(--color-tab-active);
+}
+
+.active .label {
+  font-weight: 700;
+}
+
+.soon {
+  color: rgba(213, 203, 234, 0.42);
+}
+
+.icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.lock {
+  position: absolute;
+  right: -8px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--color-night);
+  color: var(--color-tab);
+}
+
+.label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,409 @@
+# Skupiaki
+
+Przytulna gra, która motywuje do nauki. Stworek Pufek mieszka w domu z kominkiem,
+a każda minuta Twojej nauki daje mu nagrody. To wersja **0.22.1**: malowany salon ze stoperem,
+w którym rzeczy reagują na kursor (albo dotknięcie), malowane pokoje, które otwierają się
+w miarę nauki, i dom, który za dnia i w nocy wygląda tak jak niebo za oknem — z żywymi
+miniaturkami wszystkich pokoi.
+
+## Co już działa
+
+- **Pufek** — malowany, prosto z obrazka `docs/pufek.png`: złocisty stworek z dużymi brązowymi
+  oczami, różowym noskiem i pyszczkiem „ω”, kępką na czole i długimi klapniętymi uszami
+  (szałwiowymi, w środku różowymi), z szałwiowym brzuszkiem, w swoim stroju: szałwiowym
+  berecie z dwoma jesiennymi liśćmi, świecącą gwiazdką i kluczykiem, grubym dzierganym
+  szaliku, połatanej pelerynie i ze skórzaną torbą z książką. Obrazek jest pocięty na
+  kawałki wzdłuż jego własnych konturów, więc Pufek rusza się delikatnie: oddycha, głowa
+  lekko mu się kołysze (i odrobinę odwraca w stronę tego, na co patrzy), uszy i koniec szalika
+  miękko się wyginają, listki na berecie drgają, kluczyk się buja, a co jakiś czas mruga
+  (albo uśmiecha się oczami ^ ^). Stoi tak w każdym pokoju i na mapie lochów, a w salonie
+  siedzi w fotelu (`docs/pufek-fotel.jpg`). Portret nad kominkiem też go pokazuje. Rzeczy
+  z szafy i ze zbrojowni (oprócz broni i tarczy) jeszcze się na nim nie pokazują — wybór
+  się zapisuje i wróci, kiedy dojdą malowane stroje.
+- **Salon (ekran startowy)** — malowany salon (z Gemini) z kominkiem, biurkiem i fotelem.
+  Pufek jest wmalowany w fotel pod kocem z kubkiem kakao (głowa z całym beretem, listki,
+  kluczyk i oczy to wycięte z obrazka kawałki, które się ruszają), a z kubka cały czas unosi
+  się para: odpoczywa z kakao, a na przerwie popija kakao, a książka czeka na podłokietniku.
+  Przy biurku stoi jego krzesło (puste, gdy Pufek odpoczywa w fotelu — wycięte z
+  `docs/salon-pusty-fotel.jpg`). Przy nauce fotel stoi pusty, a Pufek siedzi tyłem na tym
+  krześle przy biurku i czyta
+  (`docs/pufek-biurko.jpg`; z obrazka wycięty jest tylko on, krzesło i cała otwarta książka
+  z grzbietem kartek i okładką, reszta salonu zostaje): kluczyk na berecie się buja, łapka
+  (sama dłoń — książka pod nią stoi w miejscu) kiwa się na boki po linijkach, a gwiazdka na
+  berecie lśni. Widać, że jest skupiony: wokół głowy, ramion i książki oddycha miękkie złote
+  światło, znad kartek unoszą się drobne gwiazdki, a po każdej przeczytanej linijce mała
+  gwiazdka wyskakuje z końca linijki, leci łukiem nad jego ramieniem i ląduje w gwiazdce na
+  berecie — ta rozbłyska, sypie iskierkami, a złote światło na chwilę jaśnieje. Obraz salonu
+  ma zawsze ten sam rozmiar (zależy tylko od ekranu, nie od panelu pod nim), więc nie
+  powiększa się ani nie zmniejsza, gdy nauka się zaczyna albo kończy — panel pod obrazem
+  bierze to, co zostaje, a gdy się nie mieści, przewija się bez paska przewijania (pasek
+  zabrałby obrazowi szerokość i lekko by go oddalał). Ogień w kominku pokazuje
+  serię dni, przy nauce mocniej świeci lampka na biurku, a rzeźbiony zegar na ścianie pokazuje
+  prawdziwą godzinę (wskazówka sekundowa tyka, wahadło się kołysze); migoczą świece,
+  lampki i latarenka. Za oknem jest dzień albo noc — tak jak na dworze (o świcie i o zmierzchu
+  niebo się różowi), i cały czas pada śnieg.
+- **Zabawy w salonie** — rzeczy reagują, gdy najedziesz na nie kursorem (na telefonie:
+  gdy ich dotkniesz), a Pufek zerka na to, co wskazujesz: ogień w kominku buchnie wyżej
+  i zatrzeszczy (trzaskanie gra w pętli, dopóki kursor jest nad ogniem, a po dotknięciu
+  przez chwilę; muzyka na ten czas trochę cichnie),
+  lampka na biurku pstryknie i oświetli biurko, latarenkę obsiądą świetliki, świece
+  zatańczą, lampki na girlandzie urządzą imprezę w kolorach, zegar zakręci wskazówkami
+  i zagra nutkami, z doniczki na parapecie wyskoczy kiełek, z książek wyfruną literki,
+  puchar błyśnie, portret Pufka się zarumieni, na mapie zaświeci droga do skarbu,
+  z rośliny wyfrunie motyl, spod fotela wyjrzy myszka (i zapiszczy cieniutkim głosikiem —
+  „pip!”, „pi-pip!”, „piii?”… — a póki nie schowa się z powrotem, popiskuje czasem, strzygąc
+  uszami), a za oknem przeleci spadająca
+  gwiazda (w dzień — ptaki). Najechany Pufek chichocze i puszcza serduszka.
+- **Dźwięki w salonie** — wszystko, co reaguje, ma też swój dźwięk, w rytm swojej animacji:
+  lampka na biurku pstryka przy zapaleniu i gaśnie z pstryknięciem, puchar dzwoni przy błysku,
+  zegar tyka — szybko, gdy kręcą się wskazówki, a potem tik-tak w rytm wahadła, kartki książek
+  szeleszczą, gdy wylatują literki, na mapie droga do skarbu zapala się dzwoneczkami, kiełek
+  wyskakuje z „blup”, portret wzdycha dwiema ciepłymi nutkami, świece buchają i pryskają, lampki
+  girlandy grają dzwoneczkami, świetliki przy latarence pobrzękują, liście rośliny cicho
+  szeleszczą, gdy wylatuje motyl, w nocy za oknem przelatuje ze świstem spadająca gwiazda, a w
+  dzień ćwierkają ptaki, Pufek chichocze, a kalendarz szeleści (jego kartki też, gdy się je
+  przewraca). Wiele dźwięków ma kilka odmian i przy kolejnych rundach animacji odzywa się tylko
+  czasem, żeby nie męczyły; kursor przejeżdżający w biegu nic nie gra. Pętle (girlanda,
+  świetliki, tykanie zegara, ogień) na chwilę ściszają muzykę.
+- **Kalendarz na kominku** — między pucharem a świecą stoi kalendarz na biurko (wycięty
+  z obrazka gracza). Kliknięty otwiera kartki kalendarza w stylu odręcznego szkicu: kremowy
+  papier, spirala, nazwa miesiąca pisana ręcznie, zawinięty róg. Kartki przewraca się
+  strzałkami (z nazwami sąsiednich miesięcy), przesuwając palcem w bok albo klawiszami
+  (strzałki, Home/End, Page Up/Down); „Dziś” wraca do dzisiejszego dnia. Dziś jest obwiedzione
+  czerwonym kółkiem, a pod numerem dnia są rysuneczki: gwiazdka — zadanie, kotek — spotkanie,
+  puchar — wszystkie zadania zrobione. Po najechaniu na dzień wyskakuje karteczka z jego
+  planami; wybrany dzień pokazuje listę pod kalendarzem: zadania i spotkania (z godziną albo
+  na cały dzień) można dopisywać, odhaczać i wykreślać (z „Cofnij”). Plany są w zapisie gry.
+  Gdy na dziś coś jest nieodhaczone, w kalendarzu na kominku tkwi czerwona pinezka, a jego
+  etykieta i mała karteczka z dzisiejszą datą przy powitaniu w salonie pokazują, ile spraw
+  zostało (karteczka otwiera kalendarz także na niskich ekranach, gdzie kominek chowa się
+  pod górnym paskiem).
+- **Stoper nauki** — start z krótkim opisem („nad czym pracujesz”), pauza, wznowienie,
+  zakończenie. Czas liczony jest ze znaczników czasu, więc zgadza się po odświeżeniu
+  strony, w tle i po uśpieniu telefonu.
+- **Nagrody** — punkt umiejętności za każde 5 minut, klucz do lochów za każde 30 minut.
+  Resztki minut przechodzą na kolejną sesję (3 min dziś + 2 min jutro = punkt).
+  Sesje krótsze niż minuta nie są zapisywane.
+- **Seria dni = ogień w kominku** — dzień liczy się do serii od 5 minut nauki.
+  Im dłuższa seria, tym większy ogień (żar → mały → równy → buzujący).
+- **Historia nauki** — każda sesja zapisuje opis, który można poprawić w podsumowaniu.
+- **Kronika: osiągnięcia i księga** — malowany pokój (tablica medali, świece, pulpit
+  z księgą, Pufek przed pulpitem). Tablica z medalami otwiera **osiągnięcia**: 23 medale w sześciu
+  grupach (pierwsze kroki, czas nauki, sesje, nauka w jednym ciągu, dni z rzędu
+  i niespodzianki, np. nocny marek czy weekendowy zapał) — zdobyte z datą, reszta
+  z paskiem postępu. Na tablicy świeci tyle medali, ile procent osiągnięć masz (pierwszy
+  od razu, wszystkie sześć przy komplecie). **Księga** na pulpicie to statystyki (razem,
+  sesje, dni nauki, najdłuższa seria i sesja, średnia) i historia dzień po dniu: każda
+  sesja z godziną, opisem, nagrodami, zdobytymi osiągnięciami i otwartymi pokojami.
+  Nowe osiągnięcia pojawiają się też w podsumowaniu sesji. Osiągnięcia nie są osobno
+  zapisywane — liczą się z historii nauki, więc mają też daty sesji sprzed tej wersji.
+- **Garderoba: szafa ze strojami** — szafa na obrazku (albo przycisk na panelu) otwiera
+  „Szafę Pufka”: lustro z Pufkiem w wybranym stroju i 11 rzeczy w czterech miejscach (na
+  głowę, na oczy, na szyję, na plecy), po jednej na miejsce. Okulary i szalik są od
+  początku, mucha, czapka, biret, kapelusz podróżnika i peleryna to nagrody za osiągnięcia,
+  a okulary przeciwsłoneczne, kapelusz czarodzieja, skrzydełka i korona leżą w skarbcach
+  lochów. Wybrany strój się zapisuje; na malowanym Pufku jeszcze go nie widać (przyjdzie
+  z malowanymi strojami), więc w lustrze stoi w swoim berecie, szaliku i pelerynie.
+- **Zbrojownia: stojak z bronią i skrzynia** — malowany pokój (kominek, zbroja na manekinie,
+  biżuteria na półkach, gablota z tarczami, stojak z mieczami i skrzynia pełna skarbów),
+  a za oknem dzień albo noc — tak jak na dworze. **Stojak** (na obrazku albo przycisk na
+  panelu) otwiera ekwipunek Pufka: podgląd Pufka z jego rzeczami, jego siła na wyprawy
+  (atak, obrona, magia) i 16 rzeczy w czterech grupach — broń, zbroje, tarcze i talizmany,
+  po jednej z każdej grupy naraz. Drewniany miecz i skórzana kamizelka są od początku,
+  sztylet, stalowy miecz, kostur, kolczuga, zbroja płytowa, tarcze i amulety to nagrody za
+  osiągnięcia, a miecz rycerza, kryształowa tarcza, szata maga i smocze oko leżą w lochach.
+  Pufek stoi na dywanie z wybraną bronią w łapce na torbie i tarczą na wyciągniętej łapce
+  (z obłoczkiem przy każdej zmianie); zbroi i talizmanu na malowanym Pufku jeszcze nie widać. **Skrzynia** to schowek: otwiera się po 5 h nauki
+  (do tego czasu wisi na niej kłódka), na początek mieści 3 rzeczy i z każdymi kolejnymi
+  2 h nauki dostaje jedno miejsce więcej — aż do 12. Rzecz w skrzyni znika ze stojaka;
+  można ją wyjąć albo od razu wziąć do ekwipunku. Ekwipunek i skrzynia się zapisują.
+- **Piwnica** — malowane tło (drzwi do schodów w fioletowym blasku, kryształy, skrzynia ze
+  skarbami, Pufek gotowy do wyprawy). Drzwi na obrazku (albo przycisk „Zejdź do
+  lochów”) prowadzą do lochów; po najechaniu fioletowy blask się wzmacnia.
+- **Sklep (na razie bez zakupów)** — malowany sklepik: za drewnianą ladą stoi sklepikarz
+  w kapturze i rzeźbionej drewnianej masce, z latarenką, w której pali się niebieski płomień.
+  Ogień w kominku i latarnie migoczą, biżuteria w gablocie i monety w kasetce błyskają,
+  w ciepłym powietrzu unoszą się złote drobinki, a za oknem (za kapturem sklepikarza) jest
+  dzień albo noc — tak jak na dworze. Pufek stoi na dywanie i patrzy na sklepikarza.
+  Sklepikarz jest złożony z kilku wyciętych części (tułów, głowa w kapturze, czubek kaptura
+  z chwostem, latarenka, dłoń na księdze) i rusza się minimalnie: oddycha (ramiona lekko
+  unoszą się znad lady), głowa przechyla się o włos, czubek kaptura i latarenka delikatnie się
+  kołyszą, a dłoń w rękawiczce spokojnie leży palcami na stronie otwartej księgi. Na obrazku
+  podświetla się po najechaniu, a dotknięty kiwa głową (chwost kaptura kołysze się za tym
+  ruchem) i wita Pufka; sam sklep otworzy się później („Wejdź do sklepu” — wkrótce).
+- **Lochy (wersja wstępna, bez potworów)** — mapa na pergaminie: pięć krain jedna pod
+  drugą (Stare korytarze, Kryształowe groty, Grzybowy gąszcz, Podziemne jezioro, Smocze
+  leże), w każdej pięć poziomów. Zbadane poziomy są pokolorowane, Pufek stoi przy swoim,
+  niżej wiszą kłódki; skrzyneczki znaczą poziomy ze skarbami, „Zzz” — śpiących strażników.
+  Poziom otwiera **plan komnat**: każdy klucz (jeden za 30 min nauki) bada jedną komnatę
+  obok już zbadanej — gracz wybiera, dokąd idzie Pufek. Schody w dół otwierają następny
+  poziom. Komnaty dają doświadczenie (PD, im głębiej, tym więcej; za komnatę strażnika
+  potrójnie), a z PD rośnie **poziom odkrywcy**. W skarbcach leżą rzeczy z Garderoby
+  i Zbrojowni (okulary przeciwsłoneczne na poziomie 3, miecz rycerza na 5… korona na 25)
+  — po znalezieniu od razu można je założyć. Okno „Krainy” to cały schemat: poziom
+  odkrywcy, krainy z trudnością, zalecaną siłą ekwipunku, poziomami i skarbami. Plany
+  poziomów są stałe (z ziarna), a zapisuje się tylko lista zbadanych komnat. Szczegóły
+  i liczby: `docs/lochy.md`.
+- **Kuchnia: kocioł i piec** — malowane tło i malowany kocioł (z Gemini), a na nim animacje:
+  Pufek stoi za kotłem przed kominkiem i patrzy, jak chochla sama miesza miksturę (kocioł
+  jest czarodziejski), w miksturze pękają bąbelki, ogień migocze,
+  z czajnika leci para. Za oknem stoi zamek w śniegu — w dzień albo w nocy, tak jak na
+  dworze (o świcie i o zmierzchu niebo się różowi) — i pada śnieg.
+  Kocioł i czerwony piec da się kliknąć na obrazku (albo przyciskiem w panelu): otwierają okno
+  z przepisami — mikstury z bonusami do nauki i przysmaki dla Pufka, z efektem i składnikami.
+  Składników jeszcze nie da się zdobyć, więc przyciski „Uwarz” i „Przygotuj” są wyłączone.
+- **Dom rośnie razem z nauką** — Kronika otwiera się po pierwszej sesji, Kuchnia po 1 h nauki,
+  Garderoba po 2 h, Piwnica po 3 h, Zbrojownia po 4 h, Sklep po 5 h. Zamknięte pokoje są wyszarzone
+  z kłódką, a mapa domu pokazuje, ile jeszcze brakuje. Podsumowanie sesji ogłasza nowo
+  otwarte pokoje.
+- **Mapa domu w dzień i w nocy** — malowany przekrój domu w dwóch wersjach. Pora dnia idzie
+  za prawdziwym słońcem nad Polską (wschód i zachód zależą od daty), o zmierzchu obie
+  wersje płynnie się przenikają. W nocy świecą gwiazdy i latarnia, cały czas pada śnieg.
+- **Miniaturki pokoi na mapie** — w każdym pokoju domu widać żywą miniaturkę jego własnego
+  obrazka: salon z Pufkiem (odpoczywa albo się uczy — tak jak naprawdę), kuchnię z bulgoczącym
+  kotłem, Kronikę ze zdobytymi medalami, Garderobę, Zbrojownię, Sklep ze sklepikarzem
+  (w lewym pokoju na piętrze) i Piwnicę. Zamknięte są
+  wyszarzone z kłódką, a strych i przybudówka czekają na rozbudowę.
+- **Muzyka w tle** — utwór „The Keeper's Quiet Hour” (`src/assets/music/`) gra w pętli po
+  całej grze. Gdy jest włączona, plik zaczyna się pobierać od razu po otwarciu gry, a muzyka
+  próbuje zagrać od razu; większość przeglądarek pozwala na dźwięk dopiero po dotknięciu strony,
+  więc tam łagodnie wchodzi przy pierwszym wciśnięciu myszki, dotknięciu albo klawiszu (także
+  przy wciśnięciu samego przycisku z nutką — wtedy go nie wyłącza, tylko włącza muzykę, na
+  którą czekał), a każde następne dotknięcie próbuje znowu, póki muzyki nie słychać. Gdy karta
+  jest ukryta, cichnie i pauzuje. Okrągły przycisk z nutką w górnym pasku ją wyłącza i włącza;
+  wybór zostaje zapamiętany (osobno od zapisu gry). Plik jest przycięty z ciszy na końcu
+  i zmniejszony (MP3 ok. 128 kb/s, 2,5 MB); przy wyłączonej muzyce się nie pobiera.
+- **Zapis postępu** w przeglądarce — wersjonowany, odporny na uszkodzone dane
+  i na dwie otwarte karty naraz.
+- **Panel DEV** (tylko w `npm run dev`) — +5 / +30 min do sesji, +10 kluczy, podgląd serii, reset
+  i przełącznik pory dnia dla mapy domu i okien w salonie, kuchni, zbrojowni i sklepie (jak na
+  zegarze / zawsze dzień / zawsze noc).
+
+## Uruchomienie
+
+Potrzebny jest Node.js 22.12 lub nowszy.
+
+```bash
+npm install
+npm run dev         # gra pod adresem http://localhost:5173
+npm test            # testy reguł gry
+npm run typecheck   # sprawdzenie typów TypeScript
+npm run build       # wersja produkcyjna w folderze dist/
+npm run format      # formatowanie kodu (Prettier)
+```
+
+Panel DEV w wersji produkcyjnej: `VITE_DEV_TOOLS=true npm run build`.
+
+## Architektura
+
+React 19 + TypeScript (tryb `strict`) + Vite. Bez biblioteki do stanu — wystarcza mały
+store z `useSyncExternalStore`. Grafika rysowana jest na `<canvas>`.
+
+```
+src/
+  domain/     reguły gry — czyste funkcje, bez Reacta i przeglądarki
+  state/      stan gry: store, akcje, zapis i autozapis
+    react/    podpięcie stanu do Reacta (GameProvider, useGameState)
+  render/     rysowanie na canvasie, bez Reacta
+    core/       matematyka, kolory, pędzle, obrazki, dopasowanie sceny do ekranu
+    creature/   Pufek z obrazka (`docs/pufek.png`) pocięty na kawałki, które się ruszają;
+                jego wygląd i strój (typy)
+    props/      rekwizyty na obrazkach: książki, kłódka, kiełek, śnieg, broń i tarcze
+    scenes/     sceny: salon, pokoje, mapa domu
+  assets/     czcionki, malowane obrazki (rooms/, house/), muzyka (music/) i dźwięki (sounds/)
+  ui/         uniwersalne komponenty: przycisk, arkusz, płótno sceny, ikony, komunikaty
+  features/   ekrany i widżety gry — każdy pokój ma swój folder:
+    salon/ study/          salon i stoper nauki
+    chronicle/ kitchen/ wardrobe/ armory/ shop/ cellar/   pozostałe pokoje
+    dungeon/               lochy: mapa, plany poziomów, krainy
+    rooms/                 wspólny panel pokoju i mapowanie stanu na sceny
+    house/ navigation/ hud/ dev/            mapa domu, zakładki, górny pasek, panel DEV
+    music/                 muzyka w tle i jej przełącznik
+    sound/                 dźwięki: wspólne wyjście audio, pętle, piski, arkusz dźwięków salonu
+    calendar/              kalendarz z salonu: kartki miesięcy, plany na każdy dzień
+  app/        powłoka aplikacji: układ i przełączanie ekranów
+  i18n/       wszystkie teksty po polsku + odmiana liczebników i formaty czasu
+  styles/     tokeny (kolory, zaokrąglenia), style globalne, czcionki
+  main.tsx    punkt startowy: tu łączymy grę z przeglądarką (zegar, localStorage)
+```
+
+**Zasady, które trzymają porządek:**
+
+1. Zależności idą w jedną stronę: `features` → `ui` / `render` / `state` → `domain`.
+   `domain` nie importuje niczego spoza siebie.
+2. Stan zmienia się **tylko przez akcje** z `state/game.ts` (`startStudy`, `pauseStudy`,
+   `finishStudy`…). Komponenty czytają stan przez `useGameState(selector)`.
+3. Czas pochodzi z wstrzykiwanego zegara (`Clock`), więc testy mogą „przewijać” czas.
+4. Sceny dostają gotowe dane (`activity`, `fire`, `clock`) i nie znają stanu gry.
+   Tłumaczenie stanu na obraz jest w jednym miejscu: `features/salon/salonView.ts`.
+5. Teksty są tylko w `i18n/pl.ts` — w komponentach nie ma zaszytych napisów.
+6. Testy leżą obok kodu (`*.test.ts`) i używają wbudowanego runnera Node.
+7. Kod i komentarze są po angielsku (standard), gra mówi po polsku.
+
+**Przepływ danych na przykładzie „Zakończ”:**
+
+```
+klik → actions.finishStudy()
+     → domain: finishSession, rewardsBetween, currentStreak
+     → store.setState(nowy stan)
+     → useGameState → React odświeża HUD, panel i scenę
+     → autosave → localStorage
+```
+
+## Jak rozwijać
+
+### Funkcja w istniejącym pokoju (np. szafa w Garderobie)
+
+Każdy pokój ma swój folder w `src/features/` (np. `wardrobe/`). Reguły dopisz
+w `src/domain`, akcję w `src/state/game.ts`, a przyciski przekaż do `RoomPanel` jako
+dzieci — zastąpią listę „wkrótce” z `src/i18n/pl.ts` (`roomScreens.<pokój>.features`).
+Wzorem są kuchnia (`src/features/kitchen/KitchenScreen.tsx`) i Kronika
+(`src/features/chronicle/ChronicleScreen.tsx`).
+
+### Klikane miejsca na obrazku
+
+Scena eksportuje prostokąty w swoich jednostkach (np. `KITCHEN_STATIONS` w
+`src/render/scenes/kitchen.ts`, `CHRONICLE_SPOTS` w `chronicle.ts`). Ekran kładzie na
+nich `PictureSpot` z `src/features/rooms/RoomSpots.tsx` (przez `overlay` w `SceneScreen`)
+— przyciski skalują się razem z obrazkiem, a ten sam wybór na panelu daje `PanelAction`.
+Podświetlenie rysuje scena (`highlight` w propsach).
+
+### Nowa rzecz w szafie
+
+Dopisz ją do `COSMETICS` w `src/domain/wardrobe.ts` (miejsce i skąd się bierze: od początku,
+za osiągnięcie albo z lochów), nazwę do `closet.items` w `src/i18n/pl.ts`, obrazek do
+`src/features/wardrobe/CosmeticIcon.tsx` i wpis w `outfitPose`
+(`src/features/wardrobe/useOutfit.ts`). Na malowanym Pufku (`src/render/creature/paintedPufek.ts`)
+stroje jeszcze się nie rysują.
+
+### Lochy
+
+Schemat lochów (krainy, poziomy, komnaty, PD, poziomy odkrywcy, skarby) i plan na dalej
+opisuje `docs/lochy.md`. Reguły są w `src/domain/dungeon.ts`: liczby zmienia się w
+`roomCount`, `roomXp`, `levelXp` i `LANDS`, a skarb przenosi się na inny poziom polem
+`floor` w źródle rzeczy (`COSMETICS`, `GEAR`). Mapę rysuje
+`src/render/scenes/dungeonMap.ts`, ekran i okna są w `src/features/dungeon/`, a zwiedzanie
+to akcja `explore(floor, room)` w `src/state/game.ts`.
+
+### Nowa rzecz w zbrojowni
+
+Dopisz ją do `GEAR` w `src/domain/armory.ts` (grupa: broń, zbroja, tarcza albo talizman;
+skąd się bierze i ile daje ataku, obrony i magii), nazwę do `rack.items` w `src/i18n/pl.ts`,
+obrazek do `src/features/armory/GearIcon.tsx`, rysunek broni albo tarczy w
+`src/render/props/gear.ts` (zbroi i talizmanów malowany Pufek jeszcze nie nosi), plus
+wpis w `LOOKS` (`src/features/armory/useArmory.ts`). Wielkość skrzyni ustawiają
+`CHEST_OPENS_AT`, `CHEST_FIRST_SPACES`, `CHEST_SPACE_EVERY` i `CHEST_MAX_SPACES`
+w `src/domain/armory.ts`.
+
+### Nowe osiągnięcie
+
+Dopisz je do `ACHIEVEMENTS` w `src/domain/achievements.ts` (grupa i cel: łączny czas,
+liczba sesji, najdłuższa sesja, dni z rzędu, opisane sesje, tematy albo pora tygodnia),
+a nazwę i opis do `achievements.items` w `src/i18n/pl.ts`. Daty zdobycia policzą się same
+z historii — także dla sesji sprzed zmiany.
+
+### Kuchnia: żeby warzenie naprawdę działało
+
+Przepisy są w `src/domain/crafting.ts` (`RECIPES`: stanowisko i składniki), teksty
+w `pl.crafting`, ikony w `src/features/kitchen/RecipeIcon.tsx`. Kolejne kroki:
+
+1. Spiżarnia w zapisie gry: pole `pantry` (zob. „Nowe dane w zapisie gry” niżej)
+   i zdobywanie składników w lochach lub w szklarni.
+2. Akcja `craft(recipeId)` w `src/state/game.ts`: sprawdza `canCraft`, zabiera składniki,
+   dodaje miksturę lub przysmak do ekwipunku.
+3. W `KitchenScreen` prawdziwa spiżarnia zamiast `EMPTY_PANTRY`, a przycisk w
+   `CraftingSheet` dostaje `onClick` — wyłącza się sam, gdy brakuje składników.
+4. Efekty (bonus punktów, ochrona serii, lepsze łupy) w regułach w `src/domain`.
+
+### Malowane tła pokoi i mapa domu
+
+Jak przygotować obrazek (np. w Gemini) i jak go podpiąć: `docs/grafiki-tla.md`.
+Najprostszym wzorem jest `src/render/scenes/cellar.ts` + `src/assets/rooms/cellar.webp`.
+Na mapie domu pokoje gry leżą w namalowanych pokojach według `HOUSE_ROOM_RECTS`
+w `src/render/scenes/house.ts` — zmiana przypisania to zmiana prostokątów w tym jednym
+miejscu. Miniaturka pokoju to jego własna scena przeskalowana do szerokości pokoju;
+`MINIATURE_TOP` mówi, który pas obrazka widać. Pufek jest tylko w salonie — pozostałe
+sceny rysują się bez niego (`showCreature: false` w `RoomSceneProps`).
+
+### Pora dnia
+
+Reguła jest w `src/domain/daylight.ts` (wysokość słońca nad Polską → 0 noc … 1 dzień),
+odświeża ją co minutę hak `useDaylight` w `src/features/house/`.
+
+### Nowy pokój (np. strych)
+
+1. Narysuj scenę w `src/render/scenes/attic.ts` (wzór: `cellar.ts`; propsy rozszerzają
+   `RoomSceneProps`).
+2. Zrób ekran `src/features/attic/AtticScreen.tsx` z `SceneScreen` i `RoomPanel`.
+3. Dopisz teksty w `src/i18n/pl.ts`: `rooms.attic` i `roomScreens.attic`.
+4. Dodaj `'attic'` do `ROOM_SCREENS` w `src/features/navigation/screens.ts`
+   (i do `NAV_ROOMS`, jeśli ma mieć zakładkę) oraz `case` w `src/app/App.tsx`.
+5. Na mapie domu (`src/render/scenes/house.ts`) strych już ma swój prostokąt
+   w `HOUSE_ROOM_RECTS`; żeby pokazywał miniaturkę, dopisz go w `drawMiniatures`
+   i `MINIATURE_TOP`.
+6. W `src/domain/house.ts` ustaw `implemented: true` i warunek otwarcia,
+   np. `unlock: { kind: 'totalStudy', minMs: 5 * HOUR }`.
+
+Zakładka, mapa domu i komunikat „otworzy się po…” zadziałają same.
+
+### Nowe dane w zapisie gry
+
+1. Dodaj pole w `src/state/gameState.ts` (i jego wartość w `initialGameState`).
+2. Podnieś `SAVE_VERSION` w `src/state/persistence.ts` i dopisz migrację w `MIGRATIONS`,
+   żeby stare zapisy graczy się wczytały.
+3. Dodaj sprawdzanie pola w `parseGameState` i test w `persistence.test.ts`.
+
+### Zmiana reguł
+
+- Nagrody: `src/domain/rewards.ts` (`SKILL_POINT_EVERY`, `KEY_EVERY`, `MIN_SAVED_SESSION`).
+- Seria: `src/domain/streak.ts` (`STREAK_DAILY_MINIMUM`, progi ognia w `fireLevelFor`).
+- Otwieranie pokoi: `src/domain/house.ts` (`ROOMS`, pole `unlock`).
+- Skrzynia w zbrojowni: `src/domain/armory.ts` (kiedy się otwiera i jak rośnie).
+- Osiągnięcia: `src/domain/achievements.ts` (`ACHIEVEMENTS`, medale na tablicy w
+  `medalsOnBoard`).
+
+Testy w tych plikach pilnują, żeby zmiana robiła dokładnie to, co trzeba.
+
+### Wygląd
+
+Kolory, zaokrąglenia i cienie interfejsu są w `src/styles/tokens.css`.
+
+## Następne kroki
+
+- **Klikane elementy na nowych tłach** — np. skrzynia w Piwnicy (wzór: kocioł i piec
+  w kuchni, tablica i księga w Kronice, stojak i skrzynia w Zbrojowni, drzwi do lochów).
+- **Lochy** — potwory i walka (poziom odkrywcy, siła ekwipunku, statystyki Pufka),
+  strażnicy krain, łupy (składniki do kuchni, rzeczy do skrzyni), więcej rodzajów komnat
+  i lepsze generowanie planów, osiągnięcia za lochy. Propozycje są w `docs/lochy.md`.
+- **Zbrojownia** — własny obrazek okna zbrojowni w dzień (teraz to dzienny widok z kuchni,
+  bo pejzaż za oknami jest ten sam).
+- **Kronika** — wyszukiwanie w księdze i poprawianie opisów starszych sesji.
+- **Kuchnia** — spiżarnia, warzenie i efekty mikstur oraz przysmaków (przepisy i okna już są).
+- **Pufek przy biurku** — na obrazku salonu Pufek siedzi w fotelu, więc gra uczy się
+  z nim w fotelu. Wersja obrazka bez Pufka (przepis w `docs/grafiki-tla.md`) pozwoli
+  przesadzać go przy nauce do biurka.
+- **Malowane stroje** — rzeczy z szafy, zbroje i talizmany na malowanym Pufku (np. jako
+  malowane nakładki na kawałki z `paintedPufek.ts`), a może też inne pozy (machanie,
+  mieszanie chochlą, pisanie piórem).
+- **Trening stworka** — wydawanie punktów na statystyki (malowany Pufek ich jeszcze nie
+  pokazuje).
+- **Kalendarz** — plany powtarzane co tydzień, przenoszenie na inny dzień, sesja nauki
+  zaczęta prosto z zadania z kalendarza.
+- Dźwięki kominka, powiadomienie o końcu sesji, przypomnienie o serii.
+- Wydajność: zapamiętywanie nieruchomych warstw sceny (teraz rysujemy całość
+  24 razy na sekundę, a mapę domu z miniaturkami 15 razy).
+- Aplikacja na telefon (PWA lub Capacitor) i ESLint.
+
+## Licencje
+
+Czcionka Poppins — SIL Open Font License, zob. `src/assets/fonts/OFL.txt`.
+Czcionka Comic Relief (pismo na kartkach kalendarza) — SIL Open Font License, zob.
+`src/assets/fonts/OFL-ComicRelief.txt`.
+Trzaskanie ognia (`src/assets/sounds/fire-crackle.wav`) — wygenerowane kodem dla projektu,
+bez nagrań: same krótkie trzaski, bez szumu w tle; 3 sekundy, które zapętlają się bez przerwy.
+Piski myszki (`src/assets/sounds/mouse-squeaks.wav`, sześć w jednym pliku, ich miejsca są
+w `features/sound/mouseSqueaks.ts`) i dźwięki salonu (`src/assets/sounds/salon-sounds.wav`,
+24 dźwięki w jednym pliku, miejsca w `features/sound/salonSoundSheet.ts`, kiedy grają —
+w `features/salon/spotSounds.ts`) — też wygenerowane kodem, bez nagrań.
+Malowane obrazki pokoi i domu (`src/assets/rooms/`, `src/assets/house/`) — wygenerowane
+dla projektu w Gemini.

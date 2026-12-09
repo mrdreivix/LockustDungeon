@@ -1,0 +1,108 @@
+.hud {
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: max(14px, env(safe-area-inset-top)) 14px 0;
+  pointer-events: none;
+}
+
+.hud > * {
+  pointer-events: auto;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 38px;
+  padding: 0 13px 0 8px;
+  border-radius: 19px;
+  background: var(--color-hud);
+  color: var(--color-hud-ink);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status {
+  gap: 8px;
+  padding: 0 15px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.houseButton {
+  gap: 7px;
+  height: 44px;
+  padding: 0 17px 0 13px;
+  border: 0;
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .houseButton:hover {
+    background: rgba(22, 12, 44, 0.92);
+  }
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-ok);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.dotPaused {
+  background: var(--color-wait);
+  animation: none;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.resources {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.count {
+  display: inline-block;
+  min-width: 1ch;
+  font-variant-numeric: tabular-nums;
+  animation: pop 450ms ease-out;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(127, 227, 168, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(127, 227, 168, 0);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1.7);
+    color: #ffe27a;
+  }
+  100% {
+    transform: scale(1);
+  }
+}

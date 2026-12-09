@@ -1,0 +1,39 @@
+/* Design tokens: change the look of the whole app from one place. */
+:root {
+  --font-body: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Handwriting on paper: the calendar pages. */
+  --font-hand: 'Comic Relief', 'Comic Sans MS', 'Chalkboard SE', cursive;
+
+  --color-ink: #2b1d3a;
+  --color-muted: #6b5a7e;
+  --color-eyebrow: #a64b1a;
+  --color-cream: #fff7ec;
+  --color-card: #ffffff;
+  --color-card-border: #efe1cc;
+  --color-field-border: #ebd9bf;
+  --color-chip-border: #e3cfb3;
+  --color-track: #f0e2cf;
+
+  --color-primary: #f4a24c;
+  --color-primary-ink: #2a1405;
+  --color-primary-edge: #c9762a;
+  --color-fire: #f08a2e;
+
+  --color-night: #2a1e46;
+  --color-night-deep: #1e1638;
+  --color-hud: rgba(22, 12, 44, 0.78);
+  --color-hud-ink: #fff6e8;
+  --color-tab: #d5cbea;
+  --color-tab-active: #f4a24c;
+
+  --color-focus-ring: #5b8cff;
+  --color-ok: #7fe3a8;
+  --color-wait: #ffc93c;
+
+  --radius-sheet: 28px;
+  --radius-card: 18px;
+  --radius-control: 14px;
+  --shadow-sheet: 0 -10px 30px rgba(16, 8, 32, 0.28);
+
+  --app-max-width: 480px;
+}

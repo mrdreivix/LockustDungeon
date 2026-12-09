@@ -1,0 +1,135 @@
+.spot {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The picture lights the thing up; the ring goes around the tag. */
+.spot:focus-visible {
+  outline: none;
+}
+
+/* A spot without a tag (a floor on the map) gets the ring itself. */
+.bare {
+  border-radius: 50%;
+}
+
+.bare:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* The tag's middle sits at (--tag-x, --tag-y) of the spot: by default, mid bottom edge. */
+.tag {
+  position: absolute;
+  top: var(--tag-y, 100%);
+  left: var(--tag-x, 50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px 3px 5px;
+  border: 2px solid rgba(255, 246, 232, 0.9);
+  border-radius: 14px;
+  background: rgba(22, 12, 44, 0.84);
+  box-shadow: 0 4px 12px rgba(16, 8, 32, 0.35);
+  color: var(--color-hud-ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  transition:
+    transform 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  margin: 0 -5px 0 1px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #e8574a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.spot:focus-visible .tag {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.spot:focus-visible .tag,
+.spot:active .tag {
+  background: var(--color-primary);
+  color: var(--color-primary-ink);
+}
+
+.spot:active .tag {
+  transform: translate(-50%, -50%) scale(0.95);
+}
+
+@media (hover: hover) {
+  .spot:hover .tag {
+    background: var(--color-primary);
+    color: var(--color-primary-ink);
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 12px 8px 8px;
+  border: 2px solid var(--color-chip-border);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-ink);
+  text-align: left;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease;
+}
+
+.action > svg {
+  flex: none;
+}
+
+.action:active {
+  transform: translateY(2px);
+}
+
+@media (hover: hover) {
+  .action:hover {
+    border-color: var(--color-primary);
+    background: #fffaf2;
+  }
+}
+
+.actionText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.actionName {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.actionHint {
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.3;
+}

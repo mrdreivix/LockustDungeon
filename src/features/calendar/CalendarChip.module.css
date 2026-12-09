@@ -1,0 +1,82 @@
+.chip {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  width: 46px;
+  height: 50px;
+  margin-top: 2px;
+  padding: 0;
+  overflow: visible;
+  border: 2.5px solid #3a2418;
+  border-radius: 9px;
+  background: #fbf0d6;
+  box-shadow: 0 3px 0 #e3cfb3;
+  color: #3a2418;
+  font-family: var(--font-hand);
+  transform: rotate(3deg);
+  transition: transform 140ms ease;
+}
+
+.weekday {
+  padding: 1px 0 0;
+  border-radius: 5px 5px 0 0;
+  background: #d9532f;
+  color: #fff7ec;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 15px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.date {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.badge {
+  position: absolute;
+  top: -9px;
+  right: -10px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--color-cream);
+  border-radius: 10px;
+  background: #e8574a;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.chip:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.chip:active {
+  transform: rotate(3deg) translateY(2px);
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    transform: rotate(0deg) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip {
+    transition: none;
+  }
+}

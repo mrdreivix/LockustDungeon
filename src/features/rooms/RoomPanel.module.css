@@ -1,0 +1,53 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.feature {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 10px 8px 14px;
+  border: 2px dashed var(--color-chip-border);
+  border-radius: var(--radius-control);
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.featureName {
+  min-width: 0;
+}
+
+.soon {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #ece4f6;
+  font-size: 11px;
+  font-weight: 700;
+}

@@ -1,0 +1,42 @@
+/* Poppins (SIL Open Font License, see src/assets/fonts/OFL.txt), trimmed to Latin + Polish letters. */
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/poppins-400.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/poppins-500.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/poppins-700.woff') format('woff');
+}
+
+/* Comic Relief (SIL Open Font License, see src/assets/fonts/OFL-ComicRelief.txt), the same
+   trim: handwriting for the calendar pages. */
+@font-face {
+  font-family: 'Comic Relief';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/comic-relief-400.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Comic Relief';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/comic-relief-700.woff') format('woff');
+}

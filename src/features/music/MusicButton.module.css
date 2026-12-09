@@ -1,0 +1,28 @@
+.button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-hud);
+  color: var(--color-hud-ink);
+  cursor: pointer;
+}
+
+.off {
+  color: rgba(255, 246, 232, 0.5);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background: rgba(22, 12, 44, 0.92);
+  }
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}

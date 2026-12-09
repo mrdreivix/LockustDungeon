@@ -1,0 +1,9 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pointing {
+  cursor: pointer;
+}

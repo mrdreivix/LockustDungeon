@@ -1,0 +1,877 @@
+import type { AchievementGroup, AchievementId, Goal } from '../domain/achievements';
+import type { GearId, GearSlot, GearStats } from '../domain/armory';
+import type { CraftingStation, IngredientId, RecipeId } from '../domain/crafting';
+import type { FloorStatus, LandId, RoomKind } from '../domain/dungeon';
+import type { RoomId, RoomStatus, UnlockRule } from '../domain/house';
+import { MIN_SAVED_SESSION } from '../domain/rewards';
+import { MINUTE } from '../domain/time';
+import type { DayPlans, PlanKind } from '../domain/planner';
+import type { CosmeticId, OutfitSlot } from '../domain/wardrobe';
+import { countLabel, formatDuration, NBSP, pluralPl, type PluralForms } from './format';
+
+const POINTS: PluralForms = ['punkt', 'punkty', 'punktów'];
+const KEYS: PluralForms = ['klucz', 'klucze', 'kluczy'];
+const DAYS: PluralForms = ['dzień', 'dni', 'dni'];
+const DAYS_SINCE: PluralForms = ['dnia', 'dni', 'dni'];
+const SESSIONS: PluralForms = ['sesja', 'sesje', 'sesji'];
+const TASKS: PluralForms = ['zadanie', 'zadania', 'zadań'];
+const MEETINGS: PluralForms = ['spotkanie', 'spotkania', 'spotkań'];
+const MATTERS: PluralForms = ['sprawa', 'sprawy', 'spraw'];
+
+/** "2 zadania, 1 spotkanie – odhaczone 1 z 3" — what a day of the calendar holds. */
+function planSummary(plans: DayPlans): string {
+  const total = plans.tasks + plans.meetings;
+  if (total === 0) return 'nic nie zaplanowano';
+  const parts = [
+    plans.tasks > 0 ? countLabel(plans.tasks, TASKS) : null,
+    plans.meetings > 0 ? countLabel(plans.meetings, MEETINGS) : null,
+  ].filter((part) => part !== null);
+  const done = plans.tasksDone + plans.meetingsDone;
+  if (done === 0) return parts.join(', ');
+  const ticked = done === total ? 'wszystko odhaczone' : `odhaczone ${done} z ${total}`;
+  return `${parts.join(', ')} – ${ticked}`;
+}
+
+interface RoomCopy {
+  readonly name: string;
+  /** Short label for the bottom bar. */
+  readonly tab: string;
+  readonly description: string;
+  readonly enter: string;
+}
+
+const rooms: Readonly<Record<RoomId, RoomCopy>> = {
+  salon: {
+    name: 'Salon',
+    tab: 'Salon',
+    description: 'Kominek, biurko i ulubiony fotel. Tu Pufek się uczy i odpoczywa.',
+    enter: 'Wejdź do salonu',
+  },
+  kitchen: {
+    name: 'Kuchnia',
+    tab: 'Kuchnia',
+    description: 'Kocioł do warzenia mikstur i piec pełen przysmaków dla Pufka.',
+    enter: 'Wejdź do kuchni',
+  },
+  chronicle: {
+    name: 'Kronika',
+    tab: 'Kronika',
+    description: 'Medale, osiągnięcia i cała historia Twojej nauki.',
+    enter: 'Otwórz Kronikę',
+  },
+  wardrobe: {
+    name: 'Garderoba',
+    tab: 'Szafa',
+    description: 'Szafa ze strojami i dodatkami dla Pufka – za osiągnięcia i z lochów.',
+    enter: 'Wejdź do garderoby',
+  },
+  cellar: {
+    name: 'Piwnica',
+    tab: 'Piwnica',
+    description: 'Skrzynia ze skarbami i tajemne przejście do lochów.',
+    enter: 'Zejdź do piwnicy',
+  },
+  armory: {
+    name: 'Zbrojownia',
+    tab: 'Broń',
+    description: 'Broń, zbroje i talizmany na wyprawy oraz skrzynia na skarby.',
+    enter: 'Wejdź do zbrojowni',
+  },
+  shop: {
+    name: 'Sklep',
+    tab: 'Sklep',
+    description: 'Sklepik tajemniczego sklepikarza w drewnianej masce. Półki już pełne.',
+    enter: 'Wejdź do sklepu',
+  },
+  attic: {
+    name: 'Strych',
+    tab: 'Strych',
+    description: 'Zamknięty na kłódkę. Co się tam kryje?',
+    enter: 'Wejdź na strych',
+  },
+  greenhouse: {
+    name: 'Rozbudowa',
+    tab: 'Rozbudowa',
+    description: 'Wolne miejsce na pierwszą rozbudowę domu – może szklarnia z ziołami?',
+    enter: 'Zobacz plac budowy',
+  },
+};
+
+/** Copy for the room screens (the salon has its own). */
+export interface RoomScreenCopy {
+  /** Pufek's line or the room's motto. */
+  readonly heading: string;
+  readonly lead: string;
+  /** Planned features, shown as "soon" buttons until the room gets working actions. */
+  readonly features?: readonly string[];
+  readonly sceneLabel: string;
+}
+
+const roomScreens = {
+  chronicle: {
+    heading: 'Każda sesja to nowy wpis',
+    lead: 'Pufek zapisuje tu wszystko, czego się uczysz. Dotknij tablicy z medalami albo księgi na pulpicie.',
+    sceneLabel:
+      'Kronika: na zielonej ścianie tablica z medalami, świece i półki z pucharami, na środku pulpit z otwartą księgą, a przed nim stoi Pufek.',
+  },
+  kitchen: {
+    heading: 'Mmm, pachnie ciasteczkami!',
+    lead: 'Tu powstają mikstury i przysmaki. Dotknij kotła albo pieca, żeby zajrzeć do przepisów.',
+    sceneLabel:
+      'Kuchnia alchemika: Pufek stoi za kotłem przed paleniskiem i patrzy, jak chochla sama miesza miksturę, a po prawej, pod oknem, stoi czerwony piec z piekarnikiem.',
+  },
+  wardrobe: {
+    heading: 'Jak wyglądam?',
+    lead: 'Otwórz szafę i wybierz, co Pufek założy. Nowe rzeczy dostaniesz za osiągnięcia, a kilka znajdziesz w skarbcach lochów.',
+    sceneLabel:
+      'Garderoba: otwarta szafa pełna kolorowych szat, półka z drobiazgami, stojące lustro i girlanda lampek. Na środku Pufek pokazuje swój strój.',
+  },
+  armory: {
+    heading: 'Gotowy na przygodę!',
+    lead: 'Wybierz ze stojaka, co Pufek weźmie na wyprawę. Skrzynia w rogu to schowek – otworzy się po kilku godzinach nauki i z czasem urośnie.',
+    sceneLabel:
+      'Zbrojownia: kominek z ogniem, zbroja na manekinie, półki z biżuterią i gablota z tarczami. Po lewej stojak z mieczami i kosturem, w rogu skrzynia pełna skarbów, a na dywanie Pufek.',
+  },
+  shop: {
+    heading: 'Witaj, wędrowcze!',
+    lead: 'Za ladą czeka sklepikarz w drewnianej masce. Półki już pełne, ale sklep otworzy się dopiero wkrótce – na razie możesz się z nim przywitać.',
+    features: ['Wejdź do sklepu'],
+    sceneLabel:
+      'Sklep: za drewnianą ladą stoi sklepikarz w kapturze i drewnianej masce, z niebieską latarenką w dłoni. Za nim kominek z ogniem i okno, na półkach słoje z ziołami, zwoje i księgi, na ścianie torby i mapy, po lewej gablota z biżuterią. Na dywanie przed ladą stoi Pufek i patrzy na sklepikarza.',
+  },
+  cellar: {
+    heading: 'Słyszysz? Coś chrapie w lochu…',
+    lead: 'Za tymi drzwiami schody prowadzą w dół, do lochów. Każdy klucz, który zdobywasz za naukę, otwiera w nich jedną komnatę.',
+    features: ['Otwórz skrzynię'],
+    sceneLabel:
+      'Piwnica: kamienne ściany, otwarte drzwi do schodów w fioletowym blasku, kryształy we wnęce i skrzynia pełna skarbów. Pufek szykuje się do wyprawy.',
+  },
+} as const satisfies Readonly<Record<string, RoomScreenCopy>>;
+
+/** Rules that open with the first saved session are described in words, not minutes. */
+function opensWithFirstSession(rule: UnlockRule): boolean {
+  return rule.minMs <= MIN_SAVED_SESSION;
+}
+
+function unlockRequirement(rule: UnlockRule): string {
+  return opensWithFirstSession(rule)
+    ? 'po pierwszej sesji nauki'
+    : `po ${formatDuration(rule.minMs)} nauki`;
+}
+
+interface StationCopy {
+  /** Label on the picture and on the panel button. */
+  readonly name: string;
+  readonly hint: string;
+  /** Name of the tappable spot in the picture, for screen readers. */
+  readonly open: string;
+  readonly title: string;
+  readonly description: string;
+  readonly craft: string;
+}
+
+const crafting = {
+  stations: {
+    cauldron: {
+      name: 'Kocioł',
+      hint: 'Mikstury z bonusami',
+      open: 'Kocioł – mikstury',
+      title: 'Kocioł alchemika',
+      description: 'Mikstury dają bonusy do nauki i do wypraw w lochach.',
+      craft: 'Uwarz',
+    },
+    stove: {
+      name: 'Piec',
+      hint: 'Przysmaki dla Pufka',
+      open: 'Piec – jedzenie',
+      title: 'Piec kuchenny',
+      description: 'Przysmaki poprawiają Pufkowi humor i dodają mu sił na wyprawy.',
+      craft: 'Przygotuj',
+    },
+  } satisfies Readonly<Record<CraftingStation, StationCopy>>,
+  recipes: {
+    focusElixir: {
+      name: 'Eliksir skupienia',
+      effect: '+20% punktów umiejętności w następnej sesji nauki.',
+    },
+    streakTonic: {
+      name: 'Napar wytrwałości',
+      effect: 'Ogień w kominku przetrwa jeden dzień przerwy.',
+    },
+    luckDraught: {
+      name: 'Wywar szczęścia',
+      effect: 'Lepsze łupy z następnej wyprawy do lochów.',
+    },
+    oatCookies: {
+      name: 'Ciasteczka owsiane',
+      effect: 'Poprawiają Pufkowi humor na cały dzień.',
+    },
+    hotCocoa: {
+      name: 'Kakao z piankami',
+      effect: 'Ciepło i dobry humor na zimowy wieczór nauki.',
+    },
+    pumpkinSoup: {
+      name: 'Zupa dyniowa',
+      effect: 'Pufek ma siłę na dłuższą wyprawę do lochów.',
+    },
+  } satisfies Readonly<Record<RecipeId, { readonly name: string; readonly effect: string }>>,
+  ingredients: {
+    glowshroom: 'Grzyb-świetlik',
+    focusCrystal: 'Kryształ skupienia',
+    lavender: 'Lawenda',
+    emberMoss: 'Mech żarowy',
+    oats: 'Płatki owsiane',
+    honey: 'Miód',
+    cocoa: 'Ziarna kakao',
+    milk: 'Mleko',
+    pumpkin: 'Dynia',
+  } satisfies Readonly<Record<IngredientId, string>>,
+  ingredientsLabel: 'Składniki',
+  owned: (owned: number, needed: number) => `masz ${owned} z ${needed}`,
+  note: 'Składniki zdobędziesz w lochach i w szklarni – wytwarzanie ruszy razem z nimi.',
+};
+
+const MEDALS: PluralForms = ['medal', 'medale', 'medali'];
+const TOPICS: PluralForms = ['temat', 'tematy', 'tematów'];
+const DESCRIBED: PluralForms = ['opisana sesja', 'opisane sesje', 'opisanych sesji'];
+
+/** Time studied so far, for progress lines: "0 min" rather than "less than a minute". */
+function studiedSoFar(duration: number): string {
+  return duration < MINUTE ? `0${NBSP}min` : formatDuration(duration);
+}
+
+/** "A, B i C" — a list in a Polish sentence. */
+function listPl(items: readonly string[]): string {
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join(', ')} i ${items[items.length - 1]}`;
+}
+
+const achievements = {
+  title: 'Osiągnięcia',
+  description: 'Medale za naukę: za godziny, za dni z rzędu i za małe niespodzianki.',
+  /** The medal board in the picture, for screen readers. */
+  open: 'Tablica z medalami – osiągnięcia',
+  name: 'Osiągnięcia',
+  hint: (earned: number, total: number) => `${earned} z ${total} zdobytych`,
+  summary: (earned: number, total: number) => `Zdobyte: ${earned} z ${total}`,
+  board: (lit: number) =>
+    `Na tablicy świeci ${countLabel(lit, MEDALS)} z 6. Wszystkie zabłysną, gdy zdobędziesz komplet osiągnięć.`,
+  earned: (date: string) => `Zdobyte ${date}`,
+  notYet: 'Jeszcze przed Tobą',
+  groups: {
+    start: 'Pierwsze kroki',
+    time: 'Czas nauki',
+    sessions: 'Sesje',
+    focus: 'W jednym ciągu',
+    streak: 'Dni z rzędu',
+    special: 'Niespodzianki',
+  } satisfies Readonly<Record<AchievementGroup, string>>,
+  items: {
+    firstSpark: { name: 'Pierwsza iskra', description: 'Zakończ pierwszą sesję nauki.' },
+    firstKey: {
+      name: 'Pierwszy klucz',
+      description: `Ucz się łącznie 30${NBSP}min – tyle trzeba na klucz do lochów.`,
+    },
+    allRooms: { name: 'Gospodarz', description: 'Otwórz wszystkie pokoje w domu Pufka.' },
+    hour1: { name: 'Pierwsza godzina', description: `Ucz się łącznie 1${NBSP}h.` },
+    hours5: { name: 'Rozgrzany umysł', description: `Ucz się łącznie 5${NBSP}h.` },
+    hours10: { name: 'Mól książkowy', description: `Ucz się łącznie 10${NBSP}h.` },
+    hours25: { name: 'Mistrz skupienia', description: `Ucz się łącznie 25${NBSP}h.` },
+    hours50: { name: 'Mędrzec', description: `Ucz się łącznie 50${NBSP}h.` },
+    hours100: { name: 'Legenda domu Pufka', description: `Ucz się łącznie 100${NBSP}h.` },
+    sessions10: { name: 'Stały bywalec', description: `Zakończ 10${NBSP}sesji nauki.` },
+    sessions50: { name: 'Kronikarz', description: `Zakończ 50${NBSP}sesji nauki.` },
+    sessions100: { name: 'Setka w Kronice', description: `Zakończ 100${NBSP}sesji nauki.` },
+    focus25: {
+      name: 'Pełne skupienie',
+      description: `Ucz się 25${NBSP}min w jednej sesji (pauzy się nie liczą).`,
+    },
+    focus60: { name: 'Maraton', description: `Ucz się 1${NBSP}h w jednej sesji.` },
+    focus120: { name: 'Ultramaraton', description: `Ucz się 2${NBSP}h w jednej sesji.` },
+    streak3: {
+      name: 'Iskra nie gaśnie',
+      description: `Ucz się 3${NBSP}dni z rzędu, co najmniej 5${NBSP}min dziennie.`,
+    },
+    streak7: { name: 'Tydzień przy kominku', description: `Ucz się 7${NBSP}dni z rzędu.` },
+    streak30: { name: 'Wieczny płomień', description: `Ucz się 30${NBSP}dni z rzędu.` },
+    nightOwl: { name: 'Nocny marek', description: 'Skończ sesję między 22:00 a 4:00.' },
+    earlyBird: { name: 'Ranny ptaszek', description: 'Zacznij sesję między 4:00 a 8:00.' },
+    weekend: { name: 'Weekendowy zapał', description: 'Ucz się w sobotę albo w niedzielę.' },
+    diary: {
+      name: 'Pamiętnik',
+      description: `Opisz 10${NBSP}sesji – czego się w nich uczyłeś.`,
+    },
+    topics: {
+      name: 'Ciekawski',
+      description: `Ucz się 5${NBSP}różnych rzeczy (różne opisy sesji).`,
+    },
+  } satisfies Readonly<
+    Record<AchievementId, { readonly name: string; readonly description: string }>
+  >,
+  /** How far along an achievement is; `null` for the ones that are simply done or not. */
+  progress: (goal: Goal, current: number): string | null => {
+    switch (goal.kind) {
+      case 'totalStudy':
+        return `${studiedSoFar(current)} z ${formatDuration(goal.ms)}`;
+      case 'longestSession':
+        return `Najdłuższa sesja: ${studiedSoFar(current)} z ${formatDuration(goal.ms)}`;
+      case 'sessions':
+        return `${current} z ${countLabel(goal.count, SESSIONS)}`;
+      case 'streak':
+        return `Najdłuższa seria: ${current} z ${countLabel(goal.days, DAYS)}`;
+      case 'described':
+        return `${current} z ${countLabel(goal.count, DESCRIBED)}`;
+      case 'topics':
+        return `${current} z ${countLabel(goal.count, TOPICS)}`;
+      case 'moment':
+        return null;
+    }
+  },
+};
+
+const chronicleBook = {
+  title: 'Księga Kroniki',
+  description: 'Twoja nauka dzień po dniu i wszystko, co dzięki niej zdobyłeś.',
+  /** The book on the lectern in the picture, for screen readers. */
+  open: 'Księga na pulpicie – historia nauki',
+  name: 'Księga',
+  hint: 'Historia i statystyki',
+  statsLabel: 'Statystyki',
+  stats: {
+    total: 'Razem',
+    sessions: 'Sesje',
+    days: 'Dni nauki',
+    streak: 'Najdłuższa seria',
+    longest: 'Najdłuższa sesja',
+    average: 'Średnio na sesję',
+  },
+  days: (count: number) => countLabel(count, DAYS),
+  historyLabel: 'Historia nauki',
+  empty: 'Księga jest jeszcze pusta. Zakończ pierwszą sesję nauki, a Pufek ją tu zapisze.',
+  untitled: 'Nauka bez opisu',
+  achievement: (name: string) => `Osiągnięcie: ${name}`,
+  room: (name: string) => `Nowy pokój w domu: ${name}`,
+  rewards: (points: number, keys: number) =>
+    [
+      points > 0 ? `+${countLabel(points, POINTS)}` : '',
+      keys > 0 ? `+${countLabel(keys, KEYS)}` : '',
+    ]
+      .filter((part) => part !== '')
+      .join(' · '),
+  more: 'Pokaż wcześniejsze dni',
+};
+
+const closet = {
+  title: 'Szafa Pufka',
+  description:
+    'Wybierz, co Pufek założy zamiast swojego beretu, szalika czy peleryny. Wybór już się zapisuje, ale na malowanym Pufku stroje pokażą się dopiero wkrótce. Nowe rzeczy dostaniesz za osiągnięcia, a kilka znajdziesz w skarbcach lochów.',
+  /** The wardrobe in the picture, for screen readers. */
+  open: 'Szafa – stroje i dodatki',
+  name: 'Szafa',
+  hint: (owned: number, total: number) => `${owned} z ${total}${NBSP}rzeczy`,
+  previewLabel: 'Pufek w lustrze, w swoim stroju.',
+  wearing: (names: readonly string[]) =>
+    names.length === 0
+      ? 'Pufek nosi swój beret, szalik i pelerynę.'
+      : `Założone: ${names.join(', ')}.`,
+  wear: 'Załóż',
+  takeOff: 'Zdejmij',
+  worn: 'Założone',
+  slots: {
+    head: 'Na głowę',
+    eyes: 'Na oczy',
+    neck: 'Na szyję',
+    back: 'Na plecy',
+  } satisfies Readonly<Record<OutfitSlot, string>>,
+  starter: 'W szafie od początku.',
+  reward: (achievement: string) => `Nagroda za osiągnięcie „${achievement}”.`,
+  rewardLocked: (achievement: string, how: string) =>
+    `Zdobędziesz za osiągnięcie „${achievement}”: ${how}`,
+  dungeon: (floor: number) => `Skarb z lochów – czeka na poziomie ${floor}.`,
+  dungeonFound: (floor: number) => `Skarb z lochów, z poziomu ${floor}.`,
+  items: {
+    beanie: 'Czapka zimowa',
+    mortarboard: 'Biret absolwenta',
+    explorerHat: 'Kapelusz podróżnika',
+    crown: 'Korona',
+    wizardHat: 'Kapelusz czarodzieja',
+    readingGlasses: 'Okulary do czytania',
+    sunglasses: 'Okulary przeciwsłoneczne',
+    scarf: 'Szalik w paski',
+    bowtie: 'Mucha',
+    cape: 'Peleryna',
+    wings: 'Skrzydełka',
+  } satisfies Readonly<Record<CosmeticId, string>>,
+};
+
+const THINGS: PluralForms = ['rzecz', 'rzeczy', 'rzeczy'];
+const SPACES: PluralForms = ['miejsce', 'miejsca', 'miejsc'];
+
+/** Verbs for picking gear up and putting it down: a sword is taken, armour is put on. */
+interface GearVerbs {
+  readonly equip: string;
+  readonly unequip: string;
+}
+
+const statNames: Readonly<Record<keyof GearStats, string>> = {
+  attack: 'Atak',
+  defense: 'Obrona',
+  magic: 'Magia',
+};
+
+const rack = {
+  title: 'Stojak z bronią',
+  description:
+    'Wybierz, co Pufek weźmie na wyprawę: broń, zbroję, tarczę i talizman. Nowe rzeczy dostaniesz za osiągnięcia, a kilka znajdziesz w skarbcach lochów.',
+  /** The weapon rack in the picture, for screen readers. */
+  open: 'Stojak z bronią – ekwipunek Pufka',
+  name: 'Stojak',
+  hint: (owned: number, total: number) => `${owned} z ${total}${NBSP}rzeczy`,
+  previewLabel: 'Pufek ze swoim ekwipunkiem.',
+  carrying: (names: readonly string[]) =>
+    names.length === 0 ? 'Pufek ma puste łapki.' : `W ekwipunku: ${listPl(names)}.`,
+  stats: statNames,
+  /** Pufek's strength with the gear he carries, e.g. "Atak 3 · Obrona 2 · Magia 0". */
+  power: (stats: GearStats) =>
+    (Object.keys(statNames) as (keyof GearStats)[])
+      .map((stat) => `${statNames[stat]}${NBSP}${stats[stat]}`)
+      .join(' · '),
+  powerLabel: 'Siła na wyprawy',
+  /** A stat a piece of gear adds, e.g. "Atak +3". */
+  bonus: (stat: keyof GearStats, value: number) => `${statNames[stat]}${NBSP}+${value}`,
+  verbs: {
+    weapon: { equip: 'Weź', unequip: 'Odłóż' },
+    armor: { equip: 'Załóż', unequip: 'Zdejmij' },
+    shield: { equip: 'Weź', unequip: 'Odłóż' },
+    charm: { equip: 'Załóż', unequip: 'Zdejmij' },
+  } satisfies Readonly<Record<GearSlot, GearVerbs>>,
+  equipped: 'W ekwipunku',
+  inChest: 'W skrzyni',
+  slots: {
+    weapon: 'Broń',
+    armor: 'Zbroje',
+    shield: 'Tarcze',
+    charm: 'Talizmany',
+  } satisfies Readonly<Record<GearSlot, string>>,
+  starter: 'W zbrojowni od początku.',
+  reward: (achievement: string) => `Nagroda za osiągnięcie „${achievement}”.`,
+  rewardLocked: (achievement: string, how: string) =>
+    `Zdobędziesz za osiągnięcie „${achievement}”: ${how}`,
+  dungeon: (floor: number) => `Skarb z lochów – czeka na poziomie ${floor}.`,
+  dungeonFound: (floor: number) => `Skarb z lochów, z poziomu ${floor}.`,
+  items: {
+    woodenSword: 'Drewniany miecz',
+    dagger: 'Sztylet',
+    steelSword: 'Stalowy miecz',
+    magicStaff: 'Magiczny kostur',
+    knightSword: 'Miecz rycerza',
+    leatherVest: 'Skórzana kamizelka',
+    chainmail: 'Kolczuga',
+    plateArmor: 'Zbroja płytowa',
+    mageRobe: 'Szata maga',
+    woodenShield: 'Drewniana tarcza',
+    crestShield: 'Tarcza z herbem',
+    crystalShield: 'Kryształowa tarcza',
+    luckyClover: 'Czterolistna koniczyna',
+    owlAmulet: 'Sowi amulet',
+    sunAmulet: 'Słoneczny amulet',
+    dragonEye: 'Smocze oko',
+  } satisfies Readonly<Record<GearId, string>>,
+};
+
+/** Time still to study, never "less than a minute" (it reads badly after "za"). */
+function studyLeft(remainingMs: number): string {
+  return formatDuration(Math.max(MINUTE, remainingMs));
+}
+
+const chest = {
+  title: 'Skrzynia',
+  description: 'Schowek na rzeczy, których Pufek akurat nie używa.',
+  /** The chest in the picture, for screen readers. */
+  open: 'Skrzynia – schowek',
+  name: 'Skrzynia',
+  /** "Zajęte: 2 z 4 miejsc" — after "z" the count always takes the genitive plural. */
+  hint: (used: number, spaces: number) => `Zajęte: ${used} z ${spaces}${NBSP}miejsc`,
+  hintLocked: (remainingMs: number) => `Otworzy się za ${studyLeft(remainingMs)} nauki`,
+  sceneLocked: 'Na skrzyni wisi kłódka.',
+  locked: (opensAtMs: number, remainingMs: number) =>
+    `Skrzynia otworzy się po ${formatDuration(opensAtMs)} nauki – zostało ${studyLeft(remainingMs)}.`,
+  rule: (first: number, everyMs: number, max: number) =>
+    `Na początek zmieści ${countLabel(first, THINGS)}. Potem z każdymi ${formatDuration(everyMs)} nauki zrobi się w niej miejsce na jeszcze jedną – aż do ${max}.`,
+  progressLabel: 'Postęp do otwarcia skrzyni',
+  nextSpace: (remainingMs: number) => `Kolejne miejsce za ${studyLeft(remainingMs)} nauki.`,
+  biggest: (max: number) => `Skrzynia jest już największa – ma ${countLabel(max, SPACES)}.`,
+  free: 'Wolne',
+  /** A space that opens later, with the study total it needs, e.g. "po 9 h". */
+  spaceAt: (opensAtMs: number) => `po ${formatDuration(opensAtMs)}`,
+  spaceLocked: (opensAtMs: number) =>
+    `Zamknięte miejsce – otworzy się po ${formatDuration(opensAtMs)} nauki`,
+  takeOut: 'Wyjmij',
+  putAway: 'Schowaj',
+  putAwayTitle: 'Do schowania',
+  full: 'Skrzynia jest pełna. Wyjmij coś albo ucz się dalej – zrobi się miejsce.',
+  nothingToPutAway: 'Nie masz nic więcej do schowania.',
+};
+
+const ROOMS_TO_EXPLORE: PluralForms = ['komnata', 'komnaty', 'komnat'];
+
+interface LandCopy {
+  readonly name: string;
+  readonly description: string;
+  /** Sleeps on the land's last floor, for now. */
+  readonly guardian: string;
+}
+
+const dungeon = {
+  eyebrow: (land: string) => `Lochy · ${land}`,
+  /** The way down in the cellar's picture, for screen readers. */
+  door: 'Wejście do lochów',
+  doorName: 'Lochy',
+  /** The cellar panel's button. */
+  goDown: 'Zejdź do lochów',
+  goDownHint: (floor: number, keys: number) => `Poziom ${floor} · ${countLabel(keys, KEYS)}`,
+  back: 'Wróć do piwnicy',
+  heading: (floor: number) => `Poziom ${floor}`,
+  doneHeading: 'Lochy zbadane do dna!',
+  /** The panel button that opens the plan of the floor Pufek is on. */
+  planAction: 'Plan poziomu',
+  sceneLabel: (floor: number, land: string) =>
+    `Mapa lochów na starym pergaminie: od drzwi piwnicy kropkowana ścieżka schodzi przez pięć krain, poziom po poziomie. Zbadane poziomy są pokolorowane, niżej wiszą kłódki. Pufek stoi przy poziomie ${floor} (${land}).`,
+  /** A floor on the map, for screen readers. */
+  floorSpot: (floor: number) => `Plan poziomu ${floor}`,
+  /** "PD" are experience points, as in Polish role-playing games. */
+  levelInfo: (level: number, toNext: number) =>
+    `Poziom odkrywcy ${level} · do następnego ${toNext}${NBSP}PD`,
+  floorHint: (done: number, total: number) => `Zbadane: ${done} z ${total}${NBSP}komnat`,
+  landsAction: 'Krainy',
+  landsHint: 'Schemat lochów i skarby',
+  lands: {
+    corridors: {
+      name: 'Stare korytarze',
+      description: 'Kamienne korytarze tuż pod piwnicą. Pachnie kurzem i starymi świecami.',
+      guardian: 'Kamienny golem',
+    },
+    crystals: {
+      name: 'Kryształowe groty',
+      description: 'Groty pełne świecących kryształów – łatwo się w nich zgubić.',
+      guardian: 'Kryształowy żuk',
+    },
+    mushrooms: {
+      name: 'Grzybowy gąszcz',
+      description: 'Las wielkich grzybów, które świecą po ciemku.',
+      guardian: 'Grzybowy troll',
+    },
+    lake: {
+      name: 'Podziemne jezioro',
+      description: 'Czarna woda, kamienne kładki i echo kapiących kropel.',
+      guardian: 'Wodny wąż',
+    },
+    dragon: {
+      name: 'Smocze leże',
+      description: 'Gorące skały, kości i złoto. I coś, co chrapie bardzo głośno…',
+      guardian: 'Smok',
+    },
+  } satisfies Readonly<Record<LandId, LandCopy>>,
+  roomKinds: {
+    entrance: 'Wejście',
+    chamber: 'Komnata',
+    treasure: 'Skarbiec',
+    guardian: 'Komnata strażnika',
+    stairs: 'Schody w dół',
+    hoard: 'Smoczy skarbiec',
+  } satisfies Readonly<Record<RoomKind, string>>,
+  /** Where a found treasure waits: "w Garderobie". */
+  treasurePlace: { cosmetic: 'Garderobie', gear: 'Zbrojowni' },
+  floor: {
+    title: (floor: number) => `Poziom ${floor}`,
+    description: (land: string, index: number, lands: number) =>
+      `${land} · kraina ${index} z ${lands}`,
+    previous: (floor: number) => `Poziom ${floor} wyżej`,
+    next: (floor: number) => `Poziom ${floor} niżej`,
+    explored: (done: number, total: number) => `Zbadane komnaty: ${done} z ${total}`,
+    roomXp: (xp: number) => `Komnata: ${xp}${NBSP}PD`,
+    planLabel: (floor: number) => `Plan poziomu ${floor}`,
+    pufekHere: 'Tu stoi Pufek',
+    roomExplored: (number: number, kind: string) => `Komnata ${number}: ${kind}, zbadana`,
+    roomUnknown: (number: number) => `Komnata ${number}: nieznana – wybierz`,
+    chooseHint: 'Dotknij znaku zapytania, żeby wybrać, dokąd pójdzie Pufek.',
+    explore: 'Zbadaj komnatę',
+    cost: '1 klucz',
+    keysLeft: (keys: number) => `Masz ${countLabel(keys, KEYS)}.`,
+    noKeys: 'Nie masz kluczy – każde 30 min nauki daje jeden.',
+    allExplored: 'Wszystkie komnaty tego poziomu są zbadane.',
+    guardian: (name: string) =>
+      `Tu mieszka strażnik krainy: ${name}. Na razie śpi – Pufek przejdzie obok na palcach, a za jego komnatę dostanie potrójne PD.`,
+    treasureHidden: 'Gdzieś na tym poziomie leży skarb.',
+    treasureFound: (name: string, place: string) => `Skarb tego poziomu: ${name} – czeka w ${place}.`,
+    hoard: 'Na samym dnie śpi smok na górze złota.',
+    goDown: (floor: number) => `Zejdź na poziom ${floor}`,
+  },
+  result: {
+    xp: (kind: string, xp: number) => `${kind}: +${xp}${NBSP}PD.`,
+    levelUp: (level: number) => `Nowy poziom odkrywcy: ${level}!`,
+    treasure: (name: string, place: string) => `Skarb! ${name} – czeka w ${place}.`,
+    opened: (floor: number) => `Schody w dół – poziom ${floor} otwarty!`,
+    guardian: 'Strażnik spał jak suseł – Pufek przemknął obok.',
+    hoard: 'Smoczy skarbiec! Smok śpi na złocie…',
+  },
+  landsSheet: {
+    title: 'Krainy lochów',
+    description:
+      'Pięć krain jedna pod drugą, w każdej pięć poziomów. Każdy klucz otwiera jedną komnatę, a każda komnata daje Pufkowi doświadczenie (PD) – im głębiej, tym więcej. Potwory na razie śpią.',
+    explorer: 'Odkrywca',
+    level: (level: number) => `Poziom ${level}`,
+    xp: (into: number, need: number) => `${into} z ${need}${NBSP}PD do następnego poziomu`,
+    progressLabel: 'Doświadczenie do następnego poziomu',
+    rooms: (done: number, all: number) => `Zbadane komnaty: ${done} z ${all}`,
+    power: (power: number) => `Siła ekwipunku: ${power}`,
+    floors: (first: number, last: number) => `Poziomy ${first}–${last}`,
+    difficulty: (level: number, max: number) => `Trudność ${level} z ${max}`,
+    recommended: (power: number) => `Zalecana siła: ${power}`,
+    treasures: 'Skarby',
+    treasure: (name: string, floor: number) => `${name} · poziom ${floor}`,
+    found: 'znaleziony',
+    locked: (floor: number) => `Otworzy się, gdy Pufek zejdzie schodami z poziomu ${floor}.`,
+    landRooms: (done: number, all: number) =>
+      `Zbadane: ${done} z ${countLabel(all, ROOMS_TO_EXPLORE)}`,
+    floorButton: (floor: number, status: string) => `Poziom ${floor}: ${status}`,
+    floorStatus: {
+      locked: 'zamknięty',
+      open: 'otwarty',
+      cleared: 'zbadany',
+    } satisfies Readonly<Record<FloorStatus, string>>,
+  },
+};
+
+const roomStatus: Readonly<Record<RoomStatus, string>> = {
+  available: 'Otwarte',
+  locked: 'Zamknięte',
+  comingSoon: 'Wkrótce',
+};
+
+/** Every text the player sees. Keeping them here makes wording changes (and translations) easy. */
+export const pl = {
+  appName: 'Skupiaki',
+  houseName: 'Ostoja Pufka',
+  rooms,
+  roomScreens,
+  achievements,
+  chronicleBook,
+  closet,
+  rack,
+  chest,
+  dungeon,
+  roomStatus,
+  crafting,
+
+  unlock: {
+    requirement: unlockRequirement,
+    /** Text for a locked room, with the time still missing when that is useful. */
+    message: (name: string, rule: UnlockRule, remainingMs: number) =>
+      opensWithFirstSession(rule)
+        ? `${name} otworzy się ${unlockRequirement(rule)}.`
+        : `${name} otworzy się ${unlockRequirement(rule)} – zostało ${formatDuration(remainingMs)}.`,
+    progressLabel: 'Postęp do otwarcia pokoju',
+  },
+
+  shop: {
+    keeper: 'Sklepikarz',
+    keeperLabel: 'Sklepikarz – przywitaj się',
+    greeting: 'Sklepikarz: „Witaj, Pufku! Sklep otwieram już wkrótce.”',
+  },
+
+  roomInfo: {
+    chronicle: (sessions: number, total: number) =>
+      `${countLabel(sessions, SESSIONS)} w Kronice · razem ${formatDuration(total)}`,
+    cellar: (keys: number) => `Klucze do lochów: ${keys}`,
+  },
+
+  common: {
+    comingSoon: 'Wkrótce',
+    soonToast: (name: string) => `${name} – wkrótce!`,
+    cancel: 'Anuluj',
+    close: 'Zamknij',
+    done: 'Gotowe',
+    ok: 'OK',
+    /** For the scene descriptions of rooms with a window. */
+    outside: (daylight: number) =>
+      daylight >= 0.5 ? 'Za oknem zimowy dzień.' : 'Za oknem zimowa noc.',
+  },
+
+  hud: {
+    house: 'Dom',
+    focus: 'Tryb skupienia',
+    onBreak: 'Przerwa',
+    resources: 'Zasoby',
+    skillPoints: 'Punkty umiejętności',
+    keys: 'Klucze do lochów',
+  },
+
+  nav: {
+    label: 'Pokoje',
+  },
+
+  music: {
+    label: 'Muzyka',
+    turnOff: 'Wyłącz muzykę',
+    turnOn: 'Włącz muzykę',
+  },
+
+  salon: {
+    eyebrow: 'Salon · Ostoja Pufka',
+    greeting: (hour: number) => {
+      if (hour >= 5 && hour < 18) return 'Dzień dobry!';
+      if (hour >= 18 && hour < 23) return 'Dobry wieczór!';
+      return 'Witaj, nocny marku!';
+    },
+    lead: 'Pufek grzeje łapki przy kominku. Uczymy się?',
+    start: 'Usiądź do nauki',
+    lastEntry: 'Ostatnio:',
+    noDescription: 'Nauka bez opisu',
+    scene: {
+      resting:
+        'Salon z kominkiem. Pufek – złocisty stworek z długimi uszami – odpoczywa w fotelu pod kocem, z kubkiem kakao.',
+      studying:
+        'Pufek siedzi tyłem przy biurku i czyta książkę, skupiony: otacza go ciepłe złote światło, a po każdej linijce mała gwiazdka leci z książki do gwiazdki na jego berecie.',
+      onBreak: 'Przerwa: Pufek popija kakao, a książka czeka na podłokietniku.',
+    },
+  },
+
+  fire: {
+    title: (streak: number) =>
+      streak === 0 ? 'Kominek ledwo się tli' : `Ogień płonie od ${countLabel(streak, DAYS_SINCE)}`,
+    text: (streak: number, studiedToday: boolean) =>
+      streak === 0
+        ? 'Ucz się dziś 5 minut, a Pufek rozpali ogień. Każdy kolejny dzień z rzędu go podsyca.'
+        : studiedToday
+          ? 'Dzisiejsze polano już płonie. Wróć jutro, żeby ogień nie przygasł.'
+          : 'Dorzuć dziś polano – wystarczy 5 minut nauki.',
+    weekLabel: 'Ostatnie 7 dni',
+    dayDone: 'nauka zaliczona',
+    dayMissed: 'bez nauki',
+  },
+
+  calendar: {
+    spot: 'Kalendarz',
+    spotLabel: (open: number) =>
+      open > 0
+        ? `Kalendarz – na dziś ${countLabel(open, MATTERS)} do odhaczenia`
+        : 'Kalendarz – zadania i spotkania',
+    chipLabel: (date: string, open: number) => {
+      const todo = open > 0 ? ` (${countLabel(open, MATTERS)} do odhaczenia)` : '';
+      return `Dziś ${date} – otwórz kalendarz${todo}`;
+    },
+    title: 'Kalendarz',
+    close: 'Zamknij kalendarz',
+    weekdays: ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'],
+    weekdayNames: [
+      'poniedziałek',
+      'wtorek',
+      'środa',
+      'czwartek',
+      'piątek',
+      'sobota',
+      'niedziela',
+    ],
+    previous: 'Poprzedni miesiąc',
+    next: 'Następny miesiąc',
+    today: 'Dziś',
+    backToToday: 'Wróć do dzisiejszego dnia',
+    swipeHint: 'Kartki przewracasz strzałkami albo przesuwając palcem po kalendarzu.',
+    gridLabel: (month: string, year: number) => `${month} ${year}`,
+    dayLabel: (day: string, plans: DayPlans, isToday: boolean) =>
+      `${isToday ? 'Dziś, ' : ''}${day}: ${planSummary(plans)}`,
+    summary: planSummary,
+    nothingPlanned: 'Nic nie zaplanowano',
+    more: (count: number) => `i jeszcze ${count}…`,
+    todayMark: 'dziś',
+    kinds: { task: 'Zadanie', meeting: 'Spotkanie' } satisfies Record<PlanKind, string>,
+    emptyDay: 'Ten dzień jest jeszcze wolny. Dopisz zadanie albo spotkanie.',
+    listLabel: (day: string) => `Plany na ${day}`,
+    remove: (title: string) => `Wykreśl: ${title}`,
+    removed: (title: string) => `Wykreślono „${title}”.`,
+    undo: 'Cofnij',
+    form: {
+      heading: (day: string) => `Dopisz na ${day}`,
+      kind: 'Co to będzie?',
+      what: 'Co?',
+      placeholder: {
+        task: 'Np. powtórzyć słówka',
+        meeting: 'Np. spotkanie z Olą',
+      } satisfies Record<PlanKind, string>,
+      time: 'Godzina',
+      optional: '(nieobowiązkowo)',
+      add: 'Dopisz',
+      full: 'Kalendarz jest pełny – wykreśl coś, by dopisać nowe.',
+    },
+  },
+
+  study: {
+    eyebrowRunning: 'Teraz uczysz się',
+    eyebrowPaused: 'Przerwa',
+    nextPoint: 'Punkt za',
+    nextKey: 'Klucz za',
+    keyProgressLabel: 'Postęp do klucza',
+    keyProgressText: (minutes: number, of: number) => `${minutes} z ${of} minut`,
+    earned: 'W tej sesji:',
+    pause: 'Pauza',
+    resume: 'Wznów',
+    finish: 'Zakończ',
+    pausedHint: 'Zegar stoi. Odpocznij chwilę i wracaj!',
+    titleRunning: (time: string) => `${time} · Skupiaki`,
+    titlePaused: (time: string) => `Przerwa ${time} · Skupiaki`,
+  },
+
+  setup: {
+    title: 'Nad czym dziś pracujesz?',
+    description: 'Jedno zdanie wystarczy – zapiszemy je w Kronice, żeby łatwo wrócić do historii nauki.',
+    label: 'Opis sesji',
+    placeholder: 'np. Biologia: fotosynteza, rozdział 3',
+    recent: 'Ostatnio',
+    rules: 'Co 5 minut nauki dostajesz punkt umiejętności, a co 30 minut klucz do lochów.',
+    start: 'Zaczynamy',
+  },
+
+  summary: {
+    titleSaved: 'Brawo!',
+    titleShort: 'To była bardzo krótka sesja',
+    duration: (text: string) => `Czas nauki: ${text}`,
+    shortText: 'Sesje krótsze niż minuta nie trafiają do Kroniki. Następnym razem się uda!',
+    pointsLabel: (count: number) => pluralPl(count, POINTS),
+    keysLabel: (count: number) => pluralPl(count, KEYS),
+    noRewards: (time: string) =>
+      `Następny punkt już za ${time} – minuty się sumują, nic nie przepada.`,
+    streakUp: (days: number) => `Ogień w kominku urósł! Seria: ${countLabel(days, DAYS)} z rzędu.`,
+    streak: (days: number) => `Seria: ${countLabel(days, DAYS)} z rzędu.`,
+    newRooms: (names: readonly string[]) =>
+      names.length === 1
+        ? `Nowy pokój w domu: ${names[0]}!`
+        : `Nowe pokoje w domu: ${names.join(', ')}!`,
+    newAchievements: (names: readonly string[]) =>
+      names.length === 1
+        ? `Nowe osiągnięcie: ${names[0]}!`
+        : `Nowe osiągnięcia: ${listPl(names)}!`,
+    noteLabel: 'Co udało się zrobić?',
+    savedHint: 'Wpis trafił do Kroniki – znajdziesz go w księdze na pulpicie.',
+  },
+
+  house: {
+    sceneLabel:
+      'Przekrój zaśnieżonego domu Pufka, w dzień albo w nocy – tak jak za oknem. W każdym pokoju widać jego miniaturkę: Pufka w salonie, kocioł w kuchni, medale w Kronice, szafę w Garderobie, zbroję w Zbrojowni, sklepikarza za ladą w sklepie i schody do lochów w piwnicy; zamknięte pokoje są wyszarzone.',
+    building: 'Chomiki budowlańcy już nad tym pracują.',
+  },
+
+  dev: {
+    toggle: 'DEV',
+    title: 'Narzędzia deweloperskie',
+    add5: '+5 min',
+    add30: '+30 min',
+    streak: 'Dodaj serię 6 dni',
+    keys: '+10 kluczy do lochów',
+    daylight: (mode: string) => `Pora dnia: ${mode}`,
+    daylightModes: { clock: 'pora jak na zegarze', day: 'zawsze dzień', night: 'zawsze noc' },
+    reset: 'Wyczyść postęp',
+    resetConfirm: 'Na pewno? Kliknij jeszcze raz',
+    note: 'Widoczne tylko w wersji deweloperskiej.',
+  },
+} as const;
