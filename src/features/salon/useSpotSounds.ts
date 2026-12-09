@@ -94,20 +94,23 @@ export function useSpotSounds(focuses: readonly SpotFocus[], situation: SalonSit
 
       const looping = plan.loop;
       if (looping) {
-        show.loopTimer = window.setTimeout(() => {
-          if (!alive()) return;
-          const at = sceneTime();
-          // in step with the show, which began a moment ago, or with the scene's clock
-          const offset =
-            looping.sync === 'show'
-              ? Number.isFinite(since)
-                ? at - since
-                : 0
-              : at - looping.sync.phase;
-          show.loop = salon.loop(looping.sound, { pan, volume: looping.volume, offset });
-          show.release = music?.duck() ?? null;
-          show.sounded = true;
-        }, Math.max(0, start + looping.delay - sceneTime()) * 1000);
+        show.loopTimer = window.setTimeout(
+          () => {
+            if (!alive()) return;
+            const at = sceneTime();
+            // in step with the show, which began a moment ago, or with the scene's clock
+            const offset =
+              looping.sync === 'show'
+                ? Number.isFinite(since)
+                  ? at - since
+                  : 0
+                : at - looping.sync.phase;
+            show.loop = salon.loop(looping.sound, { pan, volume: looping.volume, offset });
+            show.release = music?.duck() ?? null;
+            show.sounded = true;
+          },
+          Math.max(0, start + looping.delay - sceneTime()) * 1000,
+        );
       }
       if (plan.sounds.length === 0) return;
 

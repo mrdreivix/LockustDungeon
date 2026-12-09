@@ -43,8 +43,11 @@ export function SalonSpotLayer({ pointed, point, tap, atDesk }: SalonSpotLayerPr
 function spotUnder(event: MouseEvent<HTMLDivElement>, atDesk: boolean): SalonSpot | null {
   const box = event.currentTarget.getBoundingClientRect();
   if (box.width <= 0 || box.height <= 0) return null;
-  return salonSpotAt([
-    ((event.clientX - box.left) / box.width) * SALON_WIDTH,
-    ((event.clientY - box.top) / box.height) * SALON_HEIGHT,
-  ], atDesk);
+  return salonSpotAt(
+    [
+      ((event.clientX - box.left) / box.width) * SALON_WIDTH,
+      ((event.clientY - box.top) / box.height) * SALON_HEIGHT,
+    ],
+    atDesk,
+  );
 }

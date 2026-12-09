@@ -19,7 +19,11 @@ export function FireCard() {
           {days.map((day) => (
             <li
               key={day.day}
-              className={cx(styles.day, day.counts && styles.done, day.day === today && styles.today)}
+              className={cx(
+                styles.day,
+                day.counts && styles.done,
+                day.day === today && styles.today,
+              )}
             >
               <span className={styles.bar} aria-hidden="true" />
               <span aria-hidden="true">{weekdayShort(day.day)}</span>

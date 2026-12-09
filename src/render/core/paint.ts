@@ -179,4 +179,3 @@ export function sparkle(
   fill(ctx, color);
   ctx.restore();
 }
-

@@ -107,10 +107,7 @@ export function FlameIcon({ level, ...props }: IconProps & { readonly level: Fir
             strokeWidth={1.8}
             strokeLinejoin="round"
           />
-          <path
-            d={FLAME_INNER}
-            fill={inner}
-          />
+          <path d={FLAME_INNER} fill={inner} />
         </g>
         <rect
           x={9}

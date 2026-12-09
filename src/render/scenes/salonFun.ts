@@ -332,4 +332,3 @@ export function spinTurn(age: number): number {
   const turn = showOnce(age, 1.4);
   return turn >= 1 ? 0 : easeInOut(turn) * TAU;
 }
-

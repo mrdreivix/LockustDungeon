@@ -69,7 +69,9 @@ describe('a calendar page', () => {
 
   it('holds every day of the month once, in order', () => {
     for (let month = 1; month <= 12; month++) {
-      const days = monthWeeks({ year: 2027, month }).flat().filter((day) => day !== null);
+      const days = monthWeeks({ year: 2027, month })
+        .flat()
+        .filter((day) => day !== null);
       assert.equal(days.length, daysInMonth({ year: 2027, month }));
       assert.ok(days.every(isDayKey));
       assert.deepEqual([...days].sort(), days);

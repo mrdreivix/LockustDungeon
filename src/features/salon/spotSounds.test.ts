@@ -59,7 +59,7 @@ describe('what the salon sounds like', () => {
     assert.equal(SALON_SOUNDS.clockTicks.duration, 2); // tik, and tak a second later
   });
 
-  it('rustles the plant\'s leaves', () => {
+  it("rustles the plant's leaves", () => {
     assert.deepEqual(spotSoundPlan('plant', evening)?.sounds, ['leaves1', 'leaves2']);
   });
 

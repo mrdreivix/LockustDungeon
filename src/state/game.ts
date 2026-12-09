@@ -25,12 +25,7 @@ import {
   type PlanDraft,
   type PlanItem,
 } from '../domain/planner';
-import {
-  MIN_SAVED_SESSION,
-  NO_REWARDS,
-  rewardsBetween,
-  type Rewards,
-} from '../domain/rewards';
+import { MIN_SAVED_SESSION, NO_REWARDS, rewardsBetween, type Rewards } from '../domain/rewards';
 import {
   addElapsed,
   finishSession,
@@ -144,8 +139,7 @@ export function createGame({ clock, createId, initialState }: GameDependencies):
     });
   const updateSession = (
     change: (session: NonNullable<GameState['session']>) => GameState['session'],
-  ) =>
-    update((state) => (state.session ? { ...state, session: change(state.session) } : state));
+  ) => update((state) => (state.session ? { ...state, session: change(state.session) } : state));
 
   const dev: DevActions = {
     addStudyTime(amount) {

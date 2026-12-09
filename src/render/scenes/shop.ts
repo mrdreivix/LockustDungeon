@@ -276,7 +276,8 @@ function keeperPose(t: number, greetedAt: number | undefined): KeeperPose {
     }
     // the tassel swings on a moment after his head
     const after = (t - greetedAt - 0.25) / NOD_SECONDS;
-    if (after >= 0 && after <= 1.6) tipSwing += 0.09 * Math.sin(Math.PI * 1.5 * after) * (1 - after / 1.6);
+    if (after >= 0 && after <= 1.6)
+      tipSwing += 0.09 * Math.sin(Math.PI * 1.5 * after) * (1 - after / 1.6);
   }
   return { breath, headTilt, headDip, tipSwing, lanternSwing: 0.04 * Math.sin((TAU * t) / 3.4) };
 }

@@ -75,9 +75,7 @@ export function wearCosmetic(outfit: Outfit, item: Cosmetic): Outfit {
 
 /** Takes off whatever is in the slot. */
 export function takeOffSlot(outfit: Outfit, slot: OutfitSlot): Outfit {
-  return Object.fromEntries(
-    Object.entries(outfit).filter(([key]) => key !== slot),
-  ) as Outfit;
+  return Object.fromEntries(Object.entries(outfit).filter(([key]) => key !== slot)) as Outfit;
 }
 
 /** The items actually worn: only those the player has (a lost reward comes off). */

@@ -143,7 +143,6 @@ describe('the wardrobe', () => {
   });
 });
 
-
 describe('the armory', () => {
   /** A game after `hours` of study in one sitting (sessions longer than an hour count too). */
   function studied(hours: number) {

@@ -421,12 +421,7 @@ function drawPendulum(ctx: Ctx, t: number, amplitude: number): void {
 }
 
 /** The desk lamp shines while studying; pointed at, it clicks on (flickering) and lights the desk. */
-function drawDeskLamp(
-  ctx: Ctx,
-  t: number,
-  activity: SalonActivity,
-  reaction: SpotReaction,
-): void {
+function drawDeskLamp(ctx: Ctx, t: number, activity: SalonActivity, reaction: SpotReaction): void {
   const studying = activity === 'studying';
   if (studying) addGlow(ctx, ...DESK_LAMP_LIGHT, 120, '#FFD27A', 0.3 + 0.05 * wave(t, 2));
   if (reaction.level > 0) {

@@ -1,9 +1,4 @@
-import {
-  cycleProgress,
-  KEY_EVERY,
-  rewardsBetween,
-  SKILL_POINT_EVERY,
-} from '../../domain/rewards';
+import { cycleProgress, KEY_EVERY, rewardsBetween, SKILL_POINT_EVERY } from '../../domain/rewards';
 import { elapsedMs, isRunning, type ActiveSession } from '../../domain/session';
 import { formatStopwatch } from '../../domain/time';
 import { pl } from '../../i18n/pl';

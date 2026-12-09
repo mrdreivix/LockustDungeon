@@ -74,7 +74,9 @@ function SummaryContent({ result, onClose }: SummaryContentProps) {
             <li className={styles.reward}>
               <StarIcon size={36} />
               <span className={styles.rewardValue}>+{rewards.skillPoints}</span>{' '}
-              <span className={styles.rewardLabel}>{pl.summary.pointsLabel(rewards.skillPoints)}</span>
+              <span className={styles.rewardLabel}>
+                {pl.summary.pointsLabel(rewards.skillPoints)}
+              </span>
             </li>
           )}
           {rewards.keys > 0 && (
@@ -103,9 +105,7 @@ function SummaryContent({ result, onClose }: SummaryContentProps) {
       {firstAchievement && (
         <p className={styles.newAchievement}>
           <MedalIcon group={getAchievement(firstAchievement).group} earned size={34} />
-          {pl.summary.newAchievements(
-            newAchievements.map((id) => pl.achievements.items[id].name),
-          )}
+          {pl.summary.newAchievements(newAchievements.map((id) => pl.achievements.items[id].name))}
         </p>
       )}
 

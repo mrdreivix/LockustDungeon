@@ -5,26 +5,26 @@ ogień, para, śnieg, podświetlenia, klikane miejsca) zostają w kodzie i rysuj
 
 Co już jest (wszystko wygenerowane w Gemini):
 
-| Obrazek                                    | Gdzie                                                             |
-| ------------------------------------------ | ----------------------------------------------------------------- |
-| `src/assets/rooms/salon.webp`              | Salon                                                             |
-| `src/assets/rooms/salon-pufek-*.webp`      | ruchome kawałki Pufka w fotelu (wycięte z salonu)                 |
-| `src/assets/rooms/salon-clock-*.webp`      | wskazówki i wahadło zegara w salonie (obraca je gra)              |
-| `src/assets/rooms/salon-window-day.webp`   | szyby okna salonu za dnia (reszta obrazka przezroczysta)          |
-| `src/assets/rooms/salon-calendar.webp`     | kalendarz na biurko z obrazka gracza, wycięty (stoi na kominku)   |
-| `src/assets/rooms/kitchen.webp`            | Kuchnia                                                           |
-| `src/assets/rooms/kitchen-cauldron.webp`   | kocioł w Kuchni (osobno, bo Pufek stoi za nim)                    |
-| `src/assets/rooms/kitchen-window-day.webp` | szyby okna kuchni za dnia (reszta obrazka przezroczysta)          |
-| `src/assets/rooms/chronicle.webp`          | Kronika                                                           |
-| `src/assets/rooms/wardrobe.webp`           | Garderoba                                                         |
-| `src/assets/rooms/armory.webp`             | Zbrojownia                                                        |
-| `src/assets/rooms/armory-window-day.webp`  | szyby okna zbrojowni za dnia (reszta obrazka przezroczysta)       |
-| `src/assets/rooms/shop.webp`               | Sklep (razem ze sklepikarzem)                                     |
-| `src/assets/rooms/shop-window-day.webp`    | szyby okna sklepu za dnia (reszta obrazka przezroczysta)          |
-| `src/assets/rooms/shop-keeper-*.webp`      | głowa i latarenka sklepikarza (wycięte z obrazka sklepu)          |
-| `src/assets/rooms/cellar.webp`             | Piwnica                                                           |
-| `src/assets/house/day.webp`, `night.webp`  | mapa domu w dzień i w nocy                                        |
-| `src/assets/pufek/pufek-*.webp`            | Pufek na stojąco, pocięty na kawałki (z `docs/pufek.png`)          |
+| Obrazek                                    | Gdzie                                                           |
+| ------------------------------------------ | --------------------------------------------------------------- |
+| `src/assets/rooms/salon.webp`              | Salon                                                           |
+| `src/assets/rooms/salon-pufek-*.webp`      | ruchome kawałki Pufka w fotelu (wycięte z salonu)               |
+| `src/assets/rooms/salon-clock-*.webp`      | wskazówki i wahadło zegara w salonie (obraca je gra)            |
+| `src/assets/rooms/salon-window-day.webp`   | szyby okna salonu za dnia (reszta obrazka przezroczysta)        |
+| `src/assets/rooms/salon-calendar.webp`     | kalendarz na biurko z obrazka gracza, wycięty (stoi na kominku) |
+| `src/assets/rooms/kitchen.webp`            | Kuchnia                                                         |
+| `src/assets/rooms/kitchen-cauldron.webp`   | kocioł w Kuchni (osobno, bo Pufek stoi za nim)                  |
+| `src/assets/rooms/kitchen-window-day.webp` | szyby okna kuchni za dnia (reszta obrazka przezroczysta)        |
+| `src/assets/rooms/chronicle.webp`          | Kronika                                                         |
+| `src/assets/rooms/wardrobe.webp`           | Garderoba                                                       |
+| `src/assets/rooms/armory.webp`             | Zbrojownia                                                      |
+| `src/assets/rooms/armory-window-day.webp`  | szyby okna zbrojowni za dnia (reszta obrazka przezroczysta)     |
+| `src/assets/rooms/shop.webp`               | Sklep (razem ze sklepikarzem)                                   |
+| `src/assets/rooms/shop-window-day.webp`    | szyby okna sklepu za dnia (reszta obrazka przezroczysta)        |
+| `src/assets/rooms/shop-keeper-*.webp`      | głowa i latarenka sklepikarza (wycięte z obrazka sklepu)        |
+| `src/assets/rooms/cellar.webp`             | Piwnica                                                         |
+| `src/assets/house/day.webp`, `night.webp`  | mapa domu w dzień i w nocy                                      |
+| `src/assets/pufek/pufek-*.webp`            | Pufek na stojąco, pocięty na kawałki (z `docs/pufek.png`)       |
 
 ## Pufek na obrazkach
 

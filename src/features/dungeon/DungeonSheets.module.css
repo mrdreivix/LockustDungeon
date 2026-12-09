@@ -136,7 +136,9 @@
 
 .chosen {
   border: 3px solid #ffc93c;
-  box-shadow: 0 0 0 4px rgba(255, 201, 60, 0.3), 0 0 18px rgba(255, 211, 107, 0.6);
+  box-shadow:
+    0 0 0 4px rgba(255, 201, 60, 0.3),
+    0 0 18px rgba(255, 211, 107, 0.6);
   animation: beckon 1.6s ease-in-out infinite;
 }
 

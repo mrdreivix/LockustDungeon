@@ -65,10 +65,7 @@ describe('the dungeon lands', () => {
       ],
     );
     assert.equal(landOf(7).id, 'crystals');
-    assert.deepEqual(
-      floors.filter(isGuardianFloor),
-      [5, 10, 15, 20, 25],
-    );
+    assert.deepEqual(floors.filter(isGuardianFloor), [5, 10, 15, 20, 25]);
   });
 
   it('get roomier the deeper Pufek goes', () => {
@@ -233,10 +230,7 @@ describe('exploring', () => {
 
 describe('explorer levels', () => {
   it('need 50 experience more for every level', () => {
-    assert.deepEqual(
-      [1, 2, 3, 4, 5].map(levelXp),
-      [0, 50, 150, 300, 500],
-    );
+    assert.deepEqual([1, 2, 3, 4, 5].map(levelXp), [0, 50, 150, 300, 500]);
     assert.equal(levelOf(0), 1);
     assert.equal(levelOf(49), 1);
     assert.equal(levelOf(50), 2);

@@ -33,7 +33,8 @@ describe('pluralPl', () => {
       [112, 'punktów'],
       [124, 'punkty'],
     ];
-    for (const [count, expected] of cases) assert.equal(pluralPl(count, POINTS), expected, `${count}`);
+    for (const [count, expected] of cases)
+      assert.equal(pluralPl(count, POINTS), expected, `${count}`);
   });
 
   it('builds count labels', () => {
@@ -79,10 +80,7 @@ describe('calendar dates', () => {
     assert.equal(monthName(10), 'Październik');
     assert.equal(formatCalendarDay('2026-12-08', '2026-12-07'), `wtorek, 8${NBSP}grudnia`);
     assert.equal(formatCalendarHeading('2026-12-13', '2026-12-07'), `Niedziela, 13${NBSP}grudnia`);
-    assert.equal(
-      formatCalendarDay('2027-01-06', '2026-12-07'),
-      `środa, 6${NBSP}stycznia 2027`,
-    );
+    assert.equal(formatCalendarDay('2027-01-06', '2026-12-07'), `środa, 6${NBSP}stycznia 2027`);
     assert.equal(formatCalendarDate('2026-12-09', '2026-12-07'), `9${NBSP}grudnia`);
     assert.equal(formatCalendarDate('2027-01-06', '2026-12-07'), `6${NBSP}stycznia 2027`);
   });

@@ -236,7 +236,5 @@ export function takeOutGear(state: ArmoryState, id: GearId): ArmoryState {
 }
 
 function withoutSlot(equipped: Equipment, slot: GearSlot): Equipment {
-  return Object.fromEntries(
-    Object.entries(equipped).filter(([key]) => key !== slot),
-  ) as Equipment;
+  return Object.fromEntries(Object.entries(equipped).filter(([key]) => key !== slot)) as Equipment;
 }

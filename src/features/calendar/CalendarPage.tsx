@@ -12,15 +12,7 @@ import { formatCalendarDay, formatCalendarHeading, monthName } from '../../i18n/
 import { pl } from '../../i18n/pl';
 import { cx } from '../../ui/cx';
 import type { CalendarDay, CalendarPage as Page } from './calendarView';
-import {
-  CatDoodle,
-  CupDoodle,
-  PageCurl,
-  Ring,
-  StarDoodle,
-  TodayRing,
-  Underline,
-} from './Doodles';
+import { CatDoodle, CupDoodle, PageCurl, Ring, StarDoodle, TodayRing, Underline } from './Doodles';
 import { PlanKindDoodle } from './PlanKindDoodle';
 import styles from './CalendarPage.module.css';
 
@@ -204,7 +196,8 @@ function DayNote({
   readonly hover: Hover;
   readonly today: DayKey;
   readonly width: number;
-}) {  const noteWidth = Math.min(NOTE_WIDTH, width - 8);
+}) {
+  const noteWidth = Math.min(NOTE_WIDTH, width - 8);
   const left = Math.min(Math.max(4, hover.x - noteWidth / 2), width - noteWidth - 4);
   const below = hover.row < 3;
   const shown: readonly PlanItem[] = day.items.slice(0, NOTE_ITEMS);

@@ -603,7 +603,8 @@ const dungeon = {
     guardian: (name: string) =>
       `Tu mieszka strażnik krainy: ${name}. Na razie śpi – Pufek przejdzie obok na palcach, a za jego komnatę dostanie potrójne PD.`,
     treasureHidden: 'Gdzieś na tym poziomie leży skarb.',
-    treasureFound: (name: string, place: string) => `Skarb tego poziomu: ${name} – czeka w ${place}.`,
+    treasureFound: (name: string, place: string) =>
+      `Skarb tego poziomu: ${name} – czeka w ${place}.`,
     hoard: 'Na samym dnie śpi smok na górze złota.',
     goDown: (floor: number) => `Zejdź na poziom ${floor}`,
   },
@@ -764,15 +765,7 @@ export const pl = {
     title: 'Kalendarz',
     close: 'Zamknij kalendarz',
     weekdays: ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'],
-    weekdayNames: [
-      'poniedziałek',
-      'wtorek',
-      'środa',
-      'czwartek',
-      'piątek',
-      'sobota',
-      'niedziela',
-    ],
+    weekdayNames: ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'],
     previous: 'Poprzedni miesiąc',
     next: 'Następny miesiąc',
     today: 'Dziś',
@@ -824,7 +817,8 @@ export const pl = {
 
   setup: {
     title: 'Nad czym dziś pracujesz?',
-    description: 'Jedno zdanie wystarczy – zapiszemy je w Kronice, żeby łatwo wrócić do historii nauki.',
+    description:
+      'Jedno zdanie wystarczy – zapiszemy je w Kronice, żeby łatwo wrócić do historii nauki.',
     label: 'Opis sesji',
     placeholder: 'np. Biologia: fotosynteza, rozdział 3',
     recent: 'Ostatnio',
@@ -848,9 +842,7 @@ export const pl = {
         ? `Nowy pokój w domu: ${names[0]}!`
         : `Nowe pokoje w domu: ${names.join(', ')}!`,
     newAchievements: (names: readonly string[]) =>
-      names.length === 1
-        ? `Nowe osiągnięcie: ${names[0]}!`
-        : `Nowe osiągnięcia: ${listPl(names)}!`,
+      names.length === 1 ? `Nowe osiągnięcie: ${names[0]}!` : `Nowe osiągnięcia: ${listPl(names)}!`,
     noteLabel: 'Co udało się zrobić?',
     savedHint: 'Wpis trafił do Kroniki – znajdziesz go w księdze na pulpicie.',
   },

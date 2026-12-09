@@ -90,9 +90,7 @@ export function isDayKey(value: unknown): value is DayKey {
   const [year, month, date] = [Number(match[1]), Number(match[2]), Number(match[3])];
   if (year < 1000) return false;
   const local = new Date(year, month - 1, date);
-  return (
-    local.getFullYear() === year && local.getMonth() === month - 1 && local.getDate() === date
-  );
+  return local.getFullYear() === year && local.getMonth() === month - 1 && local.getDate() === date;
 }
 
 function parseDayKey(day: DayKey): [number, number, number] {

@@ -39,7 +39,10 @@ describe('cycleProgress', () => {
   });
 
   it('starts a fresh cycle after a milestone', () => {
-    assert.deepEqual(cycleProgress(30 * MINUTE, KEY_EVERY), { fraction: 0, remainingMs: KEY_EVERY });
+    assert.deepEqual(cycleProgress(30 * MINUTE, KEY_EVERY), {
+      fraction: 0,
+      remainingMs: KEY_EVERY,
+    });
     assert.deepEqual(cycleProgress(62 * MINUTE, KEY_EVERY), {
       fraction: 2 / 30,
       remainingMs: 28 * MINUTE,

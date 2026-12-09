@@ -2,11 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { ACHIEVEMENTS, chronicleOf } from '../../domain/achievements';
 import { pl } from '../../i18n/pl';
 import type { Focus } from '../../render/core/fit';
-import {
-  CHRONICLE_SPOTS,
-  chronicleScene,
-  type ChronicleSpot,
-} from '../../render/scenes/chronicle';
+import { CHRONICLE_SPOTS, chronicleScene, type ChronicleSpot } from '../../render/scenes/chronicle';
 import { useGameState } from '../../state/react/gameContext';
 import { LineIcon } from '../../ui/icons/LineIcon';
 import { SceneScreen } from '../../ui/SceneScreen';

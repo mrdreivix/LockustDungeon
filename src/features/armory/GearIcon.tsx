@@ -53,11 +53,7 @@ function sword(look: SwordLook, extra?: ReactNode): ReactNode {
   const { tip, halfWidth: w, guardHalf: g } = look;
   return (
     <g transform="rotate(45 24 24)">
-      <path
-        d={`M${24 - w} 31V${tip + 5}L24 ${tip}l${w} 5V31z`}
-        fill={look.blade}
-        {...line}
-      />
+      <path d={`M${24 - w} 31V${tip + 5}L24 ${tip}l${w} 5V31z`} fill={look.blade} {...line} />
       <path d={`M24 ${tip + 4}V29`} stroke={look.edge} strokeWidth={1.6} />
       <rect x={24 - g} y="30" width={2 * g} height="4.6" rx="2" fill={look.guard} {...line} />
       <rect x="21.9" y="34.6" width="4.2" height="6.6" rx="1.4" fill={look.grip} {...thin} />
@@ -129,7 +125,16 @@ const DRAWINGS: Readonly<Record<GearId, ReactNode>> = {
       <path d="M29 18c-6-1-6-9-1-11" fill="none" stroke="#A8743F" strokeWidth={2.4} />
       <circle cx="33.5" cy="12" r="5.6" fill="#B58CFF" {...line} />
       <circle cx="31.8" cy="10.2" r="1.8" fill="#FFFFFF" />
-      <rect x="17.5" y="30.5" width="5" height="3.4" rx="1" fill={GOLD} {...thin} transform="rotate(-55 20 32)" />
+      <rect
+        x="17.5"
+        y="30.5"
+        width="5"
+        height="3.4"
+        rx="1"
+        fill={GOLD}
+        {...thin}
+        transform="rotate(-55 20 32)"
+      />
       <path d={star(41, 22, 3.4, 1.3, 4)} fill="#FFFFFF" />
     </>
   ),
@@ -150,23 +155,19 @@ const DRAWINGS: Readonly<Record<GearId, ReactNode>> = {
   ),
   leatherVest: (
     <>
-      <path
-        d="M12 13q0-4 4-5l5-2q3 7 6 0l5 2q4 1 4 5l1 27q-13 5-26 0z"
-        fill="#B97A45"
-        {...line}
-      />
+      <path d="M12 13q0-4 4-5l5-2q3 7 6 0l5 2q4 1 4 5l1 27q-13 5-26 0z" fill="#B97A45" {...line} />
       <path d="M21 6q3 7 6 0l-1 34q-2 1-4 0z" fill="#F6E3C4" {...line} />
-      <path d="M21.6 17l4.8 3M26.4 17l-4.8 3M21.6 25l4.8 3M26.4 25l-4.8 3" stroke="#5B3420" strokeWidth={1.6} />
+      <path
+        d="M21.6 17l4.8 3M26.4 17l-4.8 3M21.6 25l4.8 3M26.4 25l-4.8 3"
+        stroke="#5B3420"
+        strokeWidth={1.6}
+      />
       <path d="M16 12l1 26M32 12l-1 26" stroke="#FCE3C0" strokeWidth={1.2} strokeDasharray="2 2" />
     </>
   ),
   chainmail: (
     <>
-      <path
-        d="M15 8l5-2q4 5 8 0l5 2 8 6-4 7-3-2v22H14V19l-3 2-4-7z"
-        fill="#B7C0CD"
-        {...line}
-      />
+      <path d="M15 8l5-2q4 5 8 0l5 2 8 6-4 7-3-2v22H14V19l-3 2-4-7z" fill="#B7C0CD" {...line} />
       <path
         d="M16 14a2 2 0 0 0 4 0a2 2 0 0 0 4 0a2 2 0 0 0 4 0a2 2 0 0 0 4 0M16 20a2 2 0 0 0 4 0a2 2 0 0 0 4 0a2 2 0 0 0 4 0a2 2 0 0 0 4 0M16 26a2 2 0 0 0 4 0a2 2 0 0 0 4 0a2 2 0 0 0 4 0a2 2 0 0 0 4 0"
         fill="none"
@@ -201,12 +202,7 @@ const DRAWINGS: Readonly<Record<GearId, ReactNode>> = {
   woodenShield: (
     <>
       <circle cx="24" cy="24" r="18" fill={WOOD} />
-      <path
-        d="M18 7.1v33.8M24 6v36M30 7.1v33.8"
-        stroke="#8A5530"
-        strokeWidth={1.6}
-        opacity="0.7"
-      />
+      <path d="M18 7.1v33.8M24 6v36M30 7.1v33.8" stroke="#8A5530" strokeWidth={1.6} opacity="0.7" />
       <circle cx="24" cy="24" r="16.3" fill="none" stroke="#8C95A6" strokeWidth={3.4} />
       <circle cx="24" cy="24" r="18" fill="none" {...line} />
       <circle cx="24" cy="24" r="4.6" fill="#B7C0CE" {...thin} />
@@ -227,7 +223,12 @@ const DRAWINGS: Readonly<Record<GearId, ReactNode>> = {
       <circle cx="24" cy="25" r="22" fill="#7FE3FF" opacity="0.25" />
       <path d={HEATER} fill="#8EE4F7" />
       <path d="M9 9q7.5-2 15-2.2V26L9 18z" fill="#E6FCFF" />
-      <path d="M24 7v37M9 18l15 8 15-8M15 8l9 18 9-18" fill="none" stroke="#FFFFFF" strokeWidth={1.4} />
+      <path
+        d="M24 7v37M9 18l15 8 15-8M15 8l9 18 9-18"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth={1.4}
+      />
       <path d={HEATER} fill="none" stroke="#E8FBFF" strokeWidth={3} />
       <path d={HEATER} fill="none" {...line} />
       <path d={star(16, 15, 3.4, 1.2, 4)} fill="#FFFFFF" />

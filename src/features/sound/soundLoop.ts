@@ -80,9 +80,12 @@ export function createSoundLoop(
     if (!voice) return;
     ramp(voice.gain, 0, seconds);
     window.clearTimeout(silenceTimer);
-    silenceTimer = window.setTimeout(() => {
-      if (!wanted || !output.playing()) silence();
-    }, seconds * 1000 + 80);
+    silenceTimer = window.setTimeout(
+      () => {
+        if (!wanted || !output.playing()) silence();
+      },
+      seconds * 1000 + 80,
+    );
   };
 
   output.subscribe(() => {

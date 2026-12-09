@@ -57,12 +57,7 @@ export function WardrobeScreen() {
           />
         </RoomPanel>
       </SceneScreen>
-      <ClosetSheet
-        open={open}
-        view={view}
-        dressedAt={dressedAt}
-        onClose={() => setOpen(false)}
-      />
+      <ClosetSheet open={open} view={view} dressedAt={dressedAt} onClose={() => setOpen(false)} />
     </>
   );
 }
