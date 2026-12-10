@@ -1,145 +1,195 @@
 .stack {
   display: grid;
-  gap: 14px;
+  gap: clamp(12px, 1.6vh, 22px);
+  container-type: inline-size;
 }
 
 /* two cards side by side where the page is wide enough, else one under the other */
 .pair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
-  gap: 14px;
-  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: clamp(14px, 1.8vh, 22px);
+  align-items: stretch;
+}
+
+/* long words inside a card must not widen its column */
+.pair > * {
+  min-width: 0;
+}
+
+/* as on the design: the second card of a pair a little wider than the first */
+@container (min-width: 400px) {
+  .pair {
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  }
 }
 
 .barSpace {
-  margin: -2px 0 6px;
+  margin: -2px 0 8px;
 }
 
 .buttons {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 10px;
+  margin-top: 12px;
 }
 
-.overdue {
-  margin: 8px 0 0;
-  color: #b23c26;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.quickAdd {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.quickInput {
-  flex: 1;
-  min-width: 0;
-  min-height: 38px;
-  padding: 6px 10px;
-  border: 1.5px solid #dcc6a0;
-  border-radius: 10px;
-  background: #fffef9;
-  color: var(--book-ink);
-  font: 400 15.5px/1.3 var(--font-hand);
-}
-
-.quickInput:focus {
-  border-color: #c48a36;
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(233, 178, 78, 0.35);
-}
-
-/* ----- meetings and events today ----- */
-
-.timeline {
+.checklist {
   display: grid;
-  gap: 2px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+@media (pointer: fine) {
+  .checklist > li > label {
+    min-height: 34px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+}
+
+.overdue {
+  margin: 8px 0 0;
+  color: #b23c26;
+  font: 700 12px/1.2 var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.quickAdd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.quickInput {
+  flex: 1 1 160px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 11px;
+  border: 1.5px solid #dccaa9;
+  border-radius: 11px;
+  background: #fffdf8;
+  color: var(--book-ink);
+  font: 400 17.5px/1.3 var(--font-book-hand);
+}
+
+.quickInput:focus {
+  border-color: #c48a36;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(233, 178, 78, 0.3);
+}
+
+/* ----- meetings and events today: a little timeline ----- */
+
+.timeline {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline > li {
+  position: relative;
+}
+
+/* the line from one clock to the next */
+.timeline > li + li::before {
+  position: absolute;
+  top: -12px;
+  left: 15px;
+  width: 1.5px;
+  height: 16px;
+  background: #cdb895;
+  content: '';
+}
+
+.moment {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .clock {
   flex: none;
-  align-self: flex-start;
-  margin-top: 2px;
-  color: #8a6a4a;
+  margin-top: 1px;
+}
+
+.momentText {
+  display: grid;
+  gap: 1px;
 }
 
 .time {
   color: #3f2a1c;
-  font-size: 13px;
-  font-weight: 700;
+  font: 700 15px/1.25 var(--font-ui);
 }
 
-.timeTitle {
-  color: #5a3d26;
-  font: 400 14.5px/1.3 var(--font-hand);
+.momentTitle {
+  color: #4a3526;
+  font: 400 14.5px/1.3 var(--font-ui);
+  overflow-wrap: anywhere;
 }
 
-.timeTitle svg {
-  vertical-align: -2px;
-}
-
-/* ----- the quick note: a sticky note pinned to the page ----- */
+/* ----- the quick note: the sticky note from the design, pinned to the page ----- */
 
 .sticky {
   position: relative;
   display: grid;
-  gap: 8px;
+  gap: 10px;
   align-content: start;
-  min-height: 150px;
-  padding: 22px 16px 22px;
-  border-radius: 2px 2px 18px 2px;
-  box-shadow:
-    inset 0 -14px 18px -14px rgba(120, 90, 30, 0.25),
-    2px 5px 12px rgba(92, 60, 28, 0.18);
-  transform: rotate(1.4deg);
+  min-height: 190px;
+  padding: 34px 24px 34px 22px;
 }
 
-/* the curled corner */
-.sticky::after {
+.sticky::before {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 22px;
-  height: 22px;
-  border-radius: 0 0 18px 0;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0) 50%,
-    rgba(160, 120, 50, 0.28) 51%,
-    rgba(255, 250, 230, 0.9)
-  );
+  inset: 0;
+  z-index: 0;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 26px 22px 34px 16px;
+  border-image: url('../../assets/book/note.webp') 52 44 68 32 fill stretch;
   content: '';
+}
+
+.sticky > * {
+  position: relative;
+  z-index: 1;
 }
 
 .pushpin {
   position: absolute;
-  top: -12px;
-  left: 50%;
-  width: 22px;
-  height: 26px;
-  transform: translateX(-50%) rotate(8deg);
-  filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.25));
+  top: -14px;
+  left: calc(50% - 4px);
+  width: 34px;
+  height: 40px;
+  filter: drop-shadow(2px 3px 2px rgba(60, 35, 10, 0.3));
 }
 
 .stickyTitle {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0;
-  color: #4a3020;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
+  gap: 8px;
+  margin: 4px 0 0;
+  color: #3f2a1c;
+  font: 700 15px/1.2 var(--font-ui);
+  letter-spacing: 0.01em;
   text-transform: uppercase;
 }
 
@@ -148,99 +198,15 @@
   border: 0;
   background: none;
   color: #3f2a1c;
-  font: 400 15.5px/1.45 var(--font-hand);
+  font: 400 18px/1.45 var(--font-book-hand);
   text-align: left;
   white-space: pre-line;
   cursor: pointer;
   overflow-wrap: anywhere;
 }
 
-.stickyText:focus-visible {
-  outline: 3px solid var(--color-focus-ring);
-  outline-offset: 3px;
-}
-
-.stickyHint {
-  margin: 0;
-  color: #6f5536;
-  font: 400 14px/1.4 var(--font-hand);
-}
-
-/* ----- flashcard decks: a little stack of cards ----- */
-
-.deckStack {
-  position: relative;
-  padding: 0 8px 8px 0;
-}
-
-.deckStack::before,
-.deckStack::after {
-  position: absolute;
-  border: 1.5px solid var(--book-line);
-  border-radius: 14px;
-  background: #fbf1dc;
-  content: '';
-}
-
-.deckStack::before {
-  inset: 8px 0 0 8px;
-}
-
-.deckStack::after {
-  inset: 4px 4px 4px 4px;
-  background: #fdf5e6;
-}
-
-.deckStack > section {
-  z-index: 1;
-}
-
-.due {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0 0 6px;
-  color: #3f2a1c;
-  font: 400 15.5px/1.3 var(--font-hand);
-}
-
-.dueIcon {
-  color: #b07a2c;
-}
-
-.bullets {
-  display: grid;
-  gap: 1px;
-  margin: 0;
-  padding: 0 0 0 4px;
-  list-style: none;
-}
-
-.bulletButton {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 32px;
-  padding: 2px 6px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: #4a3020;
-  font: italic 400 15px/1.3 var(--font-hand);
-  text-align: left;
-  cursor: pointer;
-}
-
-.bulletButton::before {
-  flex: none;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #8a6a4a;
-  content: '';
-}
-
+.stickyText:focus-visible,
+.moment:focus-visible,
 .bulletButton:focus-visible,
 .project:focus-visible,
 .noteLine:focus-visible,
@@ -249,10 +215,103 @@
   outline-offset: 1px;
 }
 
+.stickyHint {
+  margin: 0;
+  color: #6f5536;
+  font: 400 16.5px/1.4 var(--font-book-hand);
+}
+
+/* ----- flashcard decks: a little stack of cards ----- */
+
+.deckStack {
+  position: relative;
+  padding: 10px 8px 12px 6px;
+}
+
+.deckStack::before,
+.deckStack::after {
+  position: absolute;
+  border: 1.5px solid #dccbb0;
+  border-radius: 16px;
+  background: #f6ecda;
+  box-shadow: 0 2px 6px rgba(120, 88, 48, 0.08);
+  content: '';
+}
+
+/* the cards under the top one: one a little crooked, peeking out above, one lower down */
+.deckStack::before {
+  inset: 0 18px 14px 10px;
+  transform: rotate(-1.6deg);
+}
+
+.deckStack::after {
+  inset: 16px 0 0 6px;
+  background: #f9f1e2;
+}
+
+/* a thin ruled frame inside the top card, with a dot in each corner */
+.deckCard {
+  z-index: 1;
+  background-color: #fcf6e8;
+  background-image:
+    radial-gradient(circle at 12px 12px, #c9b28c 2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 12px) 12px, #c9b28c 2px, transparent 2.6px),
+    radial-gradient(circle at 12px calc(100% - 12px), #c9b28c 2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #c9b28c 2px, transparent 2.6px);
+  box-shadow:
+    inset 0 0 0 6px #fcf6e8,
+    inset 0 0 0 7.5px #ddcaa8,
+    0 3px 10px rgba(120, 88, 48, 0.1);
+}
+
+.due {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  color: #3f2a1c;
+  font: 400 17.5px/1.3 var(--font-book-hand);
+}
+
+.bullets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+  padding: 0 0 0 4px;
+  list-style: none;
+}
+
+.bulletButton {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #3f2a1c;
+  font: 400 17px/1.3 var(--font-book-hand);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bulletButton::before {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a48661;
+  content: '';
+}
+
 @media (hover: hover) {
   .bulletButton:hover,
   .project:hover,
-  .noteLine:hover {
+  .noteLine:hover,
+  .moment:hover {
     background: rgba(233, 178, 78, 0.14);
   }
 
@@ -262,9 +321,9 @@
 }
 
 .more {
-  margin: 2px 0 0 18px;
+  margin: 2px 0 0 20px;
   color: #957b5f;
-  font-size: 12px;
+  font: 400 13px/1.2 var(--font-ui);
 }
 
 /* ----- projects ----- */
@@ -279,14 +338,13 @@
 
 .project {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   width: 100%;
   padding: 6px;
   border: 0;
   border-radius: 10px;
   background: none;
   color: inherit;
-  font: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -300,18 +358,34 @@
 
 .projectName {
   color: #3f2a1c;
-  font: 400 15.5px/1.25 var(--font-hand);
+  font: 400 17.5px/1.25 var(--font-book-hand);
   overflow-wrap: anywhere;
 }
 
-/* ----- the notebook: ruled lines ----- */
+/* ----- the notebook: ruled lines, written on or not ----- */
+
+.notebook {
+  display: flex;
+  flex-direction: column;
+}
+
+.quill {
+  margin: -6px -4px -8px 0;
+}
 
 .lined {
   display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   margin: 0;
   padding: 0;
   list-style: none;
-  background: repeating-linear-gradient(180deg, transparent 0 33px, #e8d8bb 33px 34px);
+}
+
+.lined > li {
+  min-height: 38px;
+  border-bottom: 1.5px solid rgba(206, 186, 152, 0.7);
 }
 
 .noteLine {
@@ -319,92 +393,102 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 34px;
+  height: 38px;
   padding: 0 4px;
   border: 0;
   border-radius: 6px;
   background: none;
   color: #3f2a1c;
-  font: 400 15px/1 var(--font-hand);
+  font: 400 17.5px/1 var(--font-book-hand);
   text-align: left;
   cursor: pointer;
 }
 
-.noteDot {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  border: 1.5px solid rgba(63, 42, 28, 0.45);
-  border-radius: 3px;
-  transform: rotate(-6deg);
-}
-
 .noteText {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.blankLine {
+  display: flex;
+  align-items: center;
+  color: #9a8164;
+  font: 400 15.5px/1.2 var(--font-book-hand);
 }
 
 /* ----- "add a new block" ----- */
 
 .addBlock {
   display: grid;
+  align-content: center;
   justify-items: center;
-  gap: 4px;
-  padding: 16px 12px 14px;
-  border: 2px dashed #d6c09a;
-  border-radius: 14px;
-  background: rgba(255, 250, 236, 0.6);
+  gap: 6px;
+  padding: 20px 14px 18px;
+  border: 2px dashed #d3bf9b;
+  border-radius: 16px;
+  background: rgba(240, 228, 206, 0.45);
   text-align: center;
 }
 
-.bigPlus {
+/* a gold coin with a plus, glowing */
+.coin {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  margin-bottom: 4px;
-  border: 1.5px solid #b57c2e;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 6px;
+  border: 2px solid #c08328;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fde7a6, #eab352 70%);
+  background: radial-gradient(circle at 38% 30%, #fff4c8 0 10%, #fbd673 34%, #eaa83a 72%, #c98a26);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 3px 8px rgba(160, 110, 40, 0.35);
-  color: #4a2b0f;
+    inset 0 2px 3px rgba(255, 255, 255, 0.75),
+    inset 0 -3px 6px rgba(150, 90, 20, 0.35),
+    0 0 0 6px rgba(253, 226, 150, 0.35),
+    0 0 26px 8px rgba(250, 205, 110, 0.5);
+  color: #5a3810;
+}
+
+.coin svg {
+  stroke-width: 2.6;
 }
 
 .addTitle {
   margin: 0;
   color: #3f2a1c;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font: 700 15px/1.2 var(--font-ui);
+  letter-spacing: 0.01em;
   text-transform: uppercase;
 }
 
 .addHint {
+  max-width: 22ch;
   margin: 0 0 8px;
-  color: #7d634a;
-  font-size: 12.5px;
+  color: #5a4232;
+  font: 400 14.5px/1.35 var(--font-ui);
 }
 
 .addChips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 280px;
 }
 
 .addChip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1.5px solid #dcc6a0;
-  border-radius: 9px;
-  background: #fffdf7;
-  color: #5a3d26;
-  font: 600 12.5px/1 var(--font-body);
+  min-height: 36px;
+  padding: 0 6px;
+  white-space: nowrap;
+  border: 1.5px solid #dccaa9;
+  border-radius: 10px;
+  background: #fbf4e8;
+  color: #3f2a1c;
+  font: 400 14px/1 var(--font-ui);
   cursor: pointer;
 }

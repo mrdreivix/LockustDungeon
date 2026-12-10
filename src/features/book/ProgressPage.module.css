@@ -62,7 +62,7 @@
 
 .ringText {
   fill: #3f2a1c;
-  font: 700 15px var(--font-body);
+  font: 700 15px var(--font-ui);
 }
 
 .summaryText {
@@ -73,7 +73,7 @@
 .summaryCount {
   margin: 0;
   color: #3f2a1c;
-  font: 400 17px/1.3 var(--font-hand);
+  font: 400 19px/1.3 var(--font-book-hand);
 }
 
 .complete {

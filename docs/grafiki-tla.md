@@ -29,6 +29,9 @@ Co już jest (wszystko wygenerowane w Gemini):
 | `src/assets/pufek/pufek-*.webp`              | Pufek na stojąco, pocięty na kawałki (z `docs/pufek.png`)                  |
 | `src/assets/sheet/*.webp`                    | okno w ramie: rama z pergaminem, złoty przycisk, gwiazdki, tabliczka       |
 | `src/assets/book/stamp-pufek.webp`           | znaczek z Pufkiem w Księdze Alchemika (złożony z kawałków `pufek-*`)       |
+| `src/assets/book/book-spread.webp`           | pusta otwarta Księga Alchemika (oprawa, narożniki, ornamenty, wstążka)     |
+| `src/assets/book/book-page.webp`             | ta sama księga jako jedna strona, na telefony                              |
+| `src/assets/book/note.webp`                  | pusta karteczka „Szybka notatka” z Księgi                                  |
 | `src/assets/chest/*.webp`                    | okno skrzyni: skrzynia przy tytule i kafelki miejsc                        |
 
 ## Pufek na obrazkach
@@ -337,3 +340,27 @@ wzdłuż, więc rozciągnięte wyglądają naturalnie. Liczby podziału (`120` d
 `85 106 99 104` dla tabliczki) i to, gdzie w obrazku kafelka leży sam kafelek (wcięcia
 w `ChestSheet.module.css`), wypisuje skrypt. Gdy przyjdzie nowy projekt okna (np. stojaka),
 skrypt jest wzorem: zmierzyć prostokąty części na nowym obrazku i wpisać je u góry skryptu.
+
+## Księga Alchemika (od wersji 0.26)
+
+Wygląd księgi to projekt gracza z Gemini, `docs/ksiega-alchemika.jpg` (2336 × 1752 px). Skrypt
+`art/v26/book_assets.py` wycina z niego trzy obrazki do `src/assets/book`:
+
+```
+python3 art/v26/book_assets.py docs/ksiega-alchemika.jpg src/assets/book
+```
+
+- **Pusta księga** (`book-spread.webp`): karty, nagłówki i zakładki z projektu są wycięte, a
+  papier w ich miejscu odtworzony z tonu czystego papieru przy brzegach (z delikatnym
+  ziarnem); ornamenty w rogach, kałamarz z piórem, linie marginesów i reguły u góry stron
+  zostają. Prawe złote narożniki były w połowie zasłonięte zakładkami, więc to lewe narożniki
+  w lustrzanym odbiciu (księga jest symetryczna względem grzbietu). Wokół księgi obrazek jest
+  przezroczysty, cień zostaje jako cień.
+- **Jedna strona** (`book-page.webp`): zewnętrzne połowy obu stron sklejone w jedną; boki
+  (krawędzie kartek i skóra) są wyprostowane, bo na telefonie mocno się rozciągają.
+- **Karteczka** (`note.webp`): pusta, bez pinezki (pinezka jest rysowana w kodzie), z
+  postrzępionymi brzegami, zawiniętym rogiem i cieniem.
+
+Gra rozciąga księgę wokół stron jako 9-slice (`border-image`, cięcia 264 332 360 332),
+a karteczkę tak samo (cięcia 52 44 68 32); wymiary w `BookDialog.module.css` liczą się
+z `--k`, czyli skali obrazka księgi.

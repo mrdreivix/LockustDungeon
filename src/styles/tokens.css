@@ -3,8 +3,10 @@
   --font-body: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   /* Handwriting on paper: the calendar pages. */
   --font-hand: 'Comic Relief', 'Comic Sans MS', 'Chalkboard SE', cursive;
-  /* engraved capitals for the headings of the alchemist's book */
-  --font-display: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  /* the alchemist's book: headings, labels and handwriting, after the player's design */
+  --font-display: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-book-hand: 'Kalam', 'Comic Relief', 'Comic Sans MS', cursive;
 
   --color-ink: #2b1d3a;
   --color-muted: #6b5a7e;

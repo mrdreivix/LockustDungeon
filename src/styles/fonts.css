@@ -41,12 +41,37 @@
   src: url('../assets/fonts/comic-relief-700.woff') format('woff');
 }
 
-/* Cinzel (SIL Open Font License, see src/assets/fonts/OFL-Cinzel.txt), bold only and the same
-   trim: engraved capitals for the headings of the alchemist's book. */
+/* The alchemist's book, after the player's design — all SIL Open Font License, the same trim:
+   Lora (headings, see src/assets/fonts/OFL-Lora.txt), Roboto (labels and buttons,
+   OFL-Roboto.txt) and Kalam (handwriting on the pages, OFL-Kalam.txt). */
 @font-face {
-  font-family: 'Cinzel';
+  font-family: 'Lora';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('../assets/fonts/cinzel-700.woff') format('woff');
+  src: url('../assets/fonts/lora-700.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/roboto-400.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/roboto-700.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Kalam';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/kalam-400.woff') format('woff');
 }
