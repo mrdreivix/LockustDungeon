@@ -1,11 +1,12 @@
 # Skupiaki
 
 Przytulna gra, która motywuje do nauki. Stworek Pufek mieszka w domu z kominkiem,
-a każda minuta Twojej nauki daje mu nagrody. To wersja **0.24.0**: malowany salon ze stoperem,
+a każda minuta Twojej nauki daje mu nagrody. To wersja **0.25.0**: malowany salon ze stoperem,
 w którym rzeczy reagują na kursor (albo dotknięcie), malowane pokoje, które otwierają się
 w miarę nauki, i dom, który za dnia i w nocy wygląda tak jak niebo za oknem — z żywymi
 miniaturkami wszystkich pokoi. Skrzynia w zbrojowni ma malowane okno w drewnianej ramie
-i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
+i mieści do 20 rzeczy, gracz zdobywa poziomy za prawdziwą naukę, a w kuchni Pufek miesza
+miksturę w kotle drewnianą łyżką.
 
 ## Co już działa
 
@@ -162,7 +163,12 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   poziomów są stałe (z ziarna), a zapisuje się tylko lista zbadanych komnat. Szczegóły
   i liczby: `docs/lochy.md`.
 - **Kuchnia: kocioł i piec** — malowane tło i malowany kocioł (z Gemini), a na nim animacje:
-  Pufek stoi za kotłem przed kominkiem i patrzy w miksturę, w której pękają bąbelki, ogień
+  Pufek stoi za kotłem przed kominkiem i miesza miksturę drewnianą łyżką — malowany, wycięty
+  z dwóch obrazków gracza (łyżka przechylona w lewo i w prawo). Łyżka chodzi w kółko po kotle,
+  łapki trzymają trzonek, a ręce (rysowane przez grę w kolorach obrazka) zginają się
+  i prostują; mikstura wiruje, wokół łyżki pieni się fala, rozchodzą się kręgi i co pół obrotu
+  pryskają krople. Przez jeden obrót na trzy Pufek marszczy czoło w skupieniu, potem znowu się
+  uśmiecha — mina zmienia się, kiedy mruga. W miksturze pękają bąbelki, ogień
   migocze, z czajnika leci para. Za oknem stoi zamek w śniegu — w dzień albo w nocy, tak jak na
   dworze (o świcie i o zmierzchu niebo się różowi) — i pada śnieg.
   Kocioł i czerwony piec da się kliknąć na obrazku (albo przyciskiem w panelu): otwierają okno
@@ -428,7 +434,7 @@ Kolory, zaokrąglenia i cienie interfejsu są w `src/styles/tokens.css`.
 - **Kuchnia** — spiżarnia, warzenie i efekty mikstur oraz przysmaków (przepisy i okna już są).
 - **Malowane stroje** — rzeczy z szafy, zbroje i talizmany na malowanym Pufku (np. jako
   malowane nakładki na kawałki z `paintedPufek.ts`), a może też inne pozy (machanie,
-  mieszanie chochlą, pisanie piórem).
+  pisanie piórem; mieszanie w kotle już jest, w kuchni).
 - **Nagrody za poziomy** — np. rzeczy do szafy, ozdoby w domu, tytuły (`docs/poziomy.md`).
 - **Trening stworka** — wydawanie punktów na statystyki (malowany Pufek ich jeszcze nie
   pokazuje).

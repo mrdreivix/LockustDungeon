@@ -17,18 +17,18 @@ import {
 } from '../core/paint';
 import { picture } from '../core/picture';
 import type { Rect, Scene } from '../core/scene';
-import { drawPufek } from '../creature/paintedPufek';
 import { drawHearthFire, type Hearth } from '../props/hearth';
 import { drawSpotLight, type SpotLight } from '../props/spotLight';
-import { blink, drawStandIn, ROOM_HEIGHT, ROOM_WIDTH, type RoomSceneProps } from './common';
+import { drawStandIn, ROOM_HEIGHT, ROOM_WIDTH, type RoomSceneProps } from './common';
+import { drawStirringPufek, drawStirringSpoon } from './kitchenPufek';
 import { drawPaintedWindow, type PaintedWindow } from './paintedWindow';
 
 /*
  * The kitchen is a painted picture covering the whole scene (1 scene unit = 2 px of the
  * 1560 × 1920 image) with a painted cauldron in front of it. Everything that moves is drawn
- * on top, at places measured on the pictures: Pufek behind the cauldron, bubbles, firelight,
- * steam, the window with the sky of the moment and glowing glass. To swap a picture,
- * re-measure the positions below.
+ * on top, at places measured on the pictures: Pufek behind the cauldron stirring the potion
+ * (`kitchenPufek.ts`), bubbles, firelight, steam, the window with the sky of the moment and
+ * glowing glass. To swap a picture, re-measure the positions below.
  */
 
 export interface KitchenSceneProps extends RoomSceneProps {
@@ -59,8 +59,6 @@ const PX = 196 / 303;
 const CAULDRON_RECT: Rect = { x: -150.5 * PX, y: -342 * PX, width: 303 * PX, height: 342 * PX };
 /** The potion's surface inside the rim (an ellipse). */
 const POTION = { x: 1.5 * PX, y: -283 * PX, rx: 117 * PX, ry: 29 * PX } as const;
-/** Pufek stands behind the cauldron: only his head and shoulders show above the rim. */
-const PUFEK = { feetY: -138, scale: 1.0 } as const;
 
 /** The two crafting stations in the picture — also the tappable areas on top of it. */
 export const KITCHEN_STATIONS: Readonly<Record<CraftingStation, Rect>> = {
@@ -227,44 +225,63 @@ function drawSteam(
 }
 
 /**
- * A bubbling potion, Pufek watching it — the potion station. Drawn around the bottom centre
- * of the cauldron's legs, so the whole group can be moved with `CAULDRON`.
+ * The potion station: Pufek behind the cauldron stirring the bubbling potion with a wooden
+ * spoon. The cauldron and the potion are drawn around the bottom centre of the cauldron's legs,
+ * so they can be moved with `CAULDRON`; Pufek and his spoon are placed in the scene itself
+ * (`kitchenPufek.ts`, measured on the pictures he was cut from) and go with them only if
+ * re-measured.
  */
 function drawCauldronStation(ctx: Ctx, t: number, props: KitchenSceneProps): void {
+  const stirring = props.showCreature !== false;
   ctx.save();
   ctx.translate(CX, CY);
-
+  // steam rising off the potion: soft puffs, behind Pufek
   for (let i = 0; i < 4; i++) {
     const k = loopPhase(t, 1, i / 4);
     const sx = (i % 2 ? 1 : -1) * (60 + 26 * k) + Math.sin(TAU * k + i) * 14;
+    const rx = 22 + 24 * k;
     ctx.save();
-    fade(ctx, Math.sin(Math.PI * k) * 0.5);
-    ellipse(ctx, sx, POTION.y - 20 - k * 190, 22 + 24 * k, 14 + 11 * k);
-    fill(ctx, '#E8FFF0');
+    fade(ctx, Math.sin(Math.PI * k) * 0.7);
+    ctx.translate(sx, POTION.y - 20 - k * 190);
+    ctx.scale(1, (14 + 11 * k) / rx);
+    const puff = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    puff.addColorStop(0, 'rgba(232,255,240,0.75)');
+    puff.addColorStop(0.55, 'rgba(232,255,240,0.4)');
+    puff.addColorStop(1, 'rgba(232,255,240,0)');
+    circle(ctx, 0, 0, rx);
+    fill(ctx, puff);
     ctx.restore();
   }
+  ctx.restore();
 
-  if (props.showCreature !== false) {
-    drawPufek(ctx, 0, PUFEK.feetY, PUFEK.scale, props.creature, {
-      t,
-      blink: blink(t, 1.2),
-      // he looks down into the bubbling potion
-      look: [0, 0.7],
-    });
-  }
+  if (stirring) drawStirringPufek(ctx, t);
 
+  ctx.save();
+  ctx.translate(CX, CY);
   ellipse(ctx, 0, -4, 104, 13);
   fill(ctx, 'rgba(40,16,8,0.32)');
   cauldron.draw(ctx, CAULDRON_RECT.x, CAULDRON_RECT.y, CAULDRON_RECT.width, CAULDRON_RECT.height);
   addGlow(ctx, POTION.x, POTION.y - 8, 150, '#5BE38A', 0.35);
+  // stirred, the bubbles go round with the potion
+  const swirl = stirring ? -t * 0.9 : 0;
   for (let i = 0; i < 7; i++) {
     const k = loopPhase(t, 2, hash01(i + 70));
-    const bx = POTION.x + hashRange(i + 71, -0.72, 0.72) * POTION.rx;
-    const by = POTION.y + hashRange(i + 72, -0.3, 0.45) * POTION.ry - k * 8;
+    const a = hashRange(i + 71, 0, TAU) + swirl;
+    const d = hashRange(i + 72, 0.25, 0.8);
+    const bx = POTION.x + Math.cos(a) * d * POTION.rx;
+    const by = POTION.y + Math.sin(a) * d * POTION.ry * 0.9 - k * 8;
     circle(ctx, bx, by, 3 + 5 * k);
     fill(ctx, `rgba(190,255,200,${0.75 * (1 - k)})`);
     stroke(ctx, `rgba(30,110,60,${0.55 * (1 - k)})`, 1.8);
   }
-
   ctx.restore();
+
+  if (stirring) {
+    drawStirringSpoon(ctx, t, {
+      x: CX + POTION.x,
+      y: CY + POTION.y,
+      rx: POTION.rx,
+      ry: POTION.ry,
+    });
+  }
 }

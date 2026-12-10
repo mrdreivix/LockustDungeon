@@ -144,7 +144,7 @@ const roomScreens = {
     heading: 'Mmm, pachnie ciasteczkami!',
     lead: 'Tu powstają mikstury i przysmaki. Dotknij kotła albo pieca, żeby zajrzeć do przepisów.',
     sceneLabel:
-      'Kuchnia alchemika: Pufek stoi za kotłem przed paleniskiem i patrzy w bulgoczącą miksturę, a po prawej, pod oknem, stoi czerwony piec z piekarnikiem.',
+      'Kuchnia alchemika: Pufek stoi za kotłem przed paleniskiem i miesza bulgoczącą miksturę drewnianą łyżką, a po prawej, pod oknem, stoi czerwony piec z piekarnikiem.',
   },
   wardrobe: {
     heading: 'Jak wyglądam?',

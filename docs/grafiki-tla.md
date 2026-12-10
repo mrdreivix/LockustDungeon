@@ -17,6 +17,7 @@ Co już jest (wszystko wygenerowane w Gemini):
 | `src/assets/rooms/kitchen.webp`              | Kuchnia                                                                    |
 | `src/assets/rooms/kitchen-cauldron.webp`     | kocioł w Kuchni (osobno, bo Pufek stoi za nim)                             |
 | `src/assets/rooms/kitchen-window-day.webp`   | szyby okna kuchni za dnia (reszta obrazka przezroczysta)                   |
+| `src/assets/rooms/kitchen-pufek-*.webp`      | Pufek mieszający w kotle, w kawałkach (z `docs/kuchnia-mieszanie-*.jpg`)   |
 | `src/assets/rooms/chronicle.webp`            | Kronika                                                                    |
 | `src/assets/rooms/wardrobe.webp`             | Garderoba                                                                  |
 | `src/assets/rooms/armory.webp`               | Zbrojownia                                                                 |
@@ -116,18 +117,73 @@ i piec przesunęły się) — to nie szkodzi, pozycje animacji mierzy się na go
 3. Pozycje zmierzone na obrazku są stałymi na górze sceny (`src/render/scenes/kitchen.ts`):
    `CAULDRON` (gdzie stoi kocioł z Pufkiem), `FIRE`, `OVEN_WINDOW`, `KETTLE_SPOUT`,
    `KITCHEN_WINDOW` (szyby okna), `GLOWING_GLASS` i klikane prostokąty `KITCHEN_STATIONS`.
-4. Na wierzchu kod rysuje: Pufka za kotłem, bąbelki w miksturze, migotanie ognia i iskry,
+4. Na wierzchu kod rysuje: Pufka za kotłem, jak miesza miksturę (niżej: „Pufek mieszający
+   w kotle”), bąbelki w miksturze, migotanie ognia i iskry,
    parę z czajnika i naleśników, okno z niebem na teraz (w dzień `kitchen-window-day.webp`,
    tak samo jak w salonie — patrz niżej) i śnieg za nim, świecące mikstury i grzyby oraz blask
    piekarnika.
 
 Kocioł to osobny obrazek z przezroczystym tłem (303 × 342 px, rysowany 196 jednostek
 szerokości), bo Pufek stoi **za** nim. Wycięty z obrazka z Gemini, a drewnianą łyżkę
-usunięto (w kotle nic nie miesza, Pufek tylko zagląda do mikstury). Na nim zmierzone są: oś
-kotła, powierzchnia mikstury (`POTION`) i miejsce stóp Pufka (`PUFEK`).
+usunięto — łyżka, którą miesza Pufek, jest osobnym kawałkiem. Na nim zmierzone są: oś kotła
+i powierzchnia mikstury (`POTION`).
 
 Przy podmianie obrazka wystarczy zmierzyć te pozycje na nowo (np. nakładając siatkę
 co 20 jednostek) — reszta gry się nie zmienia.
+
+## Pufek mieszający w kotle
+
+W kuchni Pufek miesza miksturę drewnianą łyżką. Ruch powstał z dwóch obrazków gracza
+(Gemini, 1580 × 2576 px): `docs/kuchnia-mieszanie-1.jpg` — łyżka przechylona w lewo, Pufek
+marszczy czoło w skupieniu — i `docs/kuchnia-mieszanie-2.jpg` — ta sama scena, łyżka w prawo,
+Pufek się uśmiecha. Oba są przemalowanym zbliżeniem kuchni z gry, więc leżą na niej co do
+piksela (cegły, palenisko i kocioł się pokrywają: jedna trzecia rozmiaru, od x 513 i y 806
+obrazka kuchni), a poza Pufkiem, łyżką i miksturą są identyczne. Skrypt
+`art/v25/kitchen_stir_assets.py` (Python z numpy, opencv-python i Pillow) tnie je na kawałki:
+
+```bash
+python3 art/v25/kitchen_stir_assets.py docs/kuchnia-mieszanie-1.jpg docs/kuchnia-mieszanie-2.jpg out/ [debug/]
+```
+
+1. **Obszary między konturami.** Wszystko jaśniejsze od tuszu to obszar, a kawałek to obszary
+   wskazane punktami w ich środku (listy punktów są u góry skryptu). Kontur między dwoma
+   kawałkami idzie do tego z przodu: łyżka jest przed wszystkim, szalik przed buzią, uszy
+   przed szalikiem. Gdzie kontur jest za słaby (para nad prawą połą peleryny), dorysowano go
+   linią. Ciemne malowane miejsca (spód beretu, dolne płatki liści, kółko kluczyka) liczą się
+   jako tusz, więc wracają przez domknięcie sylwetki i otoczkę wypukłą liści i kluczyka.
+2. **Pufek bez rąk.** Ręce z obu obrazków znikają — gra rysuje je sama. Lewa połowa peleryny
+   jest z drugiego obrazka, prawa z pierwszego (łata na każdej), szalik z obu (szew tam, gdzie
+   różnią się najmniej), a pierś między połami jest namalowana od nowa: futro w cieniu pod
+   szalikiem, ciemniejsze przy pelerynie. Namalowaną parę na brzegach peleryny zdjęto (gra ma
+   swoją, ruchomą). Kawałek kończy się tam, gdzie zasłania go kocioł z gry.
+3. **Głowa** z beretem jest z pierwszego obrazka (pod trzonkiem łyżki — policzek z drugiego),
+   domalowana trochę pod szalikiem, liśćmi i kluczykiem, żeby ruch nie odsłaniał dziur. Uszy
+   są osobno (lewe z drugiego obrazka, bo na pierwszym leży na nim łyżka), liście i kluczyk też.
+4. **Miny:** `kitchen-pufek-smile.webp` to twarz z drugiego obrazka tam, gdzie różni się od
+   pierwszej (brwi, oczy, uśmiech), a `kitchen-pufek-eyes-closed.webp` — skóra pod oczami obu
+   twarzy z zamkniętą powieką.
+5. **Łyżka i łapki.** Łyżka z pierwszego obrazka sama: malowany koniec trzonka i czerpak,
+   a odcinek schowany w łapkach namalowany od nowa z przekroju trzonka (nad łapkami i pod nimi,
+   gdzie świeci na niego mikstura); czerpak u dołu znika w miksturze. Obie łapki są osobno,
+   z miękkim końcem przy nadgarstku.
+
+W grze (`src/render/scenes/kitchenPufek.ts`, sam ruch w `kitchenStir.ts`) łyżka kręci się
+wokół czerpaka, który chodzi w kółko po kotle: pełny obrót co 2,6 s, na początku jak na
+pierwszym obrazku, w połowie jak na drugim. W połowie drogi łyżka pochyla się do nas albo od
+nas, więc wygląda na krótszą i trzonek przechodzi pod buzią, a nie przed oczami. Łapki trzymają
+trzonek w tych samych miejscach (obracają się z łyżką, ale się nie skracają). Ręce to futrzane
+rurki w kolorach obrazka, od ramion pod szalikiem do łapek, z łokciem liczonym na bieżąco
+(dwa odcinki o stałej długości, `src/render/core/ik.ts`), kępką futra na łokciu i zielonym
+odblaskiem mikstury od spodu. Lewa ręka trzyma górną łapkę, a prawa dolną przez cały obrót —
+na drugim obrazku jest odwrotnie, ale to lustrzane odbicie, do którego żaden obrót łyżki nie
+prowadzi. Głowa odwraca się odrobinę za łyżką, uszy, liście i kluczyk kołyszą się
+z opóźnieniem, a ciało oddycha i pochyla się za ruchem. Przez jeden obrót na trzy Pufek
+marszczy czoło (zaczyna, gdy łyżka jest po lewej, jak na pierwszym obrazku); miny zmieniają
+się za zamkniętymi oczami, w czasie dłuższego mrugnięcia. Mikstura: jaśniejsze smugi krążą tak
+jak łyżka, wokół czerpaka pieni się fala (z tyłu i z przodu łyżki, więc czerpak jest
+w miksturze, a nie na niej), od trzonka rozchodzą się kręgi, a gdy łyżka pędzi najszybciej,
+pryskają zielone krople. Na miniaturce kuchni na mapie domu Pufka nie ma, jak w innych
+pokojach poza salonem.
 
 ## Salon
 
