@@ -31,7 +31,8 @@ Co już jest (wszystko wygenerowane w Gemini):
 | `src/assets/book/stamp-pufek.webp`           | znaczek z Pufkiem w Księdze Alchemika (złożony z kawałków `pufek-*`)       |
 | `src/assets/book/book-spread.webp`           | pusta otwarta Księga Alchemika (oprawa, narożniki, ornamenty, wstążka)     |
 | `src/assets/book/book-page.webp`             | ta sama księga jako jedna strona, na telefony                              |
-| `src/assets/book/note.webp`                  | pusta karteczka „Szybka notatka” z Księgi                                  |
+| `src/assets/book/note-pile.webp`             | sterta trzech pustych karteczek z przypiętymi notatkami (strona „Dziś”)    |
+| `src/assets/book/note-top.webp`              | sama wierzchnia karteczka ze sterty (ta, która przewraca się na spód)      |
 | `src/assets/chest/*.webp`                    | okno skrzyni: skrzynia przy tytule i kafelki miejsc                        |
 
 ## Pufek na obrazkach
@@ -344,7 +345,7 @@ skrypt jest wzorem: zmierzyć prostokąty części na nowym obrazku i wpisać je
 ## Księga Alchemika (od wersji 0.26)
 
 Wygląd księgi to projekt gracza z Gemini, `docs/ksiega-alchemika.jpg` (2336 × 1752 px). Skrypt
-`art/v26/book_assets.py` wycina z niego trzy obrazki do `src/assets/book`:
+`art/v26/book_assets.py` wycina z niego dwa obrazki do `src/assets/book`:
 
 ```
 python3 art/v26/book_assets.py docs/ksiega-alchemika.jpg src/assets/book
@@ -358,9 +359,35 @@ python3 art/v26/book_assets.py docs/ksiega-alchemika.jpg src/assets/book
   przezroczysty, cień zostaje jako cień.
 - **Jedna strona** (`book-page.webp`): zewnętrzne połowy obu stron sklejone w jedną; boki
   (krawędzie kartek i skóra) są wyprostowane, bo na telefonie mocno się rozciągają.
-- **Karteczka** (`note.webp`): pusta, bez pinezki (pinezka jest rysowana w kodzie), z
-  postrzępionymi brzegami, zawiniętym rogiem i cieniem.
 
-Gra rozciąga księgę wokół stron jako 9-slice (`border-image`, cięcia 264 332 360 332),
-a karteczkę tak samo (cięcia 52 44 68 32); wymiary w `BookDialog.module.css` liczą się
-z `--k`, czyli skali obrazka księgi.
+Gra rozciąga księgę wokół stron jako 9-slice (`border-image`, cięcia 264 332 360 332);
+wymiary w `BookDialog.module.css` liczą się z `--k`, czyli skali obrazka księgi. (Do wersji
+0.26 skrypt wycinał jeszcze pojedynczą karteczkę „Szybka notatka”, `note.webp`; od 0.27 jest
+w tym miejscu sterta karteczek, niżej.)
+
+## Sterta przypiętych notatek (od wersji 0.27)
+
+Na stronie „Dziś” przypięte notatki leżą jedna na drugiej, jak na przykładzie gracza z Gemini,
+`docs/sterta-notatek.jpg` (2464 × 1660 px). Skrypt `art/v27/note_pile.py` wycina z niego dwa
+obrazki do `src/assets/book` (oba 583 × 404 px, ćwierć przykładu, czyli 2 px obrazka na 1 px
+strony):
+
+```
+python3 art/v27/note_pile.py docs/sterta-notatek.jpg src/assets/book
+```
+
+- **Sterta** (`note-pile.webp`): trzy karteczki, puste, na przezroczystym tle. Pinezka (jest
+  rysowana w kodzie) przecinała górne brzegi kartek, więc pas pod nią jest odtworzony kolumna
+  po kolumnie, płynnie od czystych kolumn z lewej do czystych z prawej (brzeg tylnej kartki
+  odchodzi tam od brzegu wierzchniej, jak na rysunku). Napisy i ikonki są zamalowane tonem
+  papieru wierzchniej kartki. Sterta to wszystko, czego nie da się osiągnąć od brzegu obrazka
+  bez przekraczania brązowej linii brzegu kartki; z prawej cień jest równie ciemny jak linia,
+  więc tam sterta kończy się na ostatniej cienkiej linii (filtr black-hat odróżnia cienkie
+  linie od szerokiego cienia). Górne rogi tylnej kartki wystawały poza przykład, więc ich
+  brzegi są dorysowane nad nim. Cień rzuca gra (`drop-shadow`), nie obrazek.
+- **Wierzchnia karteczka** (`note-top.webp`): sama górna kartka z zawiniętym rogiem, w tym
+  samym miejscu tego samego płótna. Z tymi samymi cięciami leży dokładnie na wierzchniej
+  kartce sterty: to ona przewraca się do góry, przez pinezkę, gdy gracz klika stertę.
+
+Gra rozciąga oba obrazki wokół notatki jako 9-slice (`border-image`, cięcia 56 134 105 37,
+szerokości ramki o połowę mniejsze) w `TodayPage.module.css`.

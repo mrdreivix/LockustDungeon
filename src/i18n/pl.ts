@@ -887,6 +887,13 @@ const book = {
     quickNote: 'Szybka notatka',
     noQuickNote: 'Przypnij notatkę pinezką, a zawsze będzie tu pod ręką.',
     pinNote: 'Przypnij notatkę',
+    /** The pile of pinned notes: which sheet is on top. */
+    pileCount: (shown: number, count: number) => `${shown}/${count}`,
+    nextPinned: (shown: number, count: number) =>
+      `Następna przypięta notatka (teraz ${shown} z ${count})`,
+    pinnedShown: (shown: number, count: number, text: string) =>
+      `Przypięta notatka ${shown} z ${count}: ${text}`,
+    openNote: (text: string) => `Otwórz notatkę: ${text}`,
     decks: 'Talie fiszek',
     due: (cards: number) =>
       cards === 0

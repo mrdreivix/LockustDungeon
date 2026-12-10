@@ -1,6 +1,6 @@
-import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { deckSummaries } from '../../domain/flashcards';
-import { quickNote, sortedNotes, type Note, type NoteColor } from '../../domain/notes';
+import { pinnedNotes, sortedNotes, type Note, type NoteColor } from '../../domain/notes';
 import {
   datesOn,
   overdueTasks,
@@ -41,7 +41,7 @@ const NOTE_EMOJI: Readonly<Record<NoteColor, string>> = {
 
 /**
  * The first page of the book, after the player's design: today's plan on the left (tasks,
- * meetings, the pinned note, the next dates); learning on the right (flashcards, notes,
+ * meetings, the pinned notes, the next dates); learning on the right (flashcards, notes,
  * "add a new block", projects).
  */
 export function TodayPage({ pageNumber }: ChapterProps) {
@@ -56,7 +56,7 @@ export function TodayPage({ pageNumber }: ChapterProps) {
             <TodayTasks />
             <div className={styles.pair}>
               <TodayDates />
-              <QuickNote />
+              <QuickNotes />
             </div>
             <Upcoming />
           </div>
@@ -275,35 +275,164 @@ function BrassPin({ className }: { readonly className?: string }) {
   );
 }
 
-function QuickNote() {
+/**
+ * The pinned notes as a pile of sheets under a brass pin, the one pinned last on top (after the
+ * player's example). A click on the pile flips the top sheet up over the pin to the bottom of
+ * the pile and shows the next one; with a single pinned note the click opens it among the notes.
+ * The pile is as tall as its tallest sheet, so it does not jump while the player clicks through.
+ */
+function QuickNotes() {
   const { go } = useBook();
   const notes = useGameState((state) => state.book.notes);
-  const note = quickNote(notes);
+  const pile = useMemo(() => pinnedNotes(notes), [notes]);
+  const [topId, setTopId] = useState<string | null>(null);
+  // the sheet on its way to the bottom of the pile: a copy of it, flipping over the new top one
+  const [leaving, setLeaving] = useState<{
+    readonly note: Note;
+    readonly position: number;
+    readonly turn: number;
+  } | null>(null);
+  const [announced, setAnnounced] = useState('');
+  const index = Math.max(
+    0,
+    pile.findIndex((note) => note.id === topId),
+  );
+  const top = pile[index];
+  const several = pile.length > 1;
+  const open = (note: Note) => go('notes', { kind: 'show', id: note.id });
+
+  const next = () => {
+    if (!top) return;
+    const nextIndex = (index + 1) % pile.length;
+    const following = pile[nextIndex] ?? top;
+    setLeaving({ note: top, position: index + 1, turn: (leaving?.turn ?? 0) + 1 });
+    setTopId(following.id);
+    setAnnounced(pl.book.today.pinnedShown(nextIndex + 1, pile.length, following.text));
+  };
+
   return (
-    <section className={styles.sticky} aria-label={pl.book.today.quickNote}>
-      <BrassPin className={styles.pushpin} />
-      <h4 className={styles.stickyTitle}>
-        <BookIcon name="pin" size={22} />
-        {pl.book.today.quickNote}
-      </h4>
-      {note ? (
+    <section className={styles.pile} aria-label={pl.book.today.quickNote}>
+      {top && (
         <button
           type="button"
-          className={styles.stickyText}
-          onClick={() => go('notes', { kind: 'show', id: note.id })}
-        >
-          <span aria-hidden="true">{NOTE_EMOJI[note.color]} </span>
-          {note.text}
-        </button>
-      ) : (
-        <>
-          <p className={styles.stickyHint}>{pl.book.today.noQuickNote}</p>
-          <BookButton small icon="pin" onClick={() => go('notes', { kind: 'add', pinned: true })}>
-            {pl.book.today.pinNote}
-          </BookButton>
-        </>
+          className={styles.pileButton}
+          aria-label={
+            several
+              ? pl.book.today.nextPinned(index + 1, pile.length)
+              : pl.book.today.openNote(top.text)
+          }
+          onClick={several ? next : () => open(top)}
+        />
       )}
+      <div className={styles.sheets}>
+        {top ? (
+          pile.map((note, position) => (
+            <PileSheet
+              key={note.id}
+              note={note}
+              position={position + 1}
+              count={pile.length}
+              hidden={note !== top}
+              openable={several}
+              onOpen={() => open(note)}
+            />
+          ))
+        ) : (
+          <div className={styles.sheet}>
+            <PileHeading />
+            <p className={styles.sheetHint}>{pl.book.today.noQuickNote}</p>
+            <div className={styles.sheetActions}>
+              <BookButton
+                small
+                icon="pin"
+                onClick={() => go('notes', { kind: 'add', pinned: true })}
+              >
+                {pl.book.today.pinNote}
+              </BookButton>
+            </div>
+          </div>
+        )}
+      </div>
+      {leaving && several && (
+        <div
+          key={leaving.turn}
+          className={styles.leaving}
+          aria-hidden="true"
+          onAnimationEnd={() => setLeaving(null)}
+        >
+          <PileSheet note={leaving.note} position={leaving.position} count={pile.length} openable />
+        </div>
+      )}
+      <BrassPin className={styles.pushpin} />
+      <p className="sr-only" aria-live="polite">
+        {announced}
+      </p>
     </section>
+  );
+}
+
+function PileHeading({ children }: { readonly children?: ReactNode }) {
+  return (
+    <h4 className={styles.sheetTitle}>
+      <BookIcon name="pin" size={22} />
+      <span className={styles.sheetTitleText}>{pl.book.today.quickNote}</span>
+      {children}
+    </h4>
+  );
+}
+
+/**
+ * One sheet of the pile: the heading, the note and which sheet of how many it is. An openable
+ * sheet has a pencil that opens the note among the notes (a still picture of it on the copy that
+ * goes to the bottom of the pile).
+ */
+function PileSheet({
+  note,
+  position,
+  count,
+  hidden = false,
+  openable = false,
+  onOpen,
+}: {
+  readonly note: Note;
+  readonly position: number;
+  readonly count: number;
+  readonly hidden?: boolean;
+  readonly openable?: boolean;
+  readonly onOpen?: () => void;
+}) {
+  return (
+    <div
+      className={cx(styles.sheet, hidden && styles.sheetUnder)}
+      aria-hidden={hidden || undefined}
+    >
+      <PileHeading>
+        {openable && onOpen && (
+          <button
+            type="button"
+            className={styles.sheetOpen}
+            aria-label={pl.book.today.openNote(note.text)}
+            onClick={onOpen}
+          >
+            <BookIcon name="pencil" size={18} />
+          </button>
+        )}
+        {openable && !onOpen && (
+          <span className={styles.sheetOpen}>
+            <BookIcon name="pencil" size={18} />
+          </span>
+        )}
+      </PileHeading>
+      <p className={styles.sheetText}>
+        <span aria-hidden="true">{NOTE_EMOJI[note.color]} </span>
+        {note.text}
+      </p>
+      {count > 1 && (
+        <span className={styles.sheetCount} aria-hidden="true">
+          {pl.book.today.pileCount(position, count)}
+        </span>
+      )}
+    </div>
   );
 }
 

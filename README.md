@@ -92,7 +92,8 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   na kominku (odhaczone liczą się do poziomu jak dotąd); fiszki, notatki i projekty mają
   własną część zapisu gry. Rozdziały:
   - **Dziś** — podsumowanie wszystkiego: zadania na dziś z paskiem postępu (i zaległe),
-    szybkie dopisanie zadania, dzisiejsze spotkania i wydarzenia, przypięta „szybka notatka”,
+    szybkie dopisanie zadania, dzisiejsze spotkania i wydarzenia, sterta przypiętych notatek
+    (kliknięcie przewraca wierzchnią karteczkę i pokazuje następną),
     talie fiszek z liczbą kart do powtórki i „Rozpocznij naukę”, najbliższe terminy z
     odliczaniem, postęp projektów, notatnik i „Dodaj nowy klocek”.
   - **Fiszki** — talie i fiszki (pytanie/odpowiedź); nauka z odwracaną kartą i oceną „Nie
@@ -101,8 +102,8 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   - **Zadania** — trzy grupy: bardzo ważne, ważne i mało ważne, w każdej najbliższe na górze
     (spóźnione na czerwono); dopisywanie z terminem, odhaczanie, zmiana, wykreślanie
     z „Cofnij”, szuflada zrobionych.
-  - **Notatki** — krótkie notatki na karteczkach w czterech kolorach; przypięta pinezką
-    trafia na stronę „Dziś”.
+  - **Notatki** — krótkie notatki na karteczkach w czterech kolorach; przypięte pinezką
+    trafiają na stertę na stronie „Dziś” (ostatnio przypięta na wierzchu).
   - **Terminy** — egzaminy, testy, spotkania i wydarzenia z datą i godzinami (od–do),
     z odliczaniem „za 3 dni”: najbliższy tydzień, później i minione.
   - **Postęp** — projekty nauki rozpisane na tematy (np. matura: komórka, genetyka…);

@@ -146,66 +146,199 @@
   overflow-wrap: anywhere;
 }
 
-/* ----- the quick note: the sticky note from the design, pinned to the page ----- */
+/* ----- the pinned notes: a pile of sheets under a brass pin (after the player's example) ----- */
 
-.sticky {
+.pile {
   position: relative;
+  isolation: isolate;
   display: grid;
-  gap: 10px;
-  align-content: start;
-  min-height: 190px;
-  padding: 34px 24px 34px 22px;
+  min-height: 202px;
 }
 
-.sticky::before {
+/* the sheets, stretched around the notes as a 9-slice (2 px of the picture to 1 px) */
+.pile::before,
+.leaving::before {
   position: absolute;
   inset: 0;
-  z-index: 0;
   border-style: solid;
   border-color: transparent;
-  border-width: 26px 22px 34px 16px;
-  border-image: url('../../assets/book/note.webp') 52 44 68 32 fill stretch;
+  border-width: 28px 67px 52.5px 18.5px;
+  border-image: url('../../assets/book/note-pile.webp') 56 134 105 37 fill stretch;
   content: '';
 }
 
-.sticky > * {
-  position: relative;
+.pile::before {
   z-index: 1;
+  filter: drop-shadow(1px 3px 3px rgba(60, 35, 10, 0.2));
 }
 
-.pushpin {
+/* the whole pile is a button: the next sheet (or, with one, the note opened) */
+.pileButton {
   position: absolute;
-  top: -14px;
-  left: calc(50% - 4px);
-  width: 34px;
-  height: 40px;
-  filter: drop-shadow(2px 3px 2px rgba(60, 35, 10, 0.3));
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
 }
 
-.stickyTitle {
+.pileButton:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: -8px;
+}
+
+/* the sheets' words: clicks fall through them to the pile… */
+.sheets {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  pointer-events: none;
+}
+
+.sheet {
+  display: flex;
+  grid-area: 1 / 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 36px 36px 30px 23px;
+}
+
+/* …but for the pencil and the button that pins a first note */
+.sheetOpen,
+.sheetActions {
+  pointer-events: auto;
+}
+
+/* the sheets under the top one only keep the pile as tall as the tallest of them */
+.sheetUnder {
+  visibility: hidden;
+}
+
+.sheetTitle {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 4px 0 0;
+  margin: 0;
   color: #3f2a1c;
   font: 700 15px/1.2 var(--font-ui);
   letter-spacing: 0.01em;
   text-transform: uppercase;
 }
 
-.stickyText {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #3f2a1c;
-  font: 400 18px/1.45 var(--font-book-hand);
-  text-align: left;
-  white-space: pre-line;
-  cursor: pointer;
-  overflow-wrap: anywhere;
+.sheetTitleText {
+  flex: 1;
+  min-width: 0;
 }
 
-.stickyText:focus-visible,
+.sheetOpen {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -7px -8px -7px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  cursor: pointer;
+}
+
+.sheetOpen:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.sheetText {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #3f2a1c;
+  font: 400 18px/1.45 var(--font-book-hand);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+}
+
+.sheetCount {
+  margin-top: auto;
+  color: #8a6c48;
+  font: 700 12px/1 var(--font-ui);
+  letter-spacing: 0.08em;
+}
+
+.sheetHint {
+  margin: 0;
+  color: #6f5536;
+  font: 400 16.5px/1.4 var(--font-book-hand);
+}
+
+/* the top sheet on its way to the bottom of the pile: flipped up over the pin, as the page of
+   a wall calendar (the pages scroll, so a sheet moving out to the side would be cut off) */
+.leaving {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  transform-origin: 50% 16px;
+  backface-visibility: hidden;
+  pointer-events: none;
+  animation: flip-over 480ms both;
+}
+
+.leaving::before {
+  z-index: 0;
+  border-image-source: url('../../assets/book/note-top.webp');
+  filter: drop-shadow(1px 5px 6px rgba(60, 35, 10, 0.24));
+}
+
+.leaving > .sheet {
+  position: relative;
+  z-index: 1;
+}
+
+/* lifted at once, then falling over faster and faster */
+@keyframes flip-over {
+  0% {
+    transform: perspective(1400px) rotateX(0deg);
+    filter: brightness(1);
+    animation-timing-function: cubic-bezier(0.3, 0.45, 0.6, 1);
+  }
+
+  35% {
+    transform: perspective(1400px) rotateX(30deg);
+    filter: brightness(0.97);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.6);
+  }
+
+  100% {
+    transform: perspective(1400px) rotateX(100deg);
+    filter: brightness(0.84);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaving {
+    display: none;
+  }
+}
+
+.pushpin {
+  position: absolute;
+  top: -15px;
+  left: calc(50% - 6px);
+  z-index: 6;
+  width: 34px;
+  height: 40px;
+  filter: drop-shadow(2px 3px 2px rgba(60, 35, 10, 0.3));
+  pointer-events: none;
+}
+
 .moment:focus-visible,
 .bulletButton:focus-visible,
 .project:focus-visible,
@@ -213,12 +346,6 @@
 .addChip:focus-visible {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 1px;
-}
-
-.stickyHint {
-  margin: 0;
-  color: #6f5536;
-  font: 400 16.5px/1.4 var(--font-book-hand);
 }
 
 /* ----- flashcard decks: a little stack of cards ----- */
@@ -308,6 +435,7 @@
 }
 
 @media (hover: hover) {
+  .sheetOpen:hover,
   .bulletButton:hover,
   .project:hover,
   .noteLine:hover,

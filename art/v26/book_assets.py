@@ -10,8 +10,9 @@ Needs Python 3 with numpy, opencv-python and Pillow. Writes into OUT_DIR (WebP):
     book-page.webp    the same as a single page, for phones (1340 × 1515 px, the same slices):
                       the outer halves of both pages joined, the sides straightened so they
                       stretch well.
-    note.webp         the sticky note, empty, with its torn edges, curled corner and shadow
-                      (a 9-slice too, slices 52 44 68 32).
+
+(Up to version 0.26 it also cut the sticky note, note.webp; since 0.27 the first page has a pile
+of pinned notes instead, cut by art/v27/note_pile.py.)
 
 How the book is emptied: the cards, headings and tabs are cut away and the paper is filled in
 with the tone of the clean paper at their edges (normalised convolution, fading into the paper
@@ -187,51 +188,6 @@ def single_page(spread):
     return page.clip(0, 255).astype(np.uint8)
 
 
-def sticky_note(design):
-    """The sticky note, empty (no pin, no words), on a transparent background (BGRA)."""
-    x0, y0, x1, y1 = 660, 1014, 1110, 1500
-    note = design[y0:y1, x0:x1].astype(np.float32)
-    h, w = note.shape[:2]
-
-    # the pin: the torn top edge beside it, copied over (the edge runs on)
-    note[0:86, 205:290] = note[0:86, 120:205]
-
-    # the words: filled with the note's own paper, carried in from around them
-    words = np.zeros((h, w), np.uint8)
-    words[70:322, 55:405] = 255
-    b, g, r = note[..., 0], note[..., 1], note[..., 2]
-    lum = note @ LUMA
-    weight = ((words == 0) & ((r - b) > 42) & (lum > 205)).astype(np.float32)
-    colour = (note * weight[..., None]).reshape(-1, 3).sum(0) / max(float(weight.sum()), 1)
-    num = cv2.GaussianBlur(note * weight[..., None], (0, 0), 28)
-    den = cv2.GaussianBlur(weight, (0, 0), 28)[..., None]
-    fill = (num + colour * 0.02) / (den + 0.02) + grain(h, w, 3, 1.2)[..., None]
-    soft = cv2.GaussianBlur(words.astype(np.float32) / 255, (0, 0), 2)[..., None]
-    note = note * (1 - soft) + fill * soft
-
-    # what is note: everything reached from the border without crossing it is outside
-    b, g, r = note[..., 0], note[..., 1], note[..., 2]
-    paper_like = ((r - b) <= 50).astype(np.uint8)
-    flood = np.zeros((h + 2, w + 2), np.uint8)
-    for seed in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, 0), (0, h // 2),
-                 (w - 1, h // 2), (w // 2, h - 1)):
-        if paper_like[seed[1], seed[0]] == 1:
-            cv2.floodFill(paper_like, flood, seed, 2)
-    m = np.where(paper_like == 2, 0, 255).astype(np.uint8)
-    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    inside = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), 0.8)
-
-    # its shadow on the page, as shadow
-    lum = note @ LUMA
-    page_lum = float(PAPER @ LUMA)
-    shade = np.clip((page_lum - lum) / page_lum * 2.4, 0, 0.5)
-    alpha = np.maximum(inside, shade * (1 - inside))
-    rgb = note * inside[..., None] + SHADOW_INK * (1 - inside[..., None])
-    rgba = np.dstack([rgb, alpha * 255]).clip(0, 255).astype(np.uint8)
-    ys, xs = np.nonzero(alpha > 0.02)
-    return rgba[max(0, ys.min() - 2):ys.max() + 3, max(0, xs.min() - 2):xs.max() + 3]
-
-
 def save_webp(bgra, path):
     rgba = cv2.cvtColor(bgra, cv2.COLOR_BGRA2RGBA)
     Image.fromarray(rgba).save(path, 'WEBP', quality=80, method=6, alpha_quality=90)
@@ -246,8 +202,7 @@ def main():
     spread = cut_out(book[y0:y1, x0:x1])
     save_webp(spread, out / 'book-spread.webp')
     save_webp(single_page(spread), out / 'book-page.webp')
-    save_webp(sticky_note(design), out / 'note.webp')
-    for name in ('book-spread.webp', 'book-page.webp', 'note.webp'):
+    for name in ('book-spread.webp', 'book-page.webp'):
         print(name, (out / name).stat().st_size, 'bytes')
 
 

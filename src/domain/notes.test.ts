@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import {
   addNote,
   editNote,
-  quickNote,
+  pinnedNotes,
   removeNote,
   restoreNote,
   sortedNotes,
@@ -43,10 +43,15 @@ describe('notes', () => {
       sortedNotes(notes()).map((note) => note.id),
       ['b', 'c', 'a'],
     );
-    assert.equal(quickNote(notes())?.id, 'b');
+  });
+
+  it('piles up the pinned notes, the one pinned last on top', () => {
+    const ids = (all: readonly Note[]) => pinnedNotes(all).map((note) => note.id);
+    assert.deepEqual(ids(notes()), ['b']);
     const pinnedLater = toggleNotePin(notes(), 'a', 9);
-    assert.equal(quickNote(pinnedLater)?.id, 'a');
-    assert.equal(quickNote(toggleNotePin(notes(), 'b', 9)), null);
+    assert.deepEqual(ids(pinnedLater), ['a', 'b']);
+    assert.deepEqual(ids(toggleNotePin(pinnedLater, 'c', 12)), ['c', 'a', 'b']);
+    assert.deepEqual(ids(toggleNotePin(notes(), 'b', 9)), []);
   });
 
   it('rewrites a note and keeps its place among pinned ones', () => {
