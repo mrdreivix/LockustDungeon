@@ -81,6 +81,7 @@ import {
 } from '../domain/session';
 import { currentStreak } from '../domain/streak';
 import { addDays, atLocalTime, dayKeyOf, MINUTE, type Clock, type Millis } from '../domain/time';
+import { addKeys, type KeyRarity } from '../domain/keys';
 import { deposit, spendKeys } from '../domain/wallet';
 import {
   getCosmetic,
@@ -201,8 +202,8 @@ export interface DevActions {
   addStudyTime(amount: Millis): void;
   /** Adds past study days so the fireplace and streak can be previewed. */
   simulateStreak(days: number): void;
-  /** Keys for trying out the dungeons. */
-  addKeys(count: number): void;
+  /** Keys for trying out the dungeons (common ones), or the key ring (the rarer kinds). */
+  addKeys(count: number, rarity?: KeyRarity): void;
   reset(): void;
 }
 
@@ -387,11 +388,8 @@ export function createGame({ clock, createId, initialState }: GameDependencies):
         history: [...state.history, ...entries].sort((a, b) => b.endedAt - a.endedAt),
       }));
     },
-    addKeys(count) {
-      update((state) => ({
-        ...state,
-        wallet: { ...state.wallet, keys: state.wallet.keys + count },
-      }));
+    addKeys(count, rarity = 'common') {
+      update((state) => ({ ...state, wallet: addKeys(state.wallet, rarity, count) }));
     },
     reset() {
       update(() => initialGameState);
