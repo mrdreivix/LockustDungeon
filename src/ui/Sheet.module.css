@@ -88,6 +88,134 @@
   line-height: 1.5;
 }
 
+/* ----- a picture beside the title and the description ----- */
+
+.withArt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.art {
+  display: flex;
+  width: clamp(76px, 24vw, 104px);
+}
+
+.art > * {
+  width: 100%;
+  height: auto;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.heading .description {
+  margin: 0;
+}
+
+.withArt .close {
+  align-self: start;
+}
+
+/*
+ * ----- framed: painted parchment in a wooden frame (the player's design of the chest) -----
+ *
+ * The frame is one picture cut into nine (corners with the gold brackets, edges, the paper in
+ * the middle): the corners keep their size, the rest stretches. `--frame` is how wide the
+ * painted wood and the margin of paper are drawn; the content scrolls inside it.
+ */
+
+.framed {
+  --frame: 34px;
+  --framed-max-height: min(92dvh, 880px);
+  --coin: url('../assets/sheet/close.webp');
+
+  inset: auto 0 max(8px, env(safe-area-inset-bottom));
+  width: calc(100% - 16px);
+  max-width: calc(var(--app-max-width) - 16px);
+  max-height: var(--framed-max-height);
+  border: var(--frame) solid transparent;
+  border-image: url('../assets/sheet/frame.webp') 120 fill / var(--frame) stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: 0 16px 40px rgba(16, 8, 32, 0.55);
+  color: #3e2210;
+}
+
+.framed .content {
+  gap: 16px;
+  max-height: calc(var(--framed-max-height) - 2 * var(--frame));
+  padding: 6px 4px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: #c99a62 transparent;
+}
+
+.framed .content::before {
+  display: none;
+}
+
+.framed .art {
+  width: clamp(64px, 21vw, 100px);
+}
+
+.framed .title {
+  position: relative;
+  width: fit-content;
+  /* room for the sparkles, so they never fall to the next line */
+  max-width: calc(100% - 0.9em);
+  color: #8f5731;
+  font-size: clamp(25px, 7.4vw, 32px);
+  line-height: 1.1;
+  /* a dark brown outline around chunky letters, like the title in the design */
+  -webkit-text-stroke: 3px #4b2511;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 2px rgba(75, 37, 17, 0.28);
+}
+
+/* two little sparkles after the title */
+.framed .title::after {
+  content: '';
+  position: absolute;
+  top: -0.3em;
+  left: calc(100% + 0.06em);
+  width: 0.78em;
+  height: 0.96em;
+  background: url('../assets/sheet/sparkles.webp') center / contain no-repeat;
+}
+
+.framed .description {
+  color: #4b2a16;
+  font-size: clamp(13.5px, 3.8vw, 15px);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.framed .close {
+  width: 42px;
+  height: 42px;
+  margin: 0 -2px 0 0;
+  background: transparent var(--coin) center / contain no-repeat;
+  transition:
+    transform 120ms ease,
+    filter 120ms ease;
+}
+
+.framed .close:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+@media (hover: hover) {
+  .framed .close:hover {
+    background: transparent var(--coin) center / contain no-repeat;
+    filter: brightness(1.08);
+  }
+}
+
 @keyframes rise {
   from {
     transform: translateY(40px);

@@ -494,19 +494,24 @@ const chest = {
   hint: (used: number, spaces: number) => `Zajęte: ${used} z ${spaces}${NBSP}miejsc`,
   hintLocked: (remainingMs: number) => `Otworzy się za ${studyLeft(remainingMs)} nauki`,
   sceneLocked: 'Na skrzyni wisi kłódka.',
-  locked: (opensAtMs: number, remainingMs: number) =>
-    `Skrzynia otworzy się po ${formatDuration(opensAtMs)} nauki – zostało ${studyLeft(remainingMs)}.`,
+  /** On the plaque in the chest window while the chest is shut. */
+  shut: 'Na skrzyni wisi kłódka',
+  opens: (opensAtMs: number, remainingMs: number) =>
+    `Otworzy się po ${formatDuration(opensAtMs)} nauki – zostało ${studyLeft(remainingMs)}.`,
   rule: (first: number, everyMs: number, max: number) =>
     `Na początek zmieści ${countLabel(first, THINGS)}. Potem z każdymi ${formatDuration(everyMs)} nauki zrobi się w niej miejsce na jeszcze jedną – aż do ${max}.`,
   progressLabel: 'Postęp do otwarcia skrzyni',
   nextSpace: (remainingMs: number) => `Kolejne miejsce za ${studyLeft(remainingMs)} nauki.`,
   biggest: (max: number) => `Skrzynia jest już największa – ma ${countLabel(max, SPACES)}.`,
-  free: 'Wolne',
+  /** The spaces of the chest, for screen readers. */
+  spacesLabel: 'Miejsca w skrzyni',
+  free: 'Wolne miejsce',
   /** A space that opens later, with the study total it needs, e.g. "po 9 h". */
   spaceAt: (opensAtMs: number) => `po ${formatDuration(opensAtMs)}`,
   spaceLocked: (opensAtMs: number) =>
     `Zamknięte miejsce – otworzy się po ${formatDuration(opensAtMs)} nauki`,
   takeOut: 'Wyjmij',
+  takeOutHint: 'Dotknij rzeczy w skrzyni, żeby ją wyjąć.',
   putAway: 'Schowaj',
   putAwayTitle: 'Do schowania',
   full: 'Skrzynia jest pełna. Wyjmij coś albo ucz się dalej – zrobi się miejsce.',

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import chestPictureUrl from '../../assets/chest/chest.webp';
 import {
   canStore,
   CHEST_FIRST_SPACES,
@@ -13,10 +14,9 @@ import { pl } from '../../i18n/pl';
 import { useGameActions } from '../../state/react/gameContext';
 import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
-import { LineIcon } from '../../ui/icons/LineIcon';
 import { Sheet } from '../../ui/Sheet';
-import { ChestIcon } from './ArmoryIcons';
-import styles from './ArmorySheets.module.css';
+import shared from './ArmorySheets.module.css';
+import styles from './ChestSheet.module.css';
 import { GearIcon } from './GearIcon';
 import { StatBonuses } from './RackSheet';
 import type { ArmoryView } from './useArmory';
@@ -27,8 +27,14 @@ interface ChestSheetProps {
   readonly onClose: () => void;
 }
 
-/** The chest: shut at first, then a stash whose spaces open one by one with study. */
+/**
+ * The chest, painted after the player's design (`docs/skrzynia-okno.jpg`): a plaque that says
+ * how full it is, all its spaces — taken, free, or locked with the study time they open at —
+ * and the gear that can be put away. While the chest is shut, every space is locked and the
+ * plaque says when it opens.
+ */
 export function ChestSheet({ open, view, onClose }: ChestSheetProps) {
+  const shut = view.armory.spaces === 0;
   return (
     <Sheet
       open={open}
@@ -36,123 +42,137 @@ export function ChestSheet({ open, view, onClose }: ChestSheetProps) {
       title={pl.chest.title}
       description={pl.chest.description}
       closeLabel={pl.common.close}
+      look="framed"
+      art={<img src={chestPictureUrl} alt="" width={395} height={425} />}
     >
-      {view.armory.spaces === 0 ? (
-        <ShutChest totalStudyMs={view.totalStudyMs} />
+      <Plaque view={view} />
+      <Spaces view={view} />
+      {shut ? (
+        <p className={styles.note}>
+          {pl.chest.rule(CHEST_FIRST_SPACES, CHEST_SPACE_EVERY, CHEST_MAX_SPACES)}
+        </p>
       ) : (
-        <OpenChest view={view} />
+        <PutAway view={view} />
       )}
     </Sheet>
   );
 }
 
-function ShutChest({ totalStudyMs }: { readonly totalStudyMs: number }) {
-  const fraction = Math.min(1, totalStudyMs / CHEST_OPENS_AT);
-  return (
-    <div className={styles.shut}>
-      <ChestIcon locked size={76} />
-      <p className={styles.shutText}>
-        {pl.chest.locked(CHEST_OPENS_AT, CHEST_OPENS_AT - totalStudyMs)}
-      </p>
-      <div
-        className={styles.track}
-        role="progressbar"
-        aria-label={pl.chest.progressLabel}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(fraction * 100)}
-      >
-        <div className={styles.fill} style={{ width: `${fraction * 100}%` }} />
+/** The purple plaque: how full the chest is and when it grows — or, while shut, when it opens. */
+function Plaque({ view }: { readonly view: ArmoryView }) {
+  const { armory, totalStudyMs } = view;
+  if (armory.spaces === 0) {
+    const fraction = Math.min(1, totalStudyMs / CHEST_OPENS_AT);
+    return (
+      <div className={styles.plaque}>
+        <p className={styles.plaqueTitle}>{pl.chest.shut}</p>
+        <p className={styles.plaqueText}>
+          {pl.chest.opens(CHEST_OPENS_AT, CHEST_OPENS_AT - totalStudyMs)}
+        </p>
+        <div
+          className={styles.track}
+          role="progressbar"
+          aria-label={pl.chest.progressLabel}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(fraction * 100)}
+        >
+          <div className={styles.fill} style={{ width: `${fraction * 100}%` }} />
+        </div>
       </div>
-      <p className={styles.rule}>
-        {pl.chest.rule(CHEST_FIRST_SPACES, CHEST_SPACE_EVERY, CHEST_MAX_SPACES)}
+    );
+  }
+  const nextSpaceIn =
+    armory.spaces < CHEST_MAX_SPACES ? chestSpaceOpensAt(armory.spaces) - totalStudyMs : null;
+  return (
+    <div className={styles.plaque}>
+      <p className={styles.plaqueTitle}>{pl.chest.hint(armory.stored.length, armory.spaces)}</p>
+      <p className={styles.plaqueText}>
+        {nextSpaceIn === null
+          ? pl.chest.biggest(CHEST_MAX_SPACES)
+          : pl.chest.nextSpace(nextSpaceIn)}
       </p>
     </div>
   );
 }
 
-function OpenChest({ view }: { readonly view: ArmoryView }) {
-  const titleId = useId();
-  const { armory, totalStudyMs } = view;
-  const used = armory.stored.length;
-  const full = used >= armory.spaces;
-  const toPutAway = armory.owned.filter((item) => gearPlace(armory, item.id) !== 'chest');
-  const nextSpaceIn =
-    armory.spaces < CHEST_MAX_SPACES ? chestSpaceOpensAt(armory.spaces) - totalStudyMs : null;
+/** Every space of the chest, four in a row. */
+function Spaces({ view }: { readonly view: ArmoryView }) {
   return (
     <>
-      <div className={styles.chestSummary}>
-        <p className={styles.used}>{pl.chest.hint(used, armory.spaces)}</p>
-        <p className={styles.next}>
-          {nextSpaceIn === null
-            ? pl.chest.biggest(CHEST_MAX_SPACES)
-            : pl.chest.nextSpace(nextSpaceIn)}
-        </p>
-      </div>
-      <ul className={styles.spaces}>
+      <ul className={styles.spaces} aria-label={pl.chest.spacesLabel}>
         {Array.from({ length: CHEST_MAX_SPACES }, (_, index) => (
-          <ChestSpace key={index} index={index} view={view} />
+          <li key={index} className={styles.spaceItem}>
+            <Space index={index} view={view} />
+          </li>
         ))}
       </ul>
-      <section aria-labelledby={titleId}>
-        <h3 id={titleId} className={styles.groupTitle}>
-          {pl.chest.putAwayTitle}
-        </h3>
-        {toPutAway.length === 0 ? (
-          <p className={styles.note}>{pl.chest.nothingToPutAway}</p>
-        ) : (
-          <>
-            {full && <p className={styles.note}>{pl.chest.full}</p>}
-            <ul className={styles.items}>
-              {toPutAway.map((item) => (
-                <PutAwayCard key={item.id} item={item} view={view} />
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
+      {view.armory.stored.length > 0 && <p className={styles.hint}>{pl.chest.takeOutHint}</p>}
     </>
   );
 }
 
-/** One space of the chest: something stored (tap to take it out), free, or not open yet. */
-function ChestSpace({ index, view }: { readonly index: number; readonly view: ArmoryView }) {
+/** One space: something stored (tap to take it out), free, or not open yet. */
+function Space({ index, view }: { readonly index: number; readonly view: ArmoryView }) {
   const actions = useGameActions();
   const { armory } = view;
   const item = armory.stored[index];
   if (item) {
-    const name = pl.rack.items[item.id];
+    const label = `${pl.chest.takeOut}: ${pl.rack.items[item.id]}`;
     return (
-      <li className={styles.space}>
-        <button
-          type="button"
-          className={cx(styles.spaceBox, styles.stored)}
-          aria-label={`${pl.chest.takeOut}: ${name}`}
-          onClick={() => actions.takeOut(item.id)}
-        >
-          <GearIcon item={item.id} size={40} />
-          <span className={styles.spaceName}>{name}</span>
-          <span className={styles.takeOut}>{pl.chest.takeOut}</span>
-        </button>
-      </li>
+      <button
+        type="button"
+        className={cx(styles.tile, styles.space, styles.taken, styles.takeOut)}
+        aria-label={label}
+        title={label}
+        onClick={() => actions.takeOut(item.id)}
+      >
+        <GearIcon item={item.id} className={styles.thing} />
+      </button>
     );
   }
   if (index < armory.spaces) {
     return (
-      <li className={styles.space}>
-        <span className={cx(styles.spaceBox, styles.free)}>{pl.chest.free}</span>
-      </li>
+      <span className={cx(styles.tile, styles.space, styles.free)}>
+        <span className="sr-only">{pl.chest.free}</span>
+      </span>
     );
   }
   const opensAt = chestSpaceOpensAt(index);
   return (
-    <li className={styles.space}>
-      <span className={cx(styles.spaceBox, styles.shutSpace)}>
-        <LineIcon name="lock" size={16} />
-        <span className="sr-only">{pl.chest.spaceLocked(opensAt)}</span>
-        <span aria-hidden="true">{pl.chest.spaceAt(opensAt)}</span>
+    <span className={cx(styles.tile, styles.space, styles.locked)}>
+      <span className="sr-only">{pl.chest.spaceLocked(opensAt)}</span>
+      <span className={styles.opensAt} aria-hidden="true">
+        {pl.chest.spaceAt(opensAt)}
       </span>
-    </li>
+    </span>
+  );
+}
+
+/** Gear that can go into the chest: on the rack, or carried by Pufek. */
+function PutAway({ view }: { readonly view: ArmoryView }) {
+  const titleId = useId();
+  const { armory } = view;
+  const full = armory.stored.length >= armory.spaces;
+  const toPutAway = armory.owned.filter((item) => gearPlace(armory, item.id) !== 'chest');
+  return (
+    <section aria-labelledby={titleId}>
+      <h3 id={titleId} className={styles.groupTitle}>
+        {pl.chest.putAwayTitle}
+      </h3>
+      {toPutAway.length === 0 ? (
+        <p className={styles.note}>{pl.chest.nothingToPutAway}</p>
+      ) : (
+        <>
+          {full && <p className={cx(styles.note, styles.noteAbove)}>{pl.chest.full}</p>}
+          <ul className={styles.things}>
+            {toPutAway.map((item) => (
+              <PutAwayCard key={item.id} item={item} view={view} />
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -161,18 +181,20 @@ function PutAwayCard({ item, view }: { readonly item: Gear; readonly view: Armor
   const name = pl.rack.items[item.id];
   const carried = gearPlace(view.armory, item.id) === 'equipped';
   return (
-    <li className={cx(styles.item, styles.compact)}>
-      <GearIcon item={item.id} size={44} className={styles.icon} />
-      <div className={styles.text}>
-        <h4 className={styles.name}>
+    <li className={styles.thingCard}>
+      <span className={cx(styles.tile, styles.taken, styles.mini)}>
+        <GearIcon item={item.id} className={styles.thing} />
+      </span>
+      <div className={shared.text}>
+        <h4 className={shared.name}>
           {name}
-          {carried && <span className={styles.badge}>{pl.rack.equipped}</span>}
+          {carried && <span className={shared.badge}>{pl.rack.equipped}</span>}
         </h4>
         <StatBonuses stats={item.stats} />
       </div>
       <Button
         variant="secondary"
-        className={styles.toggle}
+        className={shared.toggle}
         aria-label={`${pl.chest.putAway}: ${name}`}
         disabled={!canStore(view.armory, item.id)}
         onClick={() => actions.store(item.id)}

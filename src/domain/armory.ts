@@ -96,9 +96,9 @@ export function isGearId(value: unknown): value is GearId {
 /** The chest opens after 5 h of study, with room for 3 things… */
 export const CHEST_OPENS_AT: Millis = 5 * HOUR;
 export const CHEST_FIRST_SPACES = 3;
-/** …and gets one more space for every 2 h of study after that, up to 12. */
+/** …and gets one more space for every 2 h of study after that, up to 20 (after 39 h). */
 export const CHEST_SPACE_EVERY: Millis = 2 * HOUR;
-export const CHEST_MAX_SPACES = 12;
+export const CHEST_MAX_SPACES = 20;
 
 /** How many things fit in the chest after `totalStudyMs` of study: none while it is shut. */
 export function chestSpaces(totalStudyMs: Millis): number {

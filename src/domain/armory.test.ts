@@ -102,15 +102,18 @@ describe('the chest', () => {
     assert.equal(canStore(armoryOf(STARTER_ARMORY, early, 4 * HOUR), 'dagger'), false);
   });
 
-  it('gets one more space for every 2 hours of study, up to 12', () => {
+  it('gets one more space for every 2 hours of study, up to 20', () => {
+    assert.equal(CHEST_MAX_SPACES, 20);
     assert.equal(chestSpaces(7 * HOUR - MINUTE), 3);
     assert.equal(chestSpaces(7 * HOUR), 4);
-    assert.equal(chestSpaces(23 * HOUR), CHEST_MAX_SPACES);
+    assert.equal(chestSpaces(23 * HOUR), 12);
+    assert.equal(chestSpaces(39 * HOUR - MINUTE), 19);
+    assert.equal(chestSpaces(39 * HOUR), CHEST_MAX_SPACES);
     assert.equal(chestSpaces(500 * HOUR), CHEST_MAX_SPACES);
     assert.equal(chestSpaceOpensAt(0), 5 * HOUR);
     assert.equal(chestSpaceOpensAt(2), 5 * HOUR);
     assert.equal(chestSpaceOpensAt(3), 7 * HOUR);
-    assert.equal(chestSpaceOpensAt(CHEST_MAX_SPACES - 1), 23 * HOUR);
+    assert.equal(chestSpaceOpensAt(CHEST_MAX_SPACES - 1), 39 * HOUR);
     for (let index = 0; index < CHEST_MAX_SPACES; index++) {
       assert.equal(chestSpaces(chestSpaceOpensAt(index)), Math.max(3, index + 1));
     }
