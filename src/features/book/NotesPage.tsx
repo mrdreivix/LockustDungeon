@@ -32,7 +32,7 @@ import { useBook, type ChapterProps } from './bookContext';
 import chapter from './ChapterPages.module.css';
 import styles from './NotesPage.module.css';
 
-/** Short notes on sticky notes: pinned ones first (the latest pin is the book's quick note). */
+/** Short notes on sticky notes: pinned ones first (they lie in a pile on the book's first page). */
 export function NotesPage({ request, pageNumber }: ChapterProps) {
   const notes = useGameState((state) => state.book.notes);
   const sorted = useMemo(() => sortedNotes(notes), [notes]);

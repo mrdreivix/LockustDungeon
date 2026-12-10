@@ -3,7 +3,8 @@ import type { EpochMs } from './time';
 
 /*
  * Short notes in the alchemist's book: things to remember, on sticky notes of a few colours.
- * A pinned note stays on top; the one pinned last is the quick note on the book's first page.
+ * Pinned notes stay on top, and they lie in a pile on the book's first page: the one pinned last
+ * on top of the pile.
  */
 
 export type NoteColor = 'yellow' | 'pink' | 'green' | 'blue';
@@ -118,13 +119,7 @@ export function sortedNotes(notes: readonly Note[]): readonly Note[] {
   });
 }
 
-/** The note pinned last: the quick note on the book's first page. */
-export function quickNote(notes: readonly Note[]): Note | null {
-  let latest: Note | null = null;
-  for (const note of notes) {
-    if (note.pinnedAt !== null && (latest === null || note.pinnedAt > (latest.pinnedAt ?? 0))) {
-      latest = note;
-    }
-  }
-  return latest;
+/** The pinned notes as they lie in the pile on the book's first page: the one pinned last on top. */
+export function pinnedNotes(notes: readonly Note[]): readonly Note[] {
+  return sortedNotes(notes).filter((note) => note.pinnedAt !== null);
 }
