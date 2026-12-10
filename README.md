@@ -145,9 +145,8 @@ miniaturkami wszystkich pokoi.
   poziomów są stałe (z ziarna), a zapisuje się tylko lista zbadanych komnat. Szczegóły
   i liczby: `docs/lochy.md`.
 - **Kuchnia: kocioł i piec** — malowane tło i malowany kocioł (z Gemini), a na nim animacje:
-  Pufek stoi za kotłem przed kominkiem i patrzy, jak chochla sama miesza miksturę (kocioł
-  jest czarodziejski), w miksturze pękają bąbelki, ogień migocze,
-  z czajnika leci para. Za oknem stoi zamek w śniegu — w dzień albo w nocy, tak jak na
+  Pufek stoi za kotłem przed kominkiem i patrzy w miksturę, w której pękają bąbelki, ogień
+  migocze, z czajnika leci para. Za oknem stoi zamek w śniegu — w dzień albo w nocy, tak jak na
   dworze (o świcie i o zmierzchu niebo się różowi) — i pada śnieg.
   Kocioł i czerwony piec da się kliknąć na obrazku (albo przyciskiem w panelu): otwierają okno
   z przepisami — mikstury z bonusami do nauki i przysmaki dla Pufka, z efektem i składnikami.
