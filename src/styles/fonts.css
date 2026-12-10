@@ -40,3 +40,13 @@
   font-display: swap;
   src: url('../assets/fonts/comic-relief-700.woff') format('woff');
 }
+
+/* Cinzel (SIL Open Font License, see src/assets/fonts/OFL-Cinzel.txt), bold only and the same
+   trim: engraved capitals for the headings of the alchemist's book. */
+@font-face {
+  font-family: 'Cinzel';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/cinzel-700.woff') format('woff');
+}

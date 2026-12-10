@@ -292,3 +292,90 @@ describe('the salon calendar', () => {
     assert.equal(state(), before);
   });
 });
+
+describe('the alchemist’s book', () => {
+  it('moves a plan to another day and keeps it ticked off', () => {
+    const { game, state } = setup();
+    const task = game.actions.addPlan({
+      day: '2026-12-08',
+      kind: 'task',
+      title: 'Referat',
+      time: null,
+    });
+    assert.ok(task);
+    game.actions.togglePlan(task.id);
+    const moved = {
+      day: '2026-12-09',
+      kind: 'task',
+      title: 'Referat',
+      time: null,
+      priority: 'high',
+    } as const;
+    assert.equal(game.actions.editPlan(task.id, moved), true);
+    assert.deepEqual(state().planner.items, [
+      { ...task, day: '2026-12-09', priority: 'high', done: true },
+    ]);
+    assert.equal(game.actions.editPlan(task.id, { ...moved, title: ' ' }), false);
+  });
+
+  it('keeps flashcards: a deck, a card due today, a review that sends it to tomorrow', () => {
+    const { game, state } = setup();
+    const deck = game.actions.book.addDeck('Angielski');
+    assert.ok(deck);
+    const card = game.actions.book.addCard(deck.id, { front: 'apple', back: 'jabłko' });
+    assert.ok(card);
+    assert.equal(card.due, '2026-12-05');
+    game.actions.book.reviewCard(card.id, 'good');
+    assert.equal(state().book.flashcards.cards[0]?.due, '2026-12-06');
+    assert.equal(game.actions.book.renameDeck(deck.id, '  '), false);
+
+    const removed = game.actions.book.removeDeck(deck.id);
+    assert.ok(removed);
+    assert.deepEqual(state().book.flashcards, { decks: [], cards: [] });
+    game.actions.book.restoreDeck(removed);
+    assert.equal(state().book.flashcards.cards.length, 1);
+  });
+
+  it('pins notes and puts a crossed-out one back', () => {
+    const { game, state } = setup();
+    const note = game.actions.book.addNote({
+      text: 'Wysłać projekt',
+      color: 'yellow',
+      pinned: false,
+    });
+    assert.ok(note);
+    game.actions.book.toggleNotePin(note.id);
+    assert.equal(state().book.notes[0]?.pinnedAt, localTime(2026, 12, 5, 17, 0));
+    const removed = game.actions.book.removeNote(note.id);
+    assert.ok(removed);
+    assert.deepEqual(state().book.notes, []);
+    game.actions.book.restoreNote(removed);
+    assert.equal(state().book.notes.length, 1);
+  });
+
+  it('splits a project into topics and ticks them off as they are learned', () => {
+    const { game, state } = setup();
+    const project = game.actions.book.addProject(
+      { name: 'Matura', color: 'gold', deadline: null },
+      ['Komórka', 'Genetyka'],
+    );
+    assert.ok(project);
+    const [first] = project.topics;
+    assert.ok(first);
+    game.actions.book.toggleTopic(project.id, first.id);
+    assert.equal(state().book.projects[0]?.topics[0]?.done, true);
+    const added = game.actions.book.addTopics(project.id, ['Ewolucja']);
+    assert.equal(added?.length, 1);
+    const removed = game.actions.book.removeTopic(project.id, first.id);
+    assert.ok(removed);
+    assert.equal(state().book.projects[0]?.topics.length, 2);
+    game.actions.book.restoreTopic(removed);
+    assert.equal(state().book.projects[0]?.topics[0]?.id, first.id);
+    const before = state();
+    assert.equal(
+      game.actions.book.editProject('missing', { name: 'X', color: 'gold', deadline: null }),
+      false,
+    );
+    assert.equal(state(), before);
+  });
+});

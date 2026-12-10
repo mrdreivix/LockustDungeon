@@ -130,6 +130,15 @@ export const SPOT_GAZE: Readonly<Record<Exclude<SalonSpot, 'pufek'>, Point>> = {
   fire: [128, 575],
 };
 
+/**
+ * The tappable place around the books on the shelf, which open the alchemist's book (scene
+ * units): the painted books and a little more, for fingers.
+ */
+export const SALON_BOOKS_SPOT: Rect = { x: 522, y: 420, width: 154, height: 96 };
+
+/** Where its tag goes (fractions of the spot): under the shelf, clear of Pufek's hat. */
+export const SALON_BOOKS_TAG: readonly [number, number] = [0.68, 1.08];
+
 /** Pufek at the desk, while he studies: he comes before the books and the lamp around him. */
 const PUFEK_AT_DESK: Area = { x: 622, y: 500, rx: 62, ry: 100 };
 

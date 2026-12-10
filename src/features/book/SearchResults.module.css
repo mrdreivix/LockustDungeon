@@ -1,0 +1,20 @@
+.paper {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid rgba(63, 42, 28, 0.4);
+  border-radius: 3px;
+  transform: rotate(-6deg);
+}
+
+.icon {
+  flex: none;
+  color: #8a5a1c;
+}
+
+.mark {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: rgba(246, 196, 69, 0.6);
+  color: inherit;
+}

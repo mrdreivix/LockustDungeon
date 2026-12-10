@@ -35,7 +35,7 @@ zasad składają się tam ze stałych reguł, więc zmiana liczby od razu zmieni
 | Seria dni (ogień)  | +5% do punktów za naukę za każdy kolejny dzień serii | najwyżej +50% (od 11. dnia serii)                                              |
 | Skupienie          | sesja od 25 min +10, od 50 min +20, od 90 min +30    | najwyżej 6 sesji dziennie                                                      |
 | Opis sesji         | +5 za opis, nad czym pracujesz                       | tylko sesja od 10 min; najwyżej 8 dziennie                                     |
-| Plany z kalendarza | +5 za odhaczone zadanie albo spotkanie               | dzień planu już nadszedł, wpisany najpóźniej w swoim dniu; najwyżej 5 dziennie |
+| Plany z kalendarza | +5 za odhaczony plan (zadanie, spotkanie, egzamin…)  | dzień planu już nadszedł, wpisany najpóźniej w swoim dniu; najwyżej 5 dziennie |
 | Osiągnięcia        | +50 za każde                                         | —                                                                              |
 | Lochy              | +5 za zbadaną komnatę, +20 za zejście na nowy poziom | klucze daje tylko nauka (1 na 30 min)                                          |
 

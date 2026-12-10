@@ -61,6 +61,15 @@ export function atLocalTime(day: DayKey, hour: number, minute = 0): EpochMs {
   return new Date(year, month - 1, date, hour, minute).getTime();
 }
 
+/** Whole days from one day to another: 1 from today to tomorrow, −1 back to yesterday. */
+export function daysBetween(from: DayKey, to: DayKey): number {
+  const [fromYear, fromMonth, fromDate] = parseDayKey(from);
+  const [toYear, toMonth, toDate] = parseDayKey(to);
+  // counted in UTC, so a change to or from summer time does not shorten or lengthen a day
+  const span = Date.UTC(toYear, toMonth - 1, toDate) - Date.UTC(fromYear, fromMonth - 1, fromDate);
+  return Math.round(span / (24 * HOUR));
+}
+
 /** Day of the week: 0 = Sunday … 6 = Saturday (same as `Date#getDay`). */
 export function weekdayOf(day: DayKey): number {
   const [year, month, date] = parseDayKey(day);

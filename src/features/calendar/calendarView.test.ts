@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { addPlan, EMPTY_PLANNER, plansByDay, togglePlan, type Planner } from '../../domain/planner';
+import {
+  addPlan,
+  EMPTY_PLANNER,
+  plansByDay,
+  togglePlan,
+  type DayPlans,
+  type PlanKind,
+  type Planner,
+} from '../../domain/planner';
 import { calendarPage, dayMarks, keyboardStep, PAGE_ROWS, turnDirection } from './calendarView';
 
 function planner(): Planner {
@@ -39,15 +47,29 @@ describe('a calendar page', () => {
   });
 
   it('gives a cup only when every task of the day is done', () => {
-    assert.deepEqual(dayMarks({ tasks: 2, tasksDone: 1, meetings: 0, meetingsDone: 0 }), [
-      { kind: 'task', done: false },
-    ]);
-    assert.deepEqual(dayMarks({ tasks: 2, tasksDone: 2, meetings: 1, meetingsDone: 1 }), [
+    assert.deepEqual(dayMarks(plans({ task: 2 }, { task: 1 })), [{ kind: 'task', done: false }]);
+    assert.deepEqual(dayMarks(plans({ task: 2, meeting: 1 }, { task: 2, meeting: 1 })), [
       { kind: 'task', done: true },
       { kind: 'meeting', done: true },
     ]);
   });
+
+  it('marks the weightiest other date of the day: an exam, else a test, else an event', () => {
+    assert.deepEqual(dayMarks(plans({ event: 1, test: 1 }, {})), [{ kind: 'test', done: false }]);
+    assert.deepEqual(dayMarks(plans({ exam: 1, event: 2 }, { exam: 1, event: 2 })), [
+      { kind: 'exam', done: true },
+    ]);
+    assert.deepEqual(dayMarks(plans({ event: 1 }, {})), [{ kind: 'event', done: false }]);
+  });
 });
+
+function plans(
+  planned: Partial<Record<PlanKind, number>>,
+  done: Partial<Record<PlanKind, number>>,
+): DayPlans {
+  const none = { task: 0, meeting: 0, exam: 0, test: 0, event: 0 };
+  return { planned: { ...none, ...planned }, done: { ...none, ...done } };
+}
 
 describe('moving around the calendar', () => {
   it('turns pages forwards and backwards', () => {

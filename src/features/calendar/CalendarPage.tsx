@@ -8,11 +8,16 @@ import {
 } from 'react';
 import type { PlanItem } from '../../domain/planner';
 import type { DayKey } from '../../domain/time';
-import { formatCalendarDay, formatCalendarHeading, monthName } from '../../i18n/format';
+import {
+  formatCalendarDay,
+  formatCalendarHeading,
+  formatTimeRange,
+  monthName,
+} from '../../i18n/format';
 import { pl } from '../../i18n/pl';
 import { cx } from '../../ui/cx';
 import type { CalendarDay, CalendarPage as Page } from './calendarView';
-import { CatDoodle, CupDoodle, PageCurl, Ring, StarDoodle, TodayRing, Underline } from './Doodles';
+import { PageCurl, Ring, TodayRing, Underline } from './Doodles';
 import { PlanKindDoodle } from './PlanKindDoodle';
 import styles from './CalendarPage.module.css';
 
@@ -146,20 +151,17 @@ export function CalendarPage({
                         {day.isToday && <TodayRing className={styles.todayRing} />}
                         <span className={styles.date}>{day.date}</span>
                         <span className={styles.marks}>
-                          {day.marks.map((mark) =>
-                            mark.kind === 'task' ? (
-                              mark.done ? (
-                                <CupDoodle key="task" className={styles.mark} />
-                              ) : (
-                                <StarDoodle key="task" className={styles.mark} />
-                              )
-                            ) : (
-                              <CatDoodle
-                                key="meeting"
-                                className={cx(styles.mark, mark.done && styles.markDone)}
-                              />
-                            ),
-                          )}
+                          {day.marks.map((mark) => (
+                            <PlanKindDoodle
+                              key={mark.kind}
+                              kind={mark.kind}
+                              done={mark.done}
+                              className={cx(
+                                styles.mark,
+                                mark.kind !== 'task' && mark.done && styles.markDone,
+                              )}
+                            />
+                          ))}
                         </span>
                       </button>
                     </td>
@@ -222,7 +224,9 @@ function DayNote({
           {shown.map((item) => (
             <li key={item.id} className={cx(styles.noteItem, item.done && styles.noteDone)}>
               <PlanKindDoodle kind={item.kind} done={item.done} size={15} />
-              {item.time && <span className={styles.noteTime}>{item.time}</span>}
+              {item.time && (
+                <span className={styles.noteTime}>{formatTimeRange(item.time, item.endTime)}</span>
+              )}
               <span className={styles.noteTitle}>{item.title}</span>
             </li>
           ))}

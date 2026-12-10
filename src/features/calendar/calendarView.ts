@@ -1,13 +1,25 @@
 import { monthWeeks, weekColumn, type CalendarMonth } from '../../domain/month';
-import { dayPlans, NO_PLANS, type DayPlans, type PlanItem } from '../../domain/planner';
+import {
+  dayPlans,
+  NO_PLANS,
+  type DayPlans,
+  type PlanItem,
+  type PlanKind,
+} from '../../domain/planner';
 import { dayKeyParts, type DayKey } from '../../domain/time';
 
-/** Under a day's number: a star for tasks (a cup once all are done), a cat for meetings. */
+/**
+ * Under a day's number: a star for tasks (a cup once all are done), a cat for meetings, and one
+ * more mark for the weightiest other date of the day — an exam, else a test, else an event.
+ */
 export interface DayMark {
-  readonly kind: 'task' | 'meeting';
-  /** Everything of this kind is ticked off. */
+  readonly kind: PlanKind;
+  /** Everything this mark stands for is ticked off. */
   readonly done: boolean;
 }
+
+/** The other dates, the weightiest first: one mark stands for all of them. */
+const EVENT_MARKS = ['exam', 'test', 'event'] as const;
 
 export interface CalendarDay {
   readonly day: DayKey;
@@ -57,11 +69,14 @@ export function calendarPage(
   return { month, weeks };
 }
 
-export function dayMarks(plans: DayPlans): readonly DayMark[] {
+export function dayMarks({ planned, done }: DayPlans): readonly DayMark[] {
   const marks: DayMark[] = [];
-  if (plans.tasks > 0) marks.push({ kind: 'task', done: plans.tasksDone === plans.tasks });
-  if (plans.meetings > 0) {
-    marks.push({ kind: 'meeting', done: plans.meetingsDone === plans.meetings });
+  if (planned.task > 0) marks.push({ kind: 'task', done: done.task === planned.task });
+  if (planned.meeting > 0) marks.push({ kind: 'meeting', done: done.meeting === planned.meeting });
+  const main = EVENT_MARKS.find((kind) => planned[kind] > 0);
+  if (main) {
+    const allDone = EVENT_MARKS.every((kind) => done[kind] === planned[kind]);
+    marks.push({ kind: main, done: allDone });
   }
   return marks;
 }

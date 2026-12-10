@@ -72,13 +72,39 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   strzałkami (z nazwami sąsiednich miesięcy), przesuwając palcem w bok albo klawiszami
   (strzałki, Home/End, Page Up/Down); „Dziś” wraca do dzisiejszego dnia. Dziś jest obwiedzione
   czerwonym kółkiem, a pod numerem dnia są rysuneczki: gwiazdka — zadanie, kotek — spotkanie,
-  puchar — wszystkie zadania zrobione. Po najechaniu na dzień wyskakuje karteczka z jego
-  planami; wybrany dzień pokazuje listę pod kalendarzem: zadania i spotkania (z godziną albo
-  na cały dzień) można dopisywać, odhaczać i wykreślać (z „Cofnij”). Plany są w zapisie gry.
+  biret — egzamin, ołówek — test, chorągiewka — inne wydarzenie (jeden znaczek na najważniejszy
+  z nich), puchar — wszystkie zadania zrobione. Po najechaniu na dzień wyskakuje karteczka z jego
+  planami; wybrany dzień pokazuje listę pod kalendarzem: zadania, spotkania, egzaminy, testy
+  i wydarzenia (z godziną albo na cały dzień) można dopisywać, odhaczać i wykreślać
+  (z „Cofnij”). Plany są w zapisie gry i dzieli je z kalendarzem Księga Alchemika.
   Gdy na dziś coś jest nieodhaczone, w kalendarzu na kominku tkwi czerwona pinezka, a jego
   etykieta i mała karteczka z dzisiejszą datą przy powitaniu w salonie pokazują, ile spraw
   zostało (karteczka otwiera kalendarz także na niskich ekranach, gdzie kominek chowa się
   pod górnym paskiem).
+- **Księga Alchemika na półce** — książki na półce w salonie (etykieta „Księga” z liczbą
+  fiszek do powtórki) otwierają oprawioną w skórę księgę ze złotymi narożnikami, pergaminowymi
+  stronami i kolorowymi zakładkami. Na szerokim ekranie leży otwarta na dwóch stronach (jak
+  na projekcie gracza), na telefonie pokazuje jedną. U góry: znaczek z Pufkiem, data,
+  szukanie po całej księdze i seria dni. Zadania i terminy to te same plany co w kalendarzu
+  na kominku (odhaczone liczą się do poziomu jak dotąd); fiszki, notatki i projekty mają
+  własną część zapisu gry. Rozdziały:
+  - **Dziś** — podsumowanie wszystkiego: zadania na dziś z paskiem postępu (i zaległe),
+    szybkie dopisanie zadania, dzisiejsze spotkania i wydarzenia, przypięta „szybka notatka”,
+    talie fiszek z liczbą kart do powtórki i „Rozpocznij naukę”, najbliższe terminy z
+    odliczaniem, postęp projektów, notatnik i „Dodaj nowy klocek”.
+  - **Fiszki** — talie i fiszki (pytanie/odpowiedź); nauka z odwracaną kartą i oceną „Nie
+    pamiętam / Trudne / Pamiętam” (klawisze Spacja i 1–3). Powtórki wracają coraz rzadziej
+    (1, 3, 8, 20… dni), zapomniane jeszcze tego samego dnia.
+  - **Zadania** — trzy grupy: bardzo ważne, ważne i mało ważne, w każdej najbliższe na górze
+    (spóźnione na czerwono); dopisywanie z terminem, odhaczanie, zmiana, wykreślanie
+    z „Cofnij”, szuflada zrobionych.
+  - **Notatki** — krótkie notatki na karteczkach w czterech kolorach; przypięta pinezką
+    trafia na stronę „Dziś”.
+  - **Terminy** — egzaminy, testy, spotkania i wydarzenia z datą i godzinami (od–do),
+    z odliczaniem „za 3 dni”: najbliższy tydzień, później i minione.
+  - **Postęp** — projekty nauki rozpisane na tematy (np. matura: komórka, genetyka…);
+    odhaczanie nauczonych tematów napełnia pasek i pierścień postępu, termin projektu odlicza
+    dni.
 - **Stoper nauki** — start z krótkim opisem („nad czym pracujesz”), pauza, wznowienie,
   zakończenie. Czas liczony jest ze znaczników czasu, więc zgadza się po odświeżeniu
   strony, w tle i po uśpieniu telefonu.
@@ -241,6 +267,7 @@ src/
     music/                 muzyka w tle i jej przełącznik
     sound/                 dźwięki: wspólne wyjście audio, pętle, piski, arkusz dźwięków salonu
     calendar/              kalendarz z salonu: kartki miesięcy, plany na każdy dzień
+    book/                  Księga Alchemika z półki w salonie: zakładki, strony, nauka fiszek
     level/                 poziom gracza: odznaka, okno „Twój poziom”, hak useLevel
   app/        powłoka aplikacji: układ i przełączanie ekranów
   i18n/       wszystkie teksty po polsku + odmiana liczebników i formaty czasu
@@ -397,6 +424,22 @@ Zakładka, mapa domu i komunikat „otworzy się po…” zadziałają same.
    żeby stare zapisy graczy się wczytały.
 3. Dodaj sprawdzanie pola w `parseGameState` i test w `persistence.test.ts`.
 
+Nowa część, której starsze zapisy po prostu nie mają (jak `planner` czy `book`), nie
+potrzebuje migracji: jej `parseX` zwraca pustą wartość, gdy pola brak, i odrzuca pojedyncze
+zepsute wpisy.
+
+### Nowy rozdział Księgi Alchemika
+
+1. Dopisz zakładkę do `BOOK_TABS` w `src/features/book/bookContext.ts`, jej nazwę do
+   `pl.book.tabs` i kolor (`--tab`) w `BookDialog.module.css`.
+2. Strona to komponent, który dostaje `ChapterProps` i zwraca `<Spread left={…} right={…} />`
+   (`BookSpread.tsx`): na komputerze dwie strony obok siebie, na telefonie jedna pod drugą.
+   Klocki stron (karty, przyciski, pola, paski postępu) są w `BookParts.tsx`, listy w
+   `BookLists.module.css`.
+3. Dane i reguły trafiają do `src/domain` (z testami), zmiany przez `actions.book` w
+   `state/game.ts`. Inne strony otwierają rozdział przez `useBook().go(zakładka, prośba)`,
+   np. `{ kind: 'add' }` albo `{ kind: 'show', id }` (rzecz podświetla się na stronie).
+
 ### Zmiana reguł
 
 - Nagrody: `src/domain/rewards.ts` (`SKILL_POINT_EVERY`, `KEY_EVERY`, `MIN_SAVED_SESSION`).
@@ -432,8 +475,10 @@ Kolory, zaokrąglenia i cienie interfejsu są w `src/styles/tokens.css`.
 - **Nagrody za poziomy** — np. rzeczy do szafy, ozdoby w domu, tytuły (`docs/poziomy.md`).
 - **Trening stworka** — wydawanie punktów na statystyki (malowany Pufek ich jeszcze nie
   pokazuje).
-- **Kalendarz** — plany powtarzane co tydzień, przenoszenie na inny dzień, sesja nauki
-  zaczęta prosto z zadania z kalendarza.
+- **Kalendarz** — plany powtarzane co tydzień, sesja nauki zaczęta prosto z zadania
+  z kalendarza (przenoszenie na inny dzień i ważność zadań są już w Księdze Alchemika).
+- **Księga Alchemika** — przypomnienia o terminach, nauka fiszek z sesją stopera,
+  przeciąganie tematów projektu i zadań, eksport fiszek.
 - Powiadomienie o końcu sesji, przypomnienie o serii.
 - Wydajność: zapamiętywanie nieruchomych warstw sceny (teraz rysujemy całość
   24 razy na sekundę, a mapę domu z miniaturkami 15 razy).
@@ -444,6 +489,8 @@ Kolory, zaokrąglenia i cienie interfejsu są w `src/styles/tokens.css`.
 Czcionka Poppins — SIL Open Font License, zob. `src/assets/fonts/OFL.txt`.
 Czcionka Comic Relief (pismo na kartkach kalendarza) — SIL Open Font License, zob.
 `src/assets/fonts/OFL-ComicRelief.txt`.
+Czcionka Cinzel (nagłówki Księgi Alchemika, tylko pogrubiona, przycięta do liter łacińskich
+z polskimi) — SIL Open Font License, zob. `src/assets/fonts/OFL-Cinzel.txt`.
 Trzaskanie ognia (`src/assets/sounds/fire-crackle.wav`) — wygenerowane kodem dla projektu,
 bez nagrań: same krótkie trzaski, bez szumu w tle; 3 sekundy, które zapętlają się bez przerwy.
 Piski myszki (`src/assets/sounds/mouse-squeaks.wav`, sześć w jednym pliku, ich miejsca są

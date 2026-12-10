@@ -7,6 +7,7 @@ import {
   dayKeyFrom,
   dayKeyOf,
   dayKeyParts,
+  daysBetween,
   formatStopwatch,
   HOUR,
   isDayKey,
@@ -71,5 +72,16 @@ describe('clockFaceAt', () => {
   it('shows the local time of a moment', () => {
     const time = new Date(2026, 11, 6, 21, 7, 42).getTime();
     assert.deepEqual(clockFaceAt(time), { hours: 21, minutes: 7, seconds: 42 });
+  });
+});
+
+describe('daysBetween', () => {
+  it('counts whole days either way, across months and summer time', () => {
+    assert.equal(daysBetween('2026-12-10', '2026-12-10'), 0);
+    assert.equal(daysBetween('2026-12-10', '2026-12-11'), 1);
+    assert.equal(daysBetween('2026-12-10', '2026-12-03'), -7);
+    assert.equal(daysBetween('2026-12-30', '2027-01-02'), 3);
+    assert.equal(daysBetween('2026-03-28', '2026-03-30'), 2);
+    assert.equal(daysBetween('2026-10-24', '2026-10-26'), 2);
   });
 });

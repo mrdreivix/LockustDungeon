@@ -28,6 +28,7 @@ Co już jest (wszystko wygenerowane w Gemini):
 | `src/assets/house/day.webp`, `night.webp`    | mapa domu w dzień i w nocy                                                 |
 | `src/assets/pufek/pufek-*.webp`              | Pufek na stojąco, pocięty na kawałki (z `docs/pufek.png`)                  |
 | `src/assets/sheet/*.webp`                    | okno w ramie: rama z pergaminem, złoty przycisk, gwiazdki, tabliczka       |
+| `src/assets/book/stamp-pufek.webp`           | znaczek z Pufkiem w Księdze Alchemika (złożony z kawałków `pufek-*`)       |
 | `src/assets/chest/*.webp`                    | okno skrzyni: skrzynia przy tytule i kafelki miejsc                        |
 
 ## Pufek na obrazkach

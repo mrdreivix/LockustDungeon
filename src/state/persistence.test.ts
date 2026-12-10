@@ -29,6 +29,8 @@ const sample: GameState = {
         kind: 'meeting',
         title: 'Spotkanie z Olą',
         time: '14:30',
+        endTime: '15:30',
+        priority: 'normal',
         done: false,
         createdAt: 800_000,
       },
@@ -38,8 +40,50 @@ const sample: GameState = {
         kind: 'task',
         title: 'Wypracowanie',
         time: null,
+        endTime: null,
+        priority: 'high',
         done: true,
         createdAt: 800_100,
+      },
+    ],
+  },
+  book: {
+    flashcards: {
+      decks: [{ id: 'd1', name: 'Angielski', createdAt: 900_000 }],
+      cards: [
+        {
+          id: 'c1',
+          deckId: 'd1',
+          front: 'apple',
+          back: 'jabłko',
+          due: '2026-12-11',
+          interval: 3,
+          reviews: 2,
+          createdAt: 900_100,
+        },
+      ],
+    },
+    notes: [
+      {
+        id: 'n1',
+        text: 'Wysłać projekt do piątku',
+        color: 'yellow',
+        pinnedAt: 900_200,
+        createdAt: 900_200,
+        updatedAt: 900_300,
+      },
+    ],
+    projects: [
+      {
+        id: 'pr1',
+        name: 'Matura z biologii',
+        color: 'green',
+        deadline: '2027-05-05',
+        topics: [
+          { id: 't1', title: 'Komórka', done: true },
+          { id: 't2', title: 'Genetyka', done: false },
+        ],
+        createdAt: 900_400,
       },
     ],
   },
@@ -112,6 +156,99 @@ describe('saving and loading', () => {
       armory: { equipped: { armor: 'chainmail' }, stored: ['dagger'] },
       dungeon: { explored: [{ floor: 1, room: 2, at: 5 }] },
       planner: sample.planner,
+      book: initialGameState.book,
+    });
+  });
+
+  it('reads plans from before the book as ordinary ones', () => {
+    const [meeting, task] = sample.planner.items;
+    const { endTime: _end, priority: _priority, ...oldMeeting } = meeting!;
+    const { endTime: _end2, priority: _priority2, ...oldTask } = task!;
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      state: { ...sample, planner: { items: [oldMeeting, oldTask] } },
+    });
+    assert.deepEqual(deserialize(raw)?.planner.items, [
+      { ...meeting, endTime: null },
+      { ...task, priority: 'normal' },
+    ]);
+  });
+
+  it('drops end hours before the start and importance of anything but tasks', () => {
+    const [meeting, task] = sample.planner.items;
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      state: {
+        ...sample,
+        planner: {
+          items: [
+            { ...meeting, endTime: '14:00', priority: 'high' },
+            { ...task, endTime: '10:00', priority: 'urgent' },
+          ],
+        },
+      },
+    });
+    assert.deepEqual(deserialize(raw)?.planner.items, [
+      { ...meeting, endTime: null, priority: 'normal' },
+      { ...task, priority: 'normal' },
+    ]);
+  });
+
+  it('opens an empty book for saves from before it', () => {
+    const { book: _, ...older } = sample;
+    const raw = JSON.stringify({ version: SAVE_VERSION, state: older });
+    assert.deepEqual(deserialize(raw)?.book, initialGameState.book);
+  });
+
+  it('drops broken pages of the book and keeps the rest', () => {
+    const { flashcards, notes, projects } = sample.book;
+    const [card] = flashcards.cards;
+    const [note] = notes;
+    const [project] = projects;
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      state: {
+        ...sample,
+        book: {
+          flashcards: {
+            decks: [
+              ...flashcards.decks,
+              { id: 'd1', name: 'Again', createdAt: 1 },
+              { id: 'd2', name: ' ', createdAt: 1 },
+            ],
+            cards: [
+              card,
+              { ...card, id: 'c2', deckId: 'gone' },
+              { ...card, id: 'c3', interval: -1 },
+              { ...card, id: 'c4', back: '' },
+              { ...card, id: 'c5', due: '2026-13-01' },
+              { ...card, id: 'c6', interval: 9999 },
+            ],
+          },
+          notes: [
+            note,
+            { ...note, id: 'n2', color: 'black' },
+            { ...note, id: 'n3', pinnedAt: 'yes' },
+          ],
+          projects: [
+            {
+              ...project,
+              topics: [
+                ...project!.topics,
+                { id: 't1', title: 'Again', done: false },
+                { id: 't3', title: 'X', done: 1 },
+              ],
+            },
+            { ...project, id: 'pr2', deadline: '2027-02-30' },
+            { ...project, id: 'pr3', name: '' },
+          ],
+        },
+      },
+    });
+    assert.deepEqual(deserialize(raw)?.book, {
+      flashcards: { decks: flashcards.decks, cards: [card, { ...card, id: 'c6', interval: 365 }] },
+      notes,
+      projects,
     });
   });
 

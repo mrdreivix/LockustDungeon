@@ -14,18 +14,63 @@ import {
   type GearId,
   type GearSlot,
 } from '../domain/armory';
+import type { Book } from '../domain/book';
 import { explore, type Exploration } from '../domain/dungeon';
+import {
+  addCard,
+  addDeck,
+  editCard,
+  removeCard,
+  removeDeck,
+  renameDeck,
+  restoreCard,
+  restoreDeck,
+  reviewCard,
+  type Card,
+  type CardDraft,
+  type Deck,
+  type Recall,
+  type RemovedCard,
+  type RemovedDeck,
+} from '../domain/flashcards';
 import { renameEntry, type StudyEntry } from '../domain/history';
 import { newlyUnlockedRooms, type RoomId } from '../domain/house';
 import { playerLevel } from '../domain/level';
 import {
+  addNote,
+  editNote,
+  removeNote,
+  restoreNote,
+  toggleNotePin,
+  type Note,
+  type NoteDraft,
+  type RemovedNote,
+} from '../domain/notes';
+import {
   addPlan,
+  editPlan,
   removePlan,
   restorePlan,
   togglePlan,
   type PlanDraft,
   type PlanItem,
 } from '../domain/planner';
+import {
+  addProject,
+  addTopics,
+  editProject,
+  removeProject,
+  removeTopic,
+  renameTopic,
+  restoreProject,
+  restoreTopic,
+  toggleTopic,
+  type Project,
+  type ProjectDraft,
+  type RemovedProject,
+  type RemovedTopic,
+  type Topic,
+} from '../domain/projects';
 import { MIN_SAVED_SESSION, NO_REWARDS, rewardsBetween, type Rewards } from '../domain/rewards';
 import {
   addElapsed,
@@ -98,18 +143,58 @@ export interface GameActions {
    */
   explore(floor: number, room: number): Exploration | null;
   /**
-   * Writes a task or a meeting into the salon calendar. `null` when there is nothing to write
-   * (an empty title) or the calendar is full.
+   * Writes a task or a date to remember into the salon calendar (and so the alchemist's book).
+   * `null` when there is nothing to write (an empty title) or the calendar is full.
    */
   addPlan(draft: PlanDraft): PlanItem | null;
-  /** Ticks a task or a meeting off, or back on. */
+  /** Rewrites a plan; `false` when the draft has nothing to write. */
+  editPlan(id: string, draft: PlanDraft): boolean;
+  /** Ticks a plan off, or back on. */
   togglePlan(id: string): void;
-  /** Crosses a task or a meeting out of the calendar; returns it, so it can be put back. */
+  /** Crosses a plan out of the calendar; returns it, so it can be put back. */
   removePlan(id: string): PlanItem | null;
   /** Puts back what was crossed out a moment ago. */
   restorePlan(item: PlanItem): void;
+  /** The flashcards, notes and study projects of the alchemist's book. */
+  readonly book: BookActions;
   /** Shortcuts for development only — never shown to players. */
   readonly dev: DevActions;
+}
+
+/**
+ * Writing in the alchemist's book. Adding returns what was written (`null` when there is
+ * nothing to write or no room); editing returns `false` for the same reasons; removing returns
+ * what was taken out, so an undo can put it back.
+ */
+export interface BookActions {
+  addDeck(name: string): Deck | null;
+  renameDeck(id: string, name: string): boolean;
+  removeDeck(id: string): RemovedDeck | null;
+  restoreDeck(removed: RemovedDeck): void;
+  addCard(deckId: string, draft: CardDraft): Card | null;
+  editCard(id: string, draft: CardDraft): boolean;
+  removeCard(id: string): RemovedCard | null;
+  restoreCard(removed: RemovedCard): void;
+  /** The player answered a card during a review. */
+  reviewCard(id: string, recall: Recall): void;
+
+  addNote(draft: NoteDraft): Note | null;
+  editNote(id: string, draft: NoteDraft): boolean;
+  toggleNotePin(id: string): void;
+  removeNote(id: string): RemovedNote | null;
+  restoreNote(removed: RemovedNote): void;
+
+  /** A project with its first topics (one per line of the list). */
+  addProject(draft: ProjectDraft, topics: readonly string[]): Project | null;
+  editProject(id: string, draft: ProjectDraft): boolean;
+  removeProject(id: string): RemovedProject | null;
+  restoreProject(removed: RemovedProject): void;
+  addTopics(projectId: string, titles: readonly string[]): readonly Topic[] | null;
+  renameTopic(projectId: string, topicId: string, title: string): boolean;
+  /** Marks a topic as learned, or not learned after all. */
+  toggleTopic(projectId: string, topicId: string): void;
+  removeTopic(projectId: string, topicId: string): RemovedTopic | null;
+  restoreTopic(removed: RemovedTopic): void;
 }
 
 export interface DevActions {
@@ -146,6 +231,136 @@ export function createGame({ clock, createId, initialState }: GameDependencies):
       const changed = change(armoryOf(state.armory, unlocksIn(state), state.totalStudyMs));
       return changed ? { ...state, armory: changed } : state;
     });
+  /** Changes one part of the book; `null` from `change` leaves the state as it was. */
+  const updateBook = <K extends keyof Book>(key: K, change: (part: Book[K]) => Book[K] | null) => {
+    let changed = false;
+    update((state) => {
+      const part = change(state.book[key]);
+      if (part === null || part === state.book[key]) return state;
+      changed = true;
+      return { ...state, book: { ...state.book, [key]: part } };
+    });
+    return changed;
+  };
+  const today = () => dayKeyOf(clock.now());
+
+  const book: BookActions = {
+    addDeck(name) {
+      const added = addDeck(store.getState().book.flashcards, name, createId(), clock.now());
+      if (!added) return null;
+      updateBook('flashcards', () => added.flashcards);
+      return added.deck;
+    },
+    renameDeck(id, name) {
+      return updateBook('flashcards', (flashcards) => renameDeck(flashcards, id, name));
+    },
+    removeDeck(id) {
+      const removed = removeDeck(store.getState().book.flashcards, id);
+      if (!removed) return null;
+      updateBook('flashcards', () => removed.flashcards);
+      return removed.removed;
+    },
+    restoreDeck(removed) {
+      updateBook('flashcards', (flashcards) => restoreDeck(flashcards, removed));
+    },
+    addCard(deckId, draft) {
+      const added = addCard(
+        store.getState().book.flashcards,
+        deckId,
+        draft,
+        createId(),
+        clock.now(),
+        today(),
+      );
+      if (!added) return null;
+      updateBook('flashcards', () => added.flashcards);
+      return added.card;
+    },
+    editCard(id, draft) {
+      return updateBook('flashcards', (flashcards) => editCard(flashcards, id, draft));
+    },
+    removeCard(id) {
+      const removed = removeCard(store.getState().book.flashcards, id);
+      if (!removed) return null;
+      updateBook('flashcards', () => removed.flashcards);
+      return removed.removed;
+    },
+    restoreCard(removed) {
+      updateBook('flashcards', (flashcards) => restoreCard(flashcards, removed));
+    },
+    reviewCard(id, recall) {
+      updateBook('flashcards', (flashcards) => reviewCard(flashcards, id, recall, today()));
+    },
+
+    addNote(draft) {
+      const added = addNote(store.getState().book.notes, draft, createId(), clock.now());
+      if (!added) return null;
+      updateBook('notes', () => added.notes);
+      return added.note;
+    },
+    editNote(id, draft) {
+      return updateBook('notes', (notes) => editNote(notes, id, draft, clock.now()));
+    },
+    toggleNotePin(id) {
+      updateBook('notes', (notes) => toggleNotePin(notes, id, clock.now()));
+    },
+    removeNote(id) {
+      const removed = removeNote(store.getState().book.notes, id);
+      if (!removed) return null;
+      updateBook('notes', () => removed.notes);
+      return removed.removed;
+    },
+    restoreNote(removed) {
+      updateBook('notes', (notes) => restoreNote(notes, removed));
+    },
+
+    addProject(draft, topics) {
+      const added = addProject(
+        store.getState().book.projects,
+        draft,
+        topics,
+        createId,
+        clock.now(),
+      );
+      if (!added) return null;
+      updateBook('projects', () => added.projects);
+      return added.project;
+    },
+    editProject(id, draft) {
+      return updateBook('projects', (projects) => editProject(projects, id, draft));
+    },
+    removeProject(id) {
+      const removed = removeProject(store.getState().book.projects, id);
+      if (!removed) return null;
+      updateBook('projects', () => removed.projects);
+      return removed.removed;
+    },
+    restoreProject(removed) {
+      updateBook('projects', (projects) => restoreProject(projects, removed));
+    },
+    addTopics(projectId, titles) {
+      const added = addTopics(store.getState().book.projects, projectId, titles, createId);
+      if (!added) return null;
+      updateBook('projects', () => added.projects);
+      return added.topics;
+    },
+    renameTopic(projectId, topicId, title) {
+      return updateBook('projects', (projects) => renameTopic(projects, projectId, topicId, title));
+    },
+    toggleTopic(projectId, topicId) {
+      updateBook('projects', (projects) => toggleTopic(projects, projectId, topicId));
+    },
+    removeTopic(projectId, topicId) {
+      const removed = removeTopic(store.getState().book.projects, projectId, topicId);
+      if (!removed) return null;
+      updateBook('projects', () => removed.projects);
+      return removed.removed;
+    },
+    restoreTopic(removed) {
+      updateBook('projects', (projects) => restoreTopic(projects, removed));
+    },
+  };
+
   const updateSession = (
     change: (session: NonNullable<GameState['session']>) => GameState['session'],
   ) => update((state) => (state.session ? { ...state, session: change(state.session) } : state));
@@ -316,6 +531,13 @@ export function createGame({ clock, createId, initialState }: GameDependencies):
       return added.item;
     },
 
+    editPlan(id, draft) {
+      const planner = editPlan(store.getState().planner, id, draft);
+      if (!planner) return false;
+      update((state) => ({ ...state, planner }));
+      return true;
+    },
+
     togglePlan(id) {
       update((state) => {
         const planner = togglePlan(state.planner, id);
@@ -346,6 +568,7 @@ export function createGame({ clock, createId, initialState }: GameDependencies):
       });
     },
 
+    book,
     dev,
   };
 
