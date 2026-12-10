@@ -13,6 +13,7 @@ import { cx } from '../../ui/cx';
 import { usePrefersReducedMotion } from '../../ui/hooks/usePrefersReducedMotion';
 import { LineIcon, type LineIconName } from '../../ui/icons/LineIcon';
 import type { BookRequest } from './bookContext';
+import { BookIcon, type BookIconName } from './BookIcon';
 import styles from './BookParts.module.css';
 
 /*
@@ -26,18 +27,26 @@ export function PageHeading({ title, sub }: { readonly title: string; readonly s
     <header className={styles.pageHeading}>
       <h3 className={styles.pageTitle}>{title}</h3>
       {sub && <p className={styles.pageSub}>{sub}</p>}
-      <svg className={styles.swash} viewBox="0 0 120 10" aria-hidden="true">
-        <path d="M4 5h44M72 5h44" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-        <path d="M60 1.2 63.8 5 60 8.8 56.2 5z" fill="currentColor" />
-        <circle cx="51" cy="5" r="1.3" fill="currentColor" />
-        <circle cx="69" cy="5" r="1.3" fill="currentColor" />
+      <svg className={styles.swash} viewBox="0 0 240 12" aria-hidden="true">
+        <path
+          d="M2 6h108M130 6h108"
+          stroke="currentColor"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+        <path
+          d="M120 1.6 124.4 6 120 10.4 115.6 6z"
+          fill="#fbf4e4"
+          stroke="currentColor"
+          strokeWidth="1.3"
+        />
       </svg>
     </header>
   );
 }
 
 interface CardProps {
-  readonly icon?: LineIconName;
+  readonly icon?: BookIconName;
   readonly title: string;
   /** Next to the title on the right, e.g. "2/4 ukończone". */
   readonly meta?: ReactNode;
@@ -51,7 +60,7 @@ export function Card({ icon, title, meta, className, children }: CardProps) {
   return (
     <section className={cx(styles.card, className)} aria-labelledby={titleId}>
       <div className={styles.cardHead}>
-        {icon && <LineIcon name={icon} size={19} className={styles.cardIcon} />}
+        {icon && <BookIcon name={icon} size={24} className={styles.cardIcon} />}
         <h4 id={titleId} className={styles.cardTitle}>
           {title}
         </h4>

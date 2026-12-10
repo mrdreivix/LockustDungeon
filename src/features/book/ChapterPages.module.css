@@ -26,7 +26,7 @@
 }
 
 .timeInput {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: 14px;
 }
 
@@ -69,7 +69,7 @@
   gap: 10px;
   padding: 40px 16px;
   color: #957b5f;
-  font: 400 15px/1.45 var(--font-hand);
+  font: 400 17px/1.45 var(--font-book-hand);
   text-align: center;
 }
 

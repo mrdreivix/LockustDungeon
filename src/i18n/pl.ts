@@ -873,7 +873,7 @@ const book = {
 
   today: {
     planHeading: (date: string) => `Plan dnia • ${date}`,
-    knowledgeHeading: 'Nauka i baza wiedzy',
+    knowledgeHeading: 'Nauka & baza wiedzy',
     tasks: 'Zadania na dziś',
     tasksDone: (done: number, total: number) =>
       `${done}/${total} ukończone (${percentOf(done, total)}%)`,
@@ -881,7 +881,7 @@ const book = {
     noTasks: 'Na dziś nic nie zaplanowano. Dopisz zadanie albo odpocznij!',
     overdue: 'Zaległe',
     addTask: 'Dodaj zadanie',
-    dates: 'Spotkania i wydarzenia',
+    dates: 'Spotkania & wydarzenia',
     noDates: 'Dziś żadnych spotkań ani sprawdzianów.',
     newMeeting: 'Nowe spotkanie',
     quickNote: 'Szybka notatka',
@@ -907,12 +907,12 @@ const book = {
     addBlock: 'Dodaj nowy klocek',
     addBlockHint: 'Co chcesz teraz dodać do księgi?',
     blocks: {
-      task: 'Zadanie',
-      date: 'Termin',
-      note: 'Notatka',
       card: 'Fiszka',
-      project: 'Projekt',
+      task: 'Zadanie',
+      meeting: 'Spotkanie',
+      note: 'Notatka',
     },
+    newProject: 'Nowy projekt',
   },
 
   tasks: {

@@ -82,9 +82,12 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   zostało (karteczka otwiera kalendarz także na niskich ekranach, gdzie kominek chowa się
   pod górnym paskiem).
 - **Księga Alchemika na półce** — książki na półce w salonie (etykieta „Księga” z liczbą
-  fiszek do powtórki) otwierają oprawioną w skórę księgę ze złotymi narożnikami, pergaminowymi
-  stronami i kolorowymi zakładkami. Na szerokim ekranie leży otwarta na dwóch stronach (jak
-  na projekcie gracza), na telefonie pokazuje jedną. U góry: znaczek z Pufkiem, data,
+  fiszek do powtórki) otwierają księgę wyglądającą jak na projekcie gracza
+  (`docs/ksiega-alchemika.jpg`): oprawa, złote narożniki, krawędzie kartek, ornamenty,
+  kałamarz i zakładka-wstążka są wycięte z tego obrazka i rozciągane wokół stron, a nagłówki,
+  karty, pismo odręczne (Kalam), karteczka z mosiężną pinezką i złota moneta „Dodaj nowy
+  klocek” odtwarzają projekt. Na szerokim ekranie księga leży otwarta na dwóch stronach, na
+  telefonie pokazuje jedną. U góry: znaczek z Pufkiem, data,
   szukanie po całej księdze i seria dni. Zadania i terminy to te same plany co w kalendarzu
   na kominku (odhaczone liczą się do poziomu jak dotąd); fiszki, notatki i projekty mają
   własną część zapisu gry. Rozdziały:
@@ -489,8 +492,9 @@ Kolory, zaokrąglenia i cienie interfejsu są w `src/styles/tokens.css`.
 Czcionka Poppins — SIL Open Font License, zob. `src/assets/fonts/OFL.txt`.
 Czcionka Comic Relief (pismo na kartkach kalendarza) — SIL Open Font License, zob.
 `src/assets/fonts/OFL-ComicRelief.txt`.
-Czcionka Cinzel (nagłówki Księgi Alchemika, tylko pogrubiona, przycięta do liter łacińskich
-z polskimi) — SIL Open Font License, zob. `src/assets/fonts/OFL-Cinzel.txt`.
+Czcionki Księgi Alchemika, przycięte do liter łacińskich z polskimi — wszystkie SIL Open Font
+License: Lora (nagłówki, `src/assets/fonts/OFL-Lora.txt`), Roboto (napisy i przyciski,
+`OFL-Roboto.txt`) i Kalam (pismo odręczne na stronach, `OFL-Kalam.txt`).
 Trzaskanie ognia (`src/assets/sounds/fire-crackle.wav`) — wygenerowane kodem dla projektu,
 bez nagrań: same krótkie trzaski, bez szumu w tle; 3 sekundy, które zapętlają się bez przerwy.
 Piski myszki (`src/assets/sounds/mouse-squeaks.wav`, sześć w jednym pliku, ich miejsca są

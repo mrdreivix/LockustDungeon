@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { deckSummaries } from '../../domain/flashcards';
-import { quickNote, sortedNotes, type Note } from '../../domain/notes';
+import { quickNote, sortedNotes, type Note, type NoteColor } from '../../domain/notes';
 import {
   datesOn,
   overdueTasks,
@@ -15,11 +15,11 @@ import { pl } from '../../i18n/pl';
 import { useGameActions, useGameState } from '../../state/react/gameContext';
 import { cx } from '../../ui/cx';
 import { LineIcon } from '../../ui/icons/LineIcon';
-import { PlanKindDoodle } from '../calendar/PlanKindDoodle';
-import { Spread } from './BookSpread';
 import { BookButton, Card, Empty, PageHeading, ProgressBar } from './BookParts';
-import { NOTE_PAPER, PRIORITY_INK, PROJECT_FILL } from './bookColors';
+import { BookIcon } from './BookIcon';
+import { PRIORITY_INK, PROJECT_FILL } from './bookColors';
 import { useBook, type ChapterProps } from './bookContext';
+import { Spread } from './BookSpread';
 import { Countdown, DateLeaf } from './PlanBits';
 import lists from './BookLists.module.css';
 import styles from './TodayPage.module.css';
@@ -28,10 +28,21 @@ const SHOWN_DECKS = 4;
 const SHOWN_NOTES = 4;
 const SHOWN_PROJECTS = 3;
 const SHOWN_DATES = 3;
+/** The notebook on the first page always shows this many ruled lines, written on or not. */
+const NOTEBOOK_LINES = 4;
+
+/** A little picture before a note, by the colour of its paper (as on the player's design). */
+const NOTE_EMOJI: Readonly<Record<NoteColor, string>> = {
+  yellow: '💡',
+  green: '🌿',
+  pink: '🌸',
+  blue: '💧',
+};
 
 /**
- * The first page of the book: everything at a glance — today's tasks and dates and the pinned
- * note on the left; flashcards to review, the next dates, projects and notes on the right.
+ * The first page of the book, after the player's design: today's plan on the left (tasks,
+ * meetings, the pinned note, the next dates); learning on the right (flashcards, notes,
+ * "add a new block", projects).
  */
 export function TodayPage({ pageNumber }: ChapterProps) {
   const { today } = useBook();
@@ -47,6 +58,7 @@ export function TodayPage({ pageNumber }: ChapterProps) {
               <TodayDates />
               <QuickNote />
             </div>
+            <Upcoming />
           </div>
         </>
       }
@@ -55,12 +67,11 @@ export function TodayPage({ pageNumber }: ChapterProps) {
           <PageHeading title={pl.book.today.knowledgeHeading} />
           <div className={styles.stack}>
             <Decks />
-            <Upcoming />
-            <Projects />
             <div className={styles.pair}>
               <Notebook />
               <AddBlock />
             </div>
+            <Projects />
           </div>
         </>
       }
@@ -133,7 +144,7 @@ function TodayTasks() {
         </form>
       ) : (
         <div className={styles.buttons}>
-          <BookButton icon="plus" small onClick={() => setAdding(true)}>
+          <BookButton icon="plus" onClick={() => setAdding(true)}>
             {pl.book.today.addTask}
           </BookButton>
         </div>
@@ -152,10 +163,10 @@ function TaskChecklist({
   const { today } = useBook();
   const actions = useGameActions();
   return (
-    <ul className={lists.list}>
+    <ul className={styles.checklist}>
       {tasks.map((task) => (
         <li key={task.id}>
-          <label className={cx(lists.row, lists.label, task.done && lists.done)}>
+          <label className={cx(lists.row, lists.label, lists.plain, task.done && lists.done)}>
             <input
               type="checkbox"
               className={lists.check}
@@ -199,18 +210,15 @@ function TodayDates() {
             <li key={item.id}>
               <button
                 type="button"
-                className={lists.lineButton}
+                className={styles.moment}
                 onClick={() => go('dates', { kind: 'show', id: item.id })}
               >
-                <LineIcon name="clock" size={16} className={styles.clock} />
-                <span className={lists.text}>
+                <BookIcon name="clock" size={20} className={styles.clock} />
+                <span className={styles.momentText}>
                   <span className={styles.time}>
                     {item.time ? formatTimeRange(item.time, item.endTime) : pl.book.wholeDay}
                   </span>
-                  <span className={styles.timeTitle}>
-                    <PlanKindDoodle kind={item.kind} size={15} className={lists.doodle} />{' '}
-                    {item.title}
-                  </span>
+                  <span className={styles.momentTitle}>{item.title}</span>
                 </span>
               </button>
             </li>
@@ -218,15 +226,52 @@ function TodayDates() {
         </ul>
       )}
       <div className={styles.buttons}>
-        <BookButton
-          icon="plus"
-          small
-          onClick={() => go('dates', { kind: 'add', dateKind: 'meeting' })}
-        >
+        <BookButton icon="plus" onClick={() => go('dates', { kind: 'add', dateKind: 'meeting' })}>
           {pl.book.today.newMeeting}
         </BookButton>
       </div>
     </Card>
+  );
+}
+
+/** A brass drawing pin, holding the quick note to the page. */
+function BrassPin({ className }: { readonly className?: string }) {
+  const id = useId();
+  return (
+    <svg className={className} viewBox="0 0 48 56" aria-hidden="true">
+      <defs>
+        <radialGradient id={`${id}-head`} cx="38%" cy="32%" r="70%">
+          <stop offset="0" stopColor="#fff1c2" />
+          <stop offset="0.35" stopColor="#e9b65a" />
+          <stop offset="0.8" stopColor="#b47a2a" />
+          <stop offset="1" stopColor="#8a5a1d" />
+        </radialGradient>
+        <linearGradient id={`${id}-body`} x1="0" x2="1">
+          <stop offset="0" stopColor="#a86f24" />
+          <stop offset="0.45" stopColor="#f0c873" />
+          <stop offset="1" stopColor="#9c6620" />
+        </linearGradient>
+      </defs>
+      <path d="M22 34 15 52" stroke="#8d8f96" strokeWidth="3" strokeLinecap="round" />
+      <path d="M22.5 34.5 16.5 50" stroke="#e6e8ec" strokeWidth="1" strokeLinecap="round" />
+      <path
+        d="M18 22h14l-2 12q-5 3.2-10 0z"
+        fill={`url(#${id}-body)`}
+        stroke="#6e4512"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      <ellipse cx="25" cy="34" rx="8.4" ry="3" fill="#c48a36" stroke="#6e4512" strokeWidth="1.3" />
+      <circle
+        cx="25"
+        cy="15"
+        r="11.5"
+        fill={`url(#${id}-head)`}
+        stroke="#6e4512"
+        strokeWidth="1.5"
+      />
+      <ellipse cx="21" cy="10.5" rx="4" ry="2.6" fill="#fff6d8" opacity="0.75" />
+    </svg>
   );
 }
 
@@ -235,18 +280,10 @@ function QuickNote() {
   const notes = useGameState((state) => state.book.notes);
   const note = quickNote(notes);
   return (
-    <section
-      className={styles.sticky}
-      style={{ background: NOTE_PAPER[note?.color ?? 'yellow'] }}
-      aria-label={pl.book.today.quickNote}
-    >
-      <svg className={styles.pushpin} viewBox="0 0 24 28" aria-hidden="true">
-        <path d="M12 16v10" stroke="#6b4a2b" strokeWidth="1.6" strokeLinecap="round" />
-        <circle cx="12" cy="9" r="7" fill="#d9583f" stroke="#7a2a1a" strokeWidth="1.4" />
-        <circle cx="9.6" cy="6.8" r="2" fill="#f7a08c" />
-      </svg>
+    <section className={styles.sticky} aria-label={pl.book.today.quickNote}>
+      <BrassPin className={styles.pushpin} />
       <h4 className={styles.stickyTitle}>
-        <LineIcon name="pin" size={15} />
+        <BookIcon name="pin" size={22} />
         {pl.book.today.quickNote}
       </h4>
       {note ? (
@@ -255,6 +292,7 @@ function QuickNote() {
           className={styles.stickyText}
           onClick={() => go('notes', { kind: 'show', id: note.id })}
         >
+          <span aria-hidden="true">{NOTE_EMOJI[note.color]} </span>
           {note.text}
         </button>
       ) : (
@@ -277,13 +315,13 @@ function Decks() {
   const shown = [...decks].sort((a, b) => b.due - a.due).slice(0, SHOWN_DECKS);
   return (
     <div className={styles.deckStack}>
-      <Card icon="cards" title={pl.book.today.decks}>
+      <Card icon="cards" title={pl.book.today.decks} className={styles.deckCard}>
         {decks.length === 0 ? (
           <Empty>{pl.book.today.noDecks}</Empty>
         ) : (
           <>
             <p className={styles.due}>
-              <LineIcon name="book" size={17} className={styles.dueIcon} />
+              <span aria-hidden="true">📚</span>
               {pl.book.today.due(due)}
             </p>
             <ul className={styles.bullets}>
@@ -370,8 +408,8 @@ function Projects() {
         <>
           <Empty>{pl.book.today.noProjects}</Empty>
           <div className={styles.buttons}>
-            <BookButton icon="plus" small onClick={() => go('progress', { kind: 'add' })}>
-              {pl.book.today.blocks.project}
+            <BookButton icon="plus" onClick={() => go('progress', { kind: 'add' })}>
+              {pl.book.today.newProject}
             </BookButton>
           </div>
         </>
@@ -411,28 +449,35 @@ function Notebook() {
   const { go } = useBook();
   const notes = useGameState((state) => state.book.notes);
   const shown: readonly Note[] = useMemo(() => sortedNotes(notes).slice(0, SHOWN_NOTES), [notes]);
+  const blank = Math.max(0, NOTEBOOK_LINES - shown.length);
   return (
-    <Card icon="notebook" title={pl.book.today.notebook} className={styles.notebook}>
-      {shown.length === 0 ? (
-        <Empty>{pl.book.today.noNotes}</Empty>
-      ) : (
-        <ul className={styles.lined}>
-          {shown.map((note) => (
-            <li key={note.id}>
-              <button
-                type="button"
-                className={styles.noteLine}
-                onClick={() => go('notes', { kind: 'show', id: note.id })}
-              >
-                <span className={styles.noteDot} style={{ background: NOTE_PAPER[note.color] }} />
-                <span className={styles.noteText}>{note.text.split('\n')[0]}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+    <Card
+      icon="notebook"
+      title={pl.book.today.notebook}
+      meta={<BookIcon name="quill" size={30} className={styles.quill} />}
+      className={styles.notebook}
+    >
+      <ul className={styles.lined}>
+        {shown.map((note) => (
+          <li key={note.id}>
+            <button
+              type="button"
+              className={styles.noteLine}
+              onClick={() => go('notes', { kind: 'show', id: note.id })}
+            >
+              <span aria-hidden="true">{NOTE_EMOJI[note.color]}</span>
+              <span className={styles.noteText}>{note.text.split('\n')[0]}</span>
+            </button>
+          </li>
+        ))}
+        {Array.from({ length: blank }, (_, index) => (
+          <li key={`blank-${index}`} className={styles.blankLine} aria-hidden="true">
+            {index === 0 && shown.length === 0 ? pl.book.today.noNotes : ''}
+          </li>
+        ))}
+      </ul>
       <div className={styles.buttons}>
-        <BookButton icon="plus" small onClick={() => go('notes', { kind: 'add' })}>
+        <BookButton icon="plus" onClick={() => go('notes', { kind: 'add' })}>
           {pl.book.today.newNote}
         </BookButton>
       </div>
@@ -446,8 +491,8 @@ function AddBlock() {
   const blocks = pl.book.today.blocks;
   return (
     <section className={styles.addBlock} aria-labelledby={titleId}>
-      <span className={styles.bigPlus} aria-hidden="true">
-        <LineIcon name="plus" size={26} />
+      <span className={styles.coin} aria-hidden="true">
+        <LineIcon name="plus" size={30} />
       </span>
       <h4 id={titleId} className={styles.addTitle}>
         {pl.book.today.addBlock}
@@ -457,42 +502,34 @@ function AddBlock() {
         <button
           type="button"
           className={styles.addChip}
+          onClick={() => go('flashcards', { kind: 'add', card: true })}
+        >
+          <BookIcon name="cards" size={18} />
+          {blocks.card}
+        </button>
+        <button
+          type="button"
+          className={styles.addChip}
           onClick={() => go('tasks', { kind: 'add' })}
         >
-          <LineIcon name="check" size={15} />
+          <LineIcon name="check" size={16} />
           {blocks.task}
         </button>
         <button
           type="button"
           className={styles.addChip}
-          onClick={() => go('dates', { kind: 'add' })}
+          onClick={() => go('dates', { kind: 'add', dateKind: 'meeting' })}
         >
-          <LineIcon name="calendar" size={15} />
-          {blocks.date}
+          <BookIcon name="calendar" size={18} />
+          {blocks.meeting}
         </button>
         <button
           type="button"
           className={styles.addChip}
           onClick={() => go('notes', { kind: 'add' })}
         >
-          <LineIcon name="pencil" size={15} />
+          <BookIcon name="pencil" size={18} />
           {blocks.note}
-        </button>
-        <button
-          type="button"
-          className={styles.addChip}
-          onClick={() => go('flashcards', { kind: 'add', card: true })}
-        >
-          <LineIcon name="cards" size={15} />
-          {blocks.card}
-        </button>
-        <button
-          type="button"
-          className={styles.addChip}
-          onClick={() => go('progress', { kind: 'add' })}
-        >
-          <LineIcon name="progress" size={15} />
-          {blocks.project}
         </button>
       </div>
     </section>
