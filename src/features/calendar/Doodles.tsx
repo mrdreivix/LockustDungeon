@@ -50,6 +50,69 @@ export function CatDoodle({ className, size = 16 }: DoodleProps) {
   );
 }
 
+/** A graduation cap: an exam. */
+export function CapDoodle({ className, size = 16 }: DoodleProps) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M6.4 10.6v4.9q5.6 4.2 11.2 0v-4.9"
+        fill="#4F6CC0"
+        stroke={INK}
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12 4.2 22 8.9 12 13.6 2 8.9z"
+        fill="#7894E6"
+        stroke={INK}
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12 8.9l7 1.6v4.6"
+        fill="none"
+        stroke={INK}
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="19" cy="16.4" r="1.5" fill="#F6C445" stroke={INK} strokeWidth="1.1" />
+    </svg>
+  );
+}
+
+/** A pencil: a test or a quiz at school. */
+export function PencilDoodle({ className, size = 16 }: DoodleProps) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <g transform="rotate(-45 12 12)" stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
+        <path d="M2.2 12 7 8.9v6.2z" fill="#F3D2A2" />
+        <path d="M2.2 12 4.4 10.6v2.8z" fill={INK} />
+        <path d="M7 8.9h10.4v6.2H7z" fill="#F6C445" />
+        <path d="M17.4 8.9h1.7v6.2h-1.7z" fill="#C9CED6" />
+        <path d="M19.1 8.9h1.4q1.5 0 1.5 1.5v3.2q0 1.5-1.5 1.5h-1.4z" fill="#F49AA8" />
+      </g>
+    </svg>
+  );
+}
+
+/** A little flag: another event to remember. */
+export function FlagDoodle({ className, size = 16 }: DoodleProps) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M6.2 4.6q3.4-1.5 6.6.2t6.9.1v7.7q-3.4 1.5-6.9-.1t-6.6-.2z"
+        fill="#E8715F"
+        stroke={INK}
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M6.2 21V3.6" fill="none" stroke={INK} strokeWidth="1.9" strokeLinecap="round" />
+      <circle cx="6.2" cy="3.2" r="1.3" fill="#F6C445" stroke={INK} strokeWidth="1.1" />
+    </svg>
+  );
+}
+
 /** A cup: every task of the day is done. */
 export function CupDoodle({ className, size = 16 }: DoodleProps) {
   return (

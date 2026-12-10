@@ -1,4 +1,5 @@
 import { STARTER_ARMORY, type ArmoryState } from '../domain/armory';
+import { EMPTY_BOOK, type Book } from '../domain/book';
 import { EMPTY_DUNGEON, type DungeonState } from '../domain/dungeon';
 import type { StudyEntry } from '../domain/history';
 import { EMPTY_PLANNER, type Planner } from '../domain/planner';
@@ -22,8 +23,10 @@ export interface GameState {
   readonly armory: ArmoryState;
   /** Rooms explored in the dungeons. */
   readonly dungeon: DungeonState;
-  /** Tasks and meetings written in the salon calendar. */
+  /** Tasks and dates to remember, in the salon calendar and the alchemist's book. */
   readonly planner: Planner;
+  /** Flashcards, notes and study projects in the alchemist's book on the salon shelf. */
+  readonly book: Book;
 }
 
 export const initialGameState: GameState = {
@@ -35,4 +38,5 @@ export const initialGameState: GameState = {
   armory: STARTER_ARMORY,
   dungeon: EMPTY_DUNGEON,
   planner: EMPTY_PLANNER,
+  book: EMPTY_BOOK,
 };

@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
 import type { Focus } from '../../render/core/fit';
 import { salonScene } from '../../render/scenes/salon';
+import { SALON_BOOKS_SPOT, SALON_BOOKS_TAG } from '../../render/scenes/salonSpots';
 import { SALON_CALENDAR_SPOT, SALON_CALENDAR_TAG } from '../../render/scenes/salonCalendar';
 import { pl } from '../../i18n/pl';
 import type { SessionResult } from '../../state/game';
 import { useGameState } from '../../state/react/gameContext';
 import { LineIcon } from '../../ui/icons/LineIcon';
 import { SceneScreen } from '../../ui/SceneScreen';
+import { BookDialog } from '../book/BookDialog';
+import { useCardsDueToday } from '../book/useCardsDueToday';
 import { CalendarSheet } from '../calendar/CalendarSheet';
 import { useOpenPlansToday } from '../calendar/useTodayPlans';
 import { PictureSpot } from '../rooms/RoomSpots';
@@ -29,7 +32,8 @@ const SALON_FOCUS: Focus = { x: 0.5, y: 0.6 };
 
 /**
  * The start screen: the salon with the fireplace and the study stopwatch. Things in the
- * picture react to the mouse pointer, or to a tap; the calendar on the mantel opens its pages.
+ * picture react to the mouse pointer, or to a tap; the calendar on the mantel opens its pages,
+ * and the books on the shelf open the alchemist's book.
  */
 export function SalonScreen() {
   const session = useGameState((state) => state.session);
@@ -44,6 +48,9 @@ export function SalonScreen() {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const openToday = useOpenPlansToday();
   const pointCalendar = (on: boolean) => spots.point(on ? 'calendar' : null);
+  const [bookOpen, setBookOpen] = useState(false);
+  const cardsDue = useCardsDueToday();
+  const pointBooks = (on: boolean) => spots.point(on ? 'books' : null);
 
   return (
     <>
@@ -68,6 +75,18 @@ export function SalonScreen() {
               onHover={pointCalendar}
               onFocusChange={pointCalendar}
             />
+            <PictureSpot
+              rect={SALON_BOOKS_SPOT}
+              scene={salonScene}
+              tagAt={SALON_BOOKS_TAG}
+              label={pl.book.spotLabel(cardsDue)}
+              name={pl.book.spot}
+              icon={<LineIcon name="book" size={17} />}
+              badge={cardsDue > 0 ? String(cardsDue) : undefined}
+              onOpen={() => setBookOpen(true)}
+              onHover={pointBooks}
+              onFocusChange={pointBooks}
+            />
           </>
         }
       >
@@ -83,6 +102,7 @@ export function SalonScreen() {
       <StudySetupSheet open={setupOpen} onClose={() => setSetupOpen(false)} />
       <SessionSummarySheet result={summary} onClose={() => setSummary(null)} />
       <CalendarSheet open={calendarOpen} onClose={() => setCalendarOpen(false)} />
+      <BookDialog open={bookOpen} onClose={() => setBookOpen(false)} />
     </>
   );
 }

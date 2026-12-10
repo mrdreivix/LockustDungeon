@@ -7,6 +7,7 @@ import {
   type GearId,
   type GearSlot,
 } from '../domain/armory';
+import { EMPTY_BOOK, type Book } from '../domain/book';
 import {
   EMPTY_DUNGEON,
   isFloor,
@@ -14,16 +15,39 @@ import {
   type DungeonState,
   type ExploredRoom,
 } from '../domain/dungeon';
+import {
+  CARDS_MAX,
+  DECKS_MAX,
+  EMPTY_FLASHCARDS,
+  MAX_INTERVAL,
+  normalizeCardSide,
+  normalizeDeckName,
+  type Card,
+  type Deck,
+  type Flashcards,
+} from '../domain/flashcards';
 import type { StudyEntry } from '../domain/history';
+import { isNoteColor, normalizeNoteText, NOTES_MAX, type Note } from '../domain/notes';
 import {
   EMPTY_PLANNER,
+  isEndTimeFor,
   isPlanKind,
+  isPlanPriority,
   isPlanTime,
   normalizePlanTitle,
   PLAN_ITEMS_MAX,
   type PlanItem,
   type Planner,
 } from '../domain/planner';
+import {
+  isProjectColor,
+  normalizeProjectName,
+  normalizeTopicTitle,
+  PROJECTS_MAX,
+  TOPICS_MAX,
+  type Project,
+  type Topic,
+} from '../domain/projects';
 import type { ActiveSession } from '../domain/session';
 import { isDayKey } from '../domain/time';
 import { EMPTY_WALLET, type Wallet } from '../domain/wallet';
@@ -131,6 +155,7 @@ function parseGameState(value: unknown): GameState | null {
     armory: parseArmory(value.armory),
     dungeon: parseDungeon(value.dungeon),
     planner: parsePlanner(value.planner),
+    book: parseBook(value.book),
   };
 }
 
@@ -159,17 +184,154 @@ function parsePlanner(value: unknown): Planner {
     const title = normalizePlanTitle(entry.title);
     if (title === '') continue;
     seen.add(entry.id);
+    const time = isPlanTime(entry.time) ? entry.time : null;
     items.push({
       id: entry.id,
       day: entry.day,
       kind: entry.kind,
       title,
-      time: isPlanTime(entry.time) ? entry.time : null,
+      time,
+      // saves from before the book: no end hours, every task as important as the next
+      endTime: isEndTimeFor(time, entry.endTime) ? entry.endTime : null,
+      priority: entry.kind === 'task' && isPlanPriority(entry.priority) ? entry.priority : 'normal',
       done: entry.done,
       createdAt: entry.createdAt,
     });
   }
   return { items };
+}
+
+/** Saves from before the book get an empty one; broken or repeated entries are dropped. */
+function parseBook(value: unknown): Book {
+  if (!isRecord(value)) return EMPTY_BOOK;
+  return {
+    flashcards: parseFlashcards(value.flashcards),
+    notes: parseNotes(value.notes),
+    projects: parseProjects(value.projects),
+  };
+}
+
+function parseFlashcards(value: unknown): Flashcards {
+  if (!isRecord(value) || !Array.isArray(value.decks)) return EMPTY_FLASHCARDS;
+  const decks: Deck[] = [];
+  const deckIds = new Set<string>();
+  for (const entry of value.decks) {
+    if (decks.length >= DECKS_MAX) break;
+    if (!isRecord(entry) || !isNewId(entry.id, deckIds) || !isTimestamp(entry.createdAt)) continue;
+    const name = typeof entry.name === 'string' ? normalizeDeckName(entry.name) : '';
+    if (name === '') continue;
+    deckIds.add(entry.id);
+    decks.push({ id: entry.id, name, createdAt: entry.createdAt });
+  }
+  const cards: Card[] = [];
+  const cardIds = new Set<string>();
+  for (const entry of Array.isArray(value.cards) ? value.cards : []) {
+    if (cards.length >= CARDS_MAX) break;
+    if (
+      !isRecord(entry) ||
+      !isNewId(entry.id, cardIds) ||
+      typeof entry.deckId !== 'string' ||
+      !deckIds.has(entry.deckId) ||
+      !isDayKey(entry.due) ||
+      !Number.isInteger(entry.interval) ||
+      (entry.interval as number) < 0 ||
+      !Number.isInteger(entry.reviews) ||
+      (entry.reviews as number) < 0 ||
+      !isTimestamp(entry.createdAt)
+    ) {
+      continue;
+    }
+    const front = typeof entry.front === 'string' ? normalizeCardSide(entry.front) : '';
+    const back = typeof entry.back === 'string' ? normalizeCardSide(entry.back) : '';
+    if (front === '' || back === '') continue;
+    cardIds.add(entry.id);
+    cards.push({
+      id: entry.id,
+      deckId: entry.deckId,
+      front,
+      back,
+      due: entry.due,
+      interval: Math.min(entry.interval as number, MAX_INTERVAL),
+      reviews: entry.reviews as number,
+      createdAt: entry.createdAt,
+    });
+  }
+  return { decks, cards };
+}
+
+function parseNotes(value: unknown): readonly Note[] {
+  if (!Array.isArray(value)) return [];
+  const notes: Note[] = [];
+  const ids = new Set<string>();
+  for (const entry of value) {
+    if (notes.length >= NOTES_MAX) break;
+    if (
+      !isRecord(entry) ||
+      !isNewId(entry.id, ids) ||
+      !isNoteColor(entry.color) ||
+      (entry.pinnedAt !== null && !isTimestamp(entry.pinnedAt)) ||
+      !isTimestamp(entry.createdAt) ||
+      !isTimestamp(entry.updatedAt)
+    ) {
+      continue;
+    }
+    const text = typeof entry.text === 'string' ? normalizeNoteText(entry.text) : '';
+    if (text === '') continue;
+    ids.add(entry.id);
+    notes.push({
+      id: entry.id,
+      text,
+      color: entry.color,
+      pinnedAt: entry.pinnedAt,
+      createdAt: entry.createdAt,
+      updatedAt: entry.updatedAt,
+    });
+  }
+  return notes;
+}
+
+function parseProjects(value: unknown): readonly Project[] {
+  if (!Array.isArray(value)) return [];
+  const projects: Project[] = [];
+  const ids = new Set<string>();
+  for (const entry of value) {
+    if (projects.length >= PROJECTS_MAX) break;
+    if (
+      !isRecord(entry) ||
+      !isNewId(entry.id, ids) ||
+      !isProjectColor(entry.color) ||
+      (entry.deadline !== null && !isDayKey(entry.deadline)) ||
+      !isTimestamp(entry.createdAt)
+    ) {
+      continue;
+    }
+    const name = typeof entry.name === 'string' ? normalizeProjectName(entry.name) : '';
+    if (name === '') continue;
+    const topics: Topic[] = [];
+    for (const topic of Array.isArray(entry.topics) ? entry.topics : []) {
+      if (topics.length >= TOPICS_MAX) break;
+      if (!isRecord(topic) || !isNewId(topic.id, ids) || typeof topic.done !== 'boolean') continue;
+      const title = typeof topic.title === 'string' ? normalizeTopicTitle(topic.title) : '';
+      if (title === '') continue;
+      ids.add(topic.id);
+      topics.push({ id: topic.id, title, done: topic.done });
+    }
+    ids.add(entry.id);
+    projects.push({
+      id: entry.id,
+      name,
+      color: entry.color,
+      deadline: entry.deadline,
+      topics,
+      createdAt: entry.createdAt,
+    });
+  }
+  return projects;
+}
+
+/** A non-empty id not seen before in the same list. */
+function isNewId(value: unknown, seen: ReadonlySet<string>): value is string {
+  return typeof value === 'string' && value !== '' && !seen.has(value);
 }
 
 /** Saves from before the dungeons start with nothing explored; broken entries are dropped. */

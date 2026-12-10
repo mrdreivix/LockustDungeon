@@ -1,0 +1,229 @@
+.review {
+  display: grid;
+  gap: 10px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  color: #3f2a1c;
+  font: 700 17px/1.25 var(--font-display);
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #8a6a4a;
+  cursor: pointer;
+}
+
+.close:focus-visible,
+.recall:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.count {
+  margin: 0;
+  color: var(--book-ink-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* ----- the card, turning over to show the answer ----- */
+
+.stage {
+  margin: 8px 0 4px;
+  perspective: 1100px;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  min-height: 210px;
+  transform-style: preserve-3d;
+  transition: transform 520ms cubic-bezier(0.3, 0.7, 0.25, 1);
+}
+
+.flipped {
+  transform: rotateY(180deg);
+}
+
+.face {
+  display: grid;
+  grid-area: 1 / 1;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 30px 20px 24px;
+  border: 1.5px solid #d9c29a;
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.8), transparent 60%),
+    linear-gradient(180deg, #fffaf0, #f7ead2);
+  box-shadow:
+    inset 0 0 0 5px #fffaf0,
+    inset 0 0 0 6.5px #e6d3ad,
+    0 10px 22px rgba(92, 60, 28, 0.18);
+  text-align: center;
+  backface-visibility: hidden;
+}
+
+.backFace {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.7), transparent 60%),
+    linear-gradient(180deg, #fbf3dc, #f1e1bf);
+  transform: rotateY(180deg);
+}
+
+.faceLabel {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  color: #a08668;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.faceText {
+  margin: 0;
+  color: #3f2a1c;
+  font: 400 clamp(19px, 1vw + 15px, 24px) / 1.35 var(--font-hand);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.faceSmall {
+  margin: 0;
+  color: #957b5f;
+  font: 400 14px/1.3 var(--font-hand);
+  white-space: pre-line;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}
+
+.show {
+  min-height: 46px;
+}
+
+/* ----- how well it went ----- */
+
+.recalls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.recall {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-height: 58px;
+  padding: 6px 4px;
+  border: 1.5px solid;
+  border-radius: 12px;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(92, 60, 28, 0.2);
+}
+
+.recall:active {
+  box-shadow: none;
+  transform: translateY(1px);
+}
+
+.recallName {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.recallWhen {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.key {
+  display: none;
+  min-width: 16px;
+  padding: 0 3px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: 700 10px/14px var(--font-body);
+  opacity: 0.6;
+}
+
+@media (pointer: fine) {
+  .key {
+    display: inline-block;
+  }
+}
+
+.again {
+  border-color: #e0a090;
+  background: #fbe3dc;
+  color: #9c3520;
+}
+
+.hard {
+  border-color: #e6c27e;
+  background: #fbefd2;
+  color: #8a5a1c;
+}
+
+.good {
+  border-color: #a9cf95;
+  background: #e2f2d8;
+  color: #3f7a34;
+}
+
+/* ----- the end of the review ----- */
+
+.done {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 26px 12px 10px;
+  text-align: center;
+}
+
+.trophy {
+  width: 64px;
+  height: 64px;
+}
+
+.doneTitle {
+  margin: 0;
+  color: #3f2a1c;
+  font: 700 17px/1.3 var(--font-display);
+}
+
+.doneText {
+  max-width: 34ch;
+  margin: 0;
+  color: #6b5139;
+  font: 400 15px/1.45 var(--font-hand);
+}

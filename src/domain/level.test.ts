@@ -42,6 +42,8 @@ function plan(day: number, done: boolean, createdAt: EpochMs): PlanItem {
     kind: 'task',
     title: 'Zadanie',
     time: null,
+    endTime: null,
+    priority: 'normal',
     done,
     createdAt,
   };

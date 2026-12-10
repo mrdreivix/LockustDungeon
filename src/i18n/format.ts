@@ -151,3 +151,8 @@ export function formatCalendarHeading(day: DayKey, today: DayKey): string {
   const text = formatCalendarDay(day, today);
   return text.charAt(0).toLocaleUpperCase('pl') + text.slice(1);
 }
+
+/** "10:00–11:30", or just "10:00" when there is no end hour. */
+export function formatTimeRange(time: string, endTime: string | null): string {
+  return endTime ? `${time}–${endTime}` : time;
+}

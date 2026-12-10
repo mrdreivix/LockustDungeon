@@ -3,6 +3,8 @@
   --font-body: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   /* Handwriting on paper: the calendar pages. */
   --font-hand: 'Comic Relief', 'Comic Sans MS', 'Chalkboard SE', cursive;
+  /* engraved capitals for the headings of the alchemist's book */
+  --font-display: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
 
   --color-ink: #2b1d3a;
   --color-muted: #6b5a7e;

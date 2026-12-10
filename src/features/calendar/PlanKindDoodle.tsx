@@ -1,5 +1,5 @@
 import type { PlanKind } from '../../domain/planner';
-import { CatDoodle, CupDoodle, StarDoodle } from './Doodles';
+import { CapDoodle, CatDoodle, CupDoodle, FlagDoodle, PencilDoodle, StarDoodle } from './Doodles';
 
 interface PlanKindDoodleProps {
   readonly kind: PlanKind;
@@ -9,12 +9,25 @@ interface PlanKindDoodleProps {
   readonly className?: string;
 }
 
-/** The doodle that stands for a task (a star) or a meeting (a cat's face). */
+/**
+ * The doodle that stands for a kind of plan: a star for a task, a cat's face for a meeting, a
+ * graduation cap for an exam, a pencil for a test and a flag for another event.
+ */
 export function PlanKindDoodle({ kind, done = false, size, className }: PlanKindDoodleProps) {
-  if (kind === 'meeting') return <CatDoodle size={size} className={className} />;
-  return done ? (
-    <CupDoodle size={size} className={className} />
-  ) : (
-    <StarDoodle size={size} className={className} />
-  );
+  switch (kind) {
+    case 'meeting':
+      return <CatDoodle size={size} className={className} />;
+    case 'exam':
+      return <CapDoodle size={size} className={className} />;
+    case 'test':
+      return <PencilDoodle size={size} className={className} />;
+    case 'event':
+      return <FlagDoodle size={size} className={className} />;
+    case 'task':
+      return done ? (
+        <CupDoodle size={size} className={className} />
+      ) : (
+        <StarDoodle size={size} className={className} />
+      );
+  }
 }

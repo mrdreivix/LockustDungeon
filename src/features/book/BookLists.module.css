@@ -1,0 +1,260 @@
+/* Lists on the pages of the book: lines of tasks and dates, ruled like a notebook. */
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li {
+  border-bottom: 1px dashed #e6d5b6;
+}
+
+.list > li:last-child {
+  border-bottom: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 4px 2px 4px 4px;
+  border-radius: 10px;
+  outline: none;
+}
+
+.row:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  border: 1.8px solid #b39773;
+  border-radius: 5px;
+  background: #fffdf7;
+  cursor: pointer;
+  appearance: none;
+}
+
+.check::after {
+  width: 11px;
+  height: 6px;
+  border-bottom: 2.5px solid #3f2a1c;
+  border-left: 2.5px solid #3f2a1c;
+  content: '';
+  transform: translate(0.5px, -1.5px) rotate(-45deg) scale(0);
+  transition: transform 140ms ease-out;
+}
+
+.check:checked {
+  border-color: #9a7a4f;
+  background: #f6dfa8;
+}
+
+.check:checked::after {
+  transform: translate(0.5px, -1.5px) rotate(-45deg) scale(1);
+}
+
+.check:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.text {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+
+.title {
+  color: var(--book-ink);
+  font: 400 15.5px/1.3 var(--font-hand);
+  overflow-wrap: anywhere;
+}
+
+.done .title {
+  color: #8f7a62;
+  text-decoration: line-through;
+  text-decoration-color: rgba(63, 42, 28, 0.55);
+}
+
+.meta {
+  color: var(--book-ink-soft);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.late {
+  color: #b23c26;
+  font-weight: 700;
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid rgba(63, 42, 28, 0.5);
+  border-radius: 50%;
+}
+
+.doodle {
+  flex: none;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+}
+
+/* a closed drawer of things done or gone by */
+.drawer {
+  margin-top: 14px;
+}
+
+.drawer > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 4px;
+  border-radius: 10px;
+  color: #6b4a2b;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+}
+
+.drawer > summary::-webkit-details-marker {
+  display: none;
+}
+
+.drawer > summary::before {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 7px solid currentColor;
+  content: '';
+  transition: transform 150ms;
+}
+
+.drawer[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.drawer > summary:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+}
+
+/* a leaf torn from a calendar: the date of a date to remember */
+.leaf {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  overflow: hidden;
+  border: 1.5px solid #d7bf96;
+  border-radius: 8px;
+  background: #fffdf7;
+  box-shadow: 0 2px 0 #e8d8ba;
+  text-align: center;
+}
+
+.leafMonth {
+  width: 100%;
+  padding: 2px 0 1px;
+  background: #d9583f;
+  color: #fff6ea;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.leafDay {
+  padding-top: 1px;
+  color: #3f2a1c;
+  font: 700 18px/1.05 var(--font-display);
+}
+
+.leafWeekday {
+  padding-bottom: 2px;
+  color: #8a6f53;
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.soon {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #f3e5c8;
+  color: #6b4a2b;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.soonHot {
+  background: #f9d6c8;
+  color: #a33a22;
+}
+
+.soonPast {
+  background: #ece5d8;
+  color: #8a7a66;
+}
+
+/* a button that is a whole line of a list (a deck, a project, a search hit) */
+.lineButton {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lineButton:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: -1px;
+}
+
+@media (hover: hover) {
+  .lineButton:hover {
+    background: rgba(233, 178, 78, 0.14);
+  }
+}
+
+.lineOn {
+  background: rgba(233, 178, 78, 0.22);
+  box-shadow: inset 3px 0 0 #d79a3c;
+}

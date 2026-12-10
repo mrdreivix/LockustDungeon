@@ -22,11 +22,16 @@ import {
   type XpSource,
 } from '../domain/level';
 import { MIN_SAVED_SESSION } from '../domain/rewards';
-import { MINUTE } from '../domain/time';
-import type { DayPlans, PlanKind } from '../domain/planner';
+import type { Recall } from '../domain/flashcards';
+import type { CardStage } from '../domain/flashcards';
+import type { NoteColor } from '../domain/notes';
+import { PLAN_KINDS, type DayPlans, type PlanKind, type PlanPriority } from '../domain/planner';
+import type { ProjectColor } from '../domain/projects';
+import { daysBetween, MINUTE, weekdayOf, type DayKey } from '../domain/time';
 import type { CosmeticId, OutfitSlot } from '../domain/wardrobe';
 import {
   countLabel,
+  formatCalendarDate,
   formatDate,
   formatDuration,
   formatNumber,
@@ -44,15 +49,22 @@ const TASKS: PluralForms = ['zadanie', 'zadania', 'zadań'];
 const MEETINGS: PluralForms = ['spotkanie', 'spotkania', 'spotkań'];
 const MATTERS: PluralForms = ['sprawa', 'sprawy', 'spraw'];
 
-/** "2 zadania, 1 spotkanie – odhaczone 1 z 3" — what a day of the calendar holds. */
+/** How a number of plans of each kind is said: "1 egzamin", "2 zadania". */
+const PLAN_COUNTS: Readonly<Record<PlanKind, PluralForms>> = {
+  task: TASKS,
+  meeting: MEETINGS,
+  exam: ['egzamin', 'egzaminy', 'egzaminów'],
+  test: ['test', 'testy', 'testów'],
+  event: ['wydarzenie', 'wydarzenia', 'wydarzeń'],
+};
+
+/** "2 zadania, 1 egzamin – odhaczone 1 z 3" — what a day of the calendar holds. */
 function planSummary(plans: DayPlans): string {
-  const total = plans.tasks + plans.meetings;
-  if (total === 0) return 'nic nie zaplanowano';
-  const parts = [
-    plans.tasks > 0 ? countLabel(plans.tasks, TASKS) : null,
-    plans.meetings > 0 ? countLabel(plans.meetings, MEETINGS) : null,
-  ].filter((part) => part !== null);
-  const done = plans.tasksDone + plans.meetingsDone;
+  const kinds = PLAN_KINDS.filter((kind) => plans.planned[kind] > 0);
+  if (kinds.length === 0) return 'nic nie zaplanowano';
+  const parts = kinds.map((kind) => countLabel(plans.planned[kind], PLAN_COUNTS[kind]));
+  const total = kinds.reduce((sum, kind) => sum + plans.planned[kind], 0);
+  const done = kinds.reduce((sum, kind) => sum + plans.done[kind], 0);
   if (done === 0) return parts.join(', ');
   const ticked = done === total ? 'wszystko odhaczone' : `odhaczone ${done} z ${total}`;
   return `${parts.join(', ')} – ${ticked}`;
@@ -769,6 +781,321 @@ const roomStatus: Readonly<Record<RoomStatus, string>> = {
 };
 
 /** Every text the player sees. Keeping them here makes wording changes (and translations) easy. */
+
+const CARDS: PluralForms = ['karta', 'karty', 'kart'];
+const FLASHCARDS: PluralForms = ['fiszka', 'fiszki', 'fiszek'];
+/** Days of the week as after "na": "na środę" (0 = Sunday). */
+const WEEKDAYS_FOR = [
+  'niedzielę',
+  'poniedziałek',
+  'wtorek',
+  'środę',
+  'czwartek',
+  'piątek',
+  'sobotę',
+] as const;
+
+/** "dziś", "jutro", "za 3 dni" — or, looking back, "wczoraj", "5 dni temu". */
+function countdown(day: DayKey, today: DayKey): string {
+  const days = daysBetween(today, day);
+  if (days === 0) return 'dziś';
+  if (days === 1) return 'jutro';
+  if (days === 2) return 'pojutrze';
+  if (days === -1) return 'wczoraj';
+  return days > 0 ? `za ${countLabel(days, DAYS)}` : `${countLabel(-days, DAYS)} temu`;
+}
+
+/** By when a task is to be done: "na dziś", "na piątek", "na 18 grudnia", "2 dni po terminie". */
+function taskDue(day: DayKey, today: DayKey): string {
+  const days = daysBetween(today, day);
+  if (days < 0) return `${countLabel(-days, DAYS)} po terminie`;
+  if (days === 0) return 'na dziś';
+  if (days === 1) return 'na jutro';
+  if (days < 7) return `na ${WEEKDAYS_FOR[weekdayOf(day)]}`;
+  return `na ${formatCalendarDate(day, today)}`;
+}
+
+/** "3 z 8 tematów" */
+function topicsOf(done: number, total: number): string {
+  return `${done} z ${total} ${total === 1 ? 'tematu' : 'tematów'}`;
+}
+
+/** Whole percent of a share, 0 for nothing at all. */
+function percentOf(done: number, total: number): number {
+  return total === 0 ? 0 : Math.round((done / total) * 100);
+}
+
+const book = {
+  title: 'Księga Alchemika',
+  /** On the tag by the shelf: short, so it fits beside Pufek on a phone. */
+  spot: 'Księga',
+  spotLabel: (due: number) =>
+    due > 0
+      ? `Księga Alchemika – ${countLabel(due, CARDS)} do powtórki`
+      : 'Księga Alchemika – fiszki, zadania, notatki i terminy',
+  close: 'Zamknij księgę',
+  dateLine: (weekday: string, date: string) => `${weekday}, ${date}`,
+  searchLabel: 'Szukaj w księdze',
+  searchPlaceholder: 'Szukaj w księdze…',
+  clearSearch: 'Wyczyść szukanie',
+  streak: (days: number) => (days === 0 ? 'Zacznij serię' : `${countLabel(days, DAYS)} z rzędu`),
+  streakLabel: (days: number) =>
+    days === 0
+      ? 'Seria nauki: jeszcze się nie zaczęła'
+      : `Seria nauki: ${countLabel(days, DAYS)} z rzędu`,
+  chapters: 'Rozdziały księgi',
+  tabs: {
+    today: 'Dziś',
+    flashcards: 'Fiszki',
+    tasks: 'Zadania',
+    notes: 'Notatki',
+    dates: 'Terminy',
+    progress: 'Postęp',
+  },
+  undo: 'Cofnij',
+  save: 'Zapisz',
+  cancel: 'Anuluj',
+  edit: (what: string) => `Zmień: ${what}`,
+  remove: (what: string) => `Usuń: ${what}`,
+  removed: (what: string) => `Usunięto „${what}”.`,
+  crossOut: (what: string) => `Wykreśl: ${what}`,
+  crossedOut: (what: string) => `Wykreślono „${what}”.`,
+  full: 'Tu nie ma już miejsca – usuń coś starego, by dopisać nowe.',
+  optional: '(nieobowiązkowo)',
+  collapse: 'Zwiń',
+  countdown,
+  taskDue,
+  /** On the leaf of a tear-off calendar: "gru". */
+  monthsShort: ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'],
+  wholeDay: 'cały dzień',
+  when: 'Kiedy?',
+  quickDays: { today: 'Dziś', tomorrow: 'Jutro', week: 'Za tydzień' },
+
+  today: {
+    planHeading: (date: string) => `Plan dnia • ${date}`,
+    knowledgeHeading: 'Nauka i baza wiedzy',
+    tasks: 'Zadania na dziś',
+    tasksDone: (done: number, total: number) =>
+      `${done}/${total} ukończone (${percentOf(done, total)}%)`,
+    tasksProgress: 'Zadania na dziś zrobione',
+    noTasks: 'Na dziś nic nie zaplanowano. Dopisz zadanie albo odpocznij!',
+    overdue: 'Zaległe',
+    addTask: 'Dodaj zadanie',
+    dates: 'Spotkania i wydarzenia',
+    noDates: 'Dziś żadnych spotkań ani sprawdzianów.',
+    newMeeting: 'Nowe spotkanie',
+    quickNote: 'Szybka notatka',
+    noQuickNote: 'Przypnij notatkę pinezką, a zawsze będzie tu pod ręką.',
+    pinNote: 'Przypnij notatkę',
+    decks: 'Talie fiszek',
+    due: (cards: number) =>
+      cards === 0
+        ? 'Na dziś wszystko powtórzone!'
+        : `${countLabel(cards, CARDS)} do powtórki na dziś`,
+    deckDue: (name: string, cards: number) => `${name} (${cards})`,
+    start: 'Rozpocznij naukę',
+    newDeck: 'Nowa talia',
+    noDecks: 'Załóż pierwszą talię i dopisz do niej fiszki.',
+    upcoming: 'Najbliższe terminy',
+    noUpcoming: 'Żadnych terminów na horyzoncie.',
+    projects: 'Postęp nauki',
+    noProjects: 'Rozpisz naukę na tematy w projekcie i odhaczaj, co już umiesz.',
+    notebook: 'Notatnik',
+    noNotes: 'Pusto. Zapisz coś, o czym chcesz pamiętać.',
+    newNote: 'Utwórz notatkę',
+    more: (count: number) => `i jeszcze ${count}…`,
+    addBlock: 'Dodaj nowy klocek',
+    addBlockHint: 'Co chcesz teraz dodać do księgi?',
+    blocks: {
+      task: 'Zadanie',
+      date: 'Termin',
+      note: 'Notatka',
+      card: 'Fiszka',
+      project: 'Projekt',
+    },
+  },
+
+  tasks: {
+    heading: 'Zadania',
+    subheading: 'Najbliższe na górze',
+    priorities: {
+      high: 'Bardzo ważne',
+      normal: 'Ważne',
+      low: 'Mało ważne',
+    } satisfies Record<PlanPriority, string>,
+    emptyGroup: 'Nic tu nie czeka.',
+    done: (count: number) => `Zrobione (${count})`,
+    form: {
+      heading: 'Nowe zadanie',
+      editHeading: 'Zmień zadanie',
+      what: 'Co trzeba zrobić?',
+      placeholder: 'Np. przeczytać rozdział 4',
+      priority: 'Jak ważne?',
+      add: 'Dodaj zadanie',
+    },
+    add: 'Dodaj zadanie',
+  },
+
+  dates: {
+    heading: 'Terminy',
+    subheading: 'Egzaminy, testy i spotkania',
+    week: 'Najbliższe 7 dni',
+    noWeek: 'Ten tydzień jest wolny od terminów.',
+    later: 'Później',
+    past: (count: number) => `Minione (${count})`,
+    empty: 'Wpisz egzamin, test albo spotkanie, a księga policzy, ile dni zostało.',
+    add: 'Dodaj termin',
+    form: {
+      heading: 'Nowy termin',
+      editHeading: 'Zmień termin',
+      kind: 'Co to za termin?',
+      what: 'Co?',
+      from: 'Od godziny',
+      to: 'Do godziny',
+      endBeforeStart: 'Koniec musi być później niż początek.',
+      add: 'Dodaj termin',
+    },
+  },
+
+  notes: {
+    heading: 'Notatki',
+    subheading: 'Krótko, żeby nie zapomnieć',
+    pinned: 'Przypięte',
+    others: 'Pozostałe',
+    empty: 'Tu zapiszesz krótkie notatki – wszystko, o czym łatwo zapomnieć.',
+    pin: 'Przypnij',
+    unpin: 'Odepnij',
+    pinLabel: (pinned: boolean, text: string) => `${pinned ? 'Odepnij' : 'Przypnij'}: ${text}`,
+    add: 'Dodaj notatkę',
+    form: {
+      heading: 'Nowa notatka',
+      editHeading: 'Zmień notatkę',
+      text: 'Treść',
+      placeholder: 'Np. oddać książkę do biblioteki w piątek',
+      color: 'Kolor karteczki',
+      pinned: 'Przypnij jako szybką notatkę',
+      add: 'Zapisz notatkę',
+    },
+    colors: {
+      yellow: 'Żółta',
+      pink: 'Różowa',
+      green: 'Zielona',
+      blue: 'Niebieska',
+    } satisfies Record<NoteColor, string>,
+  },
+
+  flashcards: {
+    heading: 'Fiszki',
+    subheading: 'Powtórki wtedy, kiedy trzeba',
+    decks: 'Twoje talie',
+    noDecks: 'Nie masz jeszcze talii. Załóż pierwszą – np. „Angielski: słówka”.',
+    deckMeta: (cards: number, due: number) =>
+      `${countLabel(cards, FLASHCARDS)} · do powtórki: ${due}`,
+    known: (known: number, total: number) => `Opanowane: ${known} z ${total}`,
+    openDeck: (name: string) => `Otwórz talię ${name}`,
+    allDecks: 'Wszystkie talie',
+    pickDeck: 'Wybierz talię z listy, żeby zobaczyć jej fiszki.',
+    learn: (due: number) => (due > 0 ? `Ucz się (${due})` : 'Nic do powtórki'),
+    learnAll: (due: number) => `Powtórz wszystko (${due})`,
+    deckForm: {
+      name: 'Nazwa talii',
+      placeholder: 'Np. Angielski: słówka',
+      add: 'Załóż talię',
+      rename: 'Zmień nazwę talii',
+    },
+    removeDeck: 'Usuń talię',
+    cards: (count: number) => `Fiszki w talii (${count})`,
+    noCards: 'Talia jest pusta – dopisz pierwszą fiszkę.',
+    cardForm: {
+      heading: 'Nowa fiszka',
+      editHeading: 'Zmień fiszkę',
+      front: 'Pytanie (przód)',
+      frontPlaceholder: 'Np. apple',
+      back: 'Odpowiedź (tył)',
+      backPlaceholder: 'Np. jabłko',
+      add: 'Dodaj fiszkę',
+    },
+    stage: {
+      new: 'nowa',
+      learning: 'w nauce',
+      known: 'opanowana',
+    } satisfies Record<CardStage, string>,
+    next: (when: string) => `powtórka: ${when}`,
+    review: {
+      title: (deck: string | null) => (deck ? `Nauka: ${deck}` : 'Nauka: wszystkie talie'),
+      progress: (index: number, total: number) => `Fiszka ${index} z ${total}`,
+      question: 'Pytanie',
+      answer: 'Odpowiedź',
+      show: 'Pokaż odpowiedź',
+      howWell: 'Jak poszło?',
+      recall: {
+        again: 'Nie pamiętam',
+        hard: 'Trudne',
+        good: 'Pamiętam',
+      } satisfies Record<Recall, string>,
+      after: (days: number) => (days === 0 ? 'jeszcze dziś' : `za ${countLabel(days, DAYS)}`),
+      finished: 'Wszystko powtórzone!',
+      finishedText: (cards: number) =>
+        `Dziś przerobione: ${countLabel(cards, FLASHCARDS)}. Wróć jutro – księga przypomni, co odświeżyć.`,
+      nothing: 'Na dziś nic do powtórki. Brawo!',
+      end: 'Zakończ naukę',
+    },
+  },
+
+  progress: {
+    heading: 'Postęp',
+    subheading: 'Projekty rozpisane na tematy',
+    projects: 'Projekty nauki',
+    empty: 'Utwórz projekt, rozpisz go na tematy i odhaczaj te, które już umiesz.',
+    pickProject: 'Wybierz projekt z listy, żeby zobaczyć jego tematy.',
+    allProjects: 'Wszystkie projekty',
+    openProject: (name: string) => `Otwórz projekt ${name}`,
+    topics: topicsOf,
+    percent: (done: number, total: number) => `${percentOf(done, total)}%`,
+    progressLabel: (name: string) => `Postęp: ${name}`,
+    deadline: (date: string, left: string) => `do ${date} · ${left}`,
+    complete: 'Brawo, wszystko opanowane!',
+    topicsHeading: 'Tematy',
+    noTopics: 'Dopisz pierwszy temat projektu.',
+    learned: 'umiem',
+    addTopic: 'Dodaj temat',
+    addTopicLabel: 'Nowy temat',
+    addTopicPlaceholder: 'Np. Genetyka',
+    renameTopic: (title: string) => `Zmień temat: ${title}`,
+    form: {
+      heading: 'Nowy projekt',
+      editHeading: 'Zmień projekt',
+      name: 'Nazwa projektu',
+      placeholder: 'Np. Matura z biologii',
+      color: 'Kolor',
+      deadline: 'Do kiedy?',
+      topics: 'Tematy – każdy w osobnej linii',
+      topicsPlaceholder: 'Komórka\nGenetyka\nEwolucja',
+      add: 'Utwórz projekt',
+    },
+    colors: {
+      gold: 'Złoty',
+      green: 'Zielony',
+      blue: 'Niebieski',
+      purple: 'Fioletowy',
+      rose: 'Różany',
+    } satisfies Record<ProjectColor, string>,
+    removeProject: 'Usuń projekt',
+    editProject: 'Zmień projekt',
+  },
+
+  search: {
+    heading: 'Wyniki szukania',
+    found: (count: number, query: string) =>
+      count === 0 ? `Nic nie pasuje do „${query}”.` : `Pasuje do „${query}”: ${count}`,
+    tooShort: 'Wpisz co najmniej 2 litery.',
+    inDeck: (name: string) => `talia „${name}”`,
+    inProject: (name: string) => `projekt „${name}”`,
+    deck: 'talia',
+    project: 'projekt',
+  },
+} as const;
+
 export const pl = {
   appName: 'Skupiaki',
   houseName: 'Ostoja Pufka',
@@ -871,12 +1198,14 @@ export const pl = {
     dayMissed: 'bez nauki',
   },
 
+  book,
+
   calendar: {
     spot: 'Kalendarz',
     spotLabel: (open: number) =>
       open > 0
         ? `Kalendarz – na dziś ${countLabel(open, MATTERS)} do odhaczenia`
-        : 'Kalendarz – zadania i spotkania',
+        : 'Kalendarz – zadania i terminy',
     chipLabel: (date: string, open: number) => {
       const todo = open > 0 ? ` (${countLabel(open, MATTERS)} do odhaczenia)` : '';
       return `Dziś ${date} – otwórz kalendarz${todo}`;
@@ -897,8 +1226,14 @@ export const pl = {
     nothingPlanned: 'Nic nie zaplanowano',
     more: (count: number) => `i jeszcze ${count}…`,
     todayMark: 'dziś',
-    kinds: { task: 'Zadanie', meeting: 'Spotkanie' } satisfies Record<PlanKind, string>,
-    emptyDay: 'Ten dzień jest jeszcze wolny. Dopisz zadanie albo spotkanie.',
+    kinds: {
+      task: 'Zadanie',
+      meeting: 'Spotkanie',
+      exam: 'Egzamin',
+      test: 'Test',
+      event: 'Wydarzenie',
+    } satisfies Record<PlanKind, string>,
+    emptyDay: 'Ten dzień jest jeszcze wolny. Dopisz zadanie, spotkanie albo egzamin.',
     listLabel: (day: string) => `Plany na ${day}`,
     remove: (title: string) => `Wykreśl: ${title}`,
     removed: (title: string) => `Wykreślono „${title}”.`,
@@ -910,6 +1245,9 @@ export const pl = {
       placeholder: {
         task: 'Np. powtórzyć słówka',
         meeting: 'Np. spotkanie z Olą',
+        exam: 'Np. egzamin z matematyki',
+        test: 'Np. sprawdzian z chemii',
+        event: 'Np. urodziny Kuby',
       } satisfies Record<PlanKind, string>,
       time: 'Godzina',
       optional: '(nieobowiązkowo)',

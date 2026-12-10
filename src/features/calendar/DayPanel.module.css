@@ -205,7 +205,7 @@
 
 .kinds {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(6, 1fr);
   gap: 8px;
 }
 
@@ -223,6 +223,20 @@
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* a task and a meeting on the first row, the three other dates below, smaller */
+.kindOption:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+
+.kindOption:nth-child(n + 3) {
+  grid-column: span 2;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 52px;
+  padding: 4px 6px;
+  font-size: 13px;
 }
 
 .kindOn {

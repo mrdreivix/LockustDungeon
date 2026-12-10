@@ -1,0 +1,129 @@
+/* Shared by the chapters of the book: sections, forms and lines being edited. */
+
+.section {
+  margin-top: 18px;
+}
+
+.section:first-child {
+  margin-top: 0;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+}
+
+.editing {
+  padding: 10px 8px 12px;
+  border-radius: 12px;
+  background: rgba(251, 230, 181, 0.35);
+}
+
+.timeRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.timeInput {
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+
+.timeInput:disabled {
+  opacity: 0.5;
+}
+
+.error {
+  margin: -4px 0 0;
+  color: #b23c26;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.dateRow {
+  align-items: center;
+}
+
+.dateTitle {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.dateTitle > svg {
+  align-self: center;
+}
+
+.dateMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+}
+
+/* where a chapter's second page waits for something to be picked on the first one */
+.pickHint {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 40px 16px;
+  color: #957b5f;
+  font: 400 15px/1.45 var(--font-hand);
+  text-align: center;
+}
+
+.pickHint svg {
+  color: #c9ab7b;
+}
+
+.back {
+  margin: -4px 0 10px -6px;
+}
+
+.backIcon {
+  margin-right: -2px;
+}
+
+.detailHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 12px;
+}
+
+.detailTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: #3f2a1c;
+  font: 700 18px/1.25 var(--font-display);
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.detailMeta {
+  width: 100%;
+  margin: 0;
+  color: var(--book-ink-soft);
+  font-size: 12.5px;
+}
+
+.rowLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.inlineForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inlineForm > :first-child {
+  flex: 1 1 170px;
+  min-width: 0;
+}

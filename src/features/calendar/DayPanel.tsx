@@ -7,7 +7,12 @@ import {
   type PlanKind,
 } from '../../domain/planner';
 import type { DayKey } from '../../domain/time';
-import { formatCalendarDate, formatCalendarDay, formatCalendarHeading } from '../../i18n/format';
+import {
+  formatCalendarDate,
+  formatCalendarDay,
+  formatCalendarHeading,
+  formatTimeRange,
+} from '../../i18n/format';
 import { pl } from '../../i18n/pl';
 import { Button } from '../../ui/Button';
 import { cx } from '../../ui/cx';
@@ -108,7 +113,9 @@ export function DayPanel({
                   className={styles.kind}
                 />
                 <span className={styles.text}>
-                  {item.time && <span className={styles.time}>{item.time}</span>}
+                  {item.time && (
+                    <span className={styles.time}>{formatTimeRange(item.time, item.endTime)}</span>
+                  )}
                   <span className={styles.title}>{item.title}</span>
                   <span className="sr-only">
                     {' – '}
