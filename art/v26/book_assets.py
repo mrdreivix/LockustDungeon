@@ -36,7 +36,11 @@ SHADOW_INK = np.array([30, 45, 70], np.float32)  # the colour shadows are kept i
 # pages and the margin lines stay
 LEFT_PAGE = (222, 330, 1142, 1600)
 RIGHT_PAGE = (1200, 330, 2118, 1602)
-TABS = (2140, 330, 2262, 1562)
+# under the tabs: the page edges (to x 2216) and the leather (to 2246); the cover's outer edge
+# beyond stays as drawn
+TABS = (2140, 336, 2246, 1556)
+EDGES_END = 2216
+EDGE_FADE = 16  # rows over which the rebuilt edges fade into the drawn ones, at both ends
 
 # the decorations inside them, put back on the new paper (box, median size for the old paper)
 DECORATIONS = [
@@ -115,10 +119,20 @@ def empty_book(design):
         strength = np.clip((1 - ratio.min(axis=2, keepdims=True) - 0.025) / 0.05, 0, 1)
         paper[y0:y1, x0:x1] *= 1 - strength * (1 - ratio)
 
-    # the right edge under the tabs: a clean row of page edges and leather (between two tabs)
-    profile = img[748:751, 2140:2262].mean(axis=0)
-    for y in range(TABS[1], TABS[3]):
-        paper[y, 2140:2262] = profile + noise[y, 2140:2262, None] * 0.8
+    # the right edge under the tabs. The page edges: the rows just above the first tab and just
+    # below the last one, blended down the side — so they meet the curved edges at both corners
+    # without a seam. The leather: a clean row between two tabs.
+    x0, y0, x1, y1 = TABS
+    top = img[y0:y0 + 4, x0:EDGES_END].mean(axis=0)
+    bottom = img[y1 - 4:y1, x0:EDGES_END].mean(axis=0)
+    leather = img[748:751, EDGES_END:x1].mean(axis=0)
+    for y in range(y0, y1):
+        t = (y - y0) / (y1 - 1 - y0)
+        edges = top * (1 - t) + bottom * t + noise[y, x0:EDGES_END, None] * 0.8
+        # at both ends the drawn edges (still clear of the tabs there) fade into the rebuilt ones
+        keep = max(0.0, 1 - (y - y0) / EDGE_FADE, 1 - (y1 - 1 - y) / EDGE_FADE)
+        paper[y, x0:EDGES_END] = img[y, x0:EDGES_END] * keep + edges * (1 - keep)
+        paper[y, EDGES_END:x1] = leather + noise[y, EDGES_END:x1, None] * 0.8
 
     # the right-hand gold corners, half hidden by the tabs: the left-hand ones, mirrored
     for y0, y1 in ((225, 470), (1468, 1712)):
@@ -129,6 +143,9 @@ def empty_book(design):
         paper[y0:y1, X0:X1] = paper[y0:y1, X0:X1] * (1 - alpha) + left[:, ::-1] * alpha
         mask[y0:y1, X0:X1] = np.maximum(mask[y0:y1, X0:X1], (alpha[..., 0] * 255).astype(np.uint8))
 
+    # outside what was rebuilt the drawing stays as it was, so the soft edge of the rebuilt
+    # parts blends them with the drawing itself (not with the paper fill)
+    paper[mask == 0] = img[mask == 0]
     soft = cv2.GaussianBlur(mask.astype(np.float32) / 255, (0, 0), 2)[..., None]
     return np.clip(img * (1 - soft) + paper * soft, 0, 255).astype(np.uint8)
 
