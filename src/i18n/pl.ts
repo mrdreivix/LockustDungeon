@@ -3,11 +3,37 @@ import type { GearId, GearSlot, GearStats } from '../domain/armory';
 import type { CraftingStation, IngredientId, RecipeId } from '../domain/crafting';
 import type { FloorStatus, LandId, RoomKind } from '../domain/dungeon';
 import type { RoomId, RoomStatus, UnlockRule } from '../domain/house';
+import {
+  ACHIEVEMENT_XP,
+  FOCUS_BONUSES,
+  FOCUS_BONUSES_PER_DAY,
+  FULL_STUDY_PER_DAY,
+  MAX_STUDY_PER_DAY,
+  NEW_FLOOR_XP,
+  NOTE_MIN_SESSION,
+  NOTE_XP,
+  NOTES_PER_DAY,
+  PLAN_XP,
+  PLANS_PER_DAY,
+  ROOM_XP,
+  STREAK_BONUS_MAX,
+  STREAK_BONUS_STEP,
+  XP_PER_MINUTE,
+  type XpSource,
+} from '../domain/level';
 import { MIN_SAVED_SESSION } from '../domain/rewards';
 import { MINUTE } from '../domain/time';
 import type { DayPlans, PlanKind } from '../domain/planner';
 import type { CosmeticId, OutfitSlot } from '../domain/wardrobe';
-import { countLabel, formatDuration, NBSP, pluralPl, type PluralForms } from './format';
+import {
+  countLabel,
+  formatDate,
+  formatDuration,
+  formatNumber,
+  NBSP,
+  pluralPl,
+  type PluralForms,
+} from './format';
 
 const POINTS: PluralForms = ['punkt', 'punkty', 'punktów'];
 const KEYS: PluralForms = ['klucz', 'klucze', 'kluczy'];
@@ -649,6 +675,93 @@ const dungeon = {
   },
 };
 
+const XP = 'pkt';
+
+/** "5%" — a share as Polish percent. */
+function percent(share: number): string {
+  return `${Math.round(share * 100)}%`;
+}
+
+interface XpSourceCopy {
+  readonly name: string;
+  /** How the points come, with the limits — the rules, in a sentence or two. */
+  readonly rule: string;
+}
+
+const level = {
+  title: 'Twój poziom',
+  description: 'Rośnie razem z Twoją nauką.',
+  /** The badge in the top bar, for screen readers. */
+  badge: (level: number) => `Twój poziom: ${level}. Pokaż szczegóły`,
+  plaqueTitle: (level: number) => `Poziom ${level}`,
+  /** "1240 / 1500 pkt – do poziomu 8 brakuje 260" */
+  plaqueText: (xp: number, to: number, next: number) =>
+    `${formatNumber(xp)} / ${formatNumber(to)}${NBSP}${XP} – do poziomu ${next} brakuje ${formatNumber(to - xp)}`,
+  progressLabel: 'Postęp do następnego poziomu',
+  todayTitle: 'Dziś',
+  todayXp: (xp: number) =>
+    xp > 0 ? `+${formatNumber(xp)}${NBSP}${XP} doświadczenia` : 'Dziś jeszcze bez punktów.',
+  /** How a further minute of study counts today, with the time it still counts like that. */
+  rate: {
+    full: (leftMs: number) =>
+      `Nauka liczy się dziś w całości jeszcze przez ${formatDuration(leftMs)}.`,
+    half: (leftMs: number) =>
+      `Po ${formatDuration(FULL_STUDY_PER_DAY)} nauki minuta daje już pół punktu – jeszcze przez ${formatDuration(leftMs)}.`,
+    none: `Ponad ${formatDuration(MAX_STUDY_PER_DAY)} nauki: na dziś czas już nie dodaje punktów. Jutro znowu w całości – odpocznij!`,
+  },
+  sourcesTitle: 'Skąd masz doświadczenie',
+  sources: {
+    study: {
+      name: 'Nauka',
+      rule: `${XP_PER_MINUTE}${NBSP}${XP} za każdą minutę nauki. Dziennie do ${formatDuration(FULL_STUDY_PER_DAY)} w całości, potem do ${formatDuration(MAX_STUDY_PER_DAY)} po pół punktu, a ponad to już nic.`,
+    },
+    streak: {
+      name: 'Seria dni',
+      rule: `Ogień w kominku dodaje ${percent(STREAK_BONUS_STEP)} do punktów za naukę za każdy kolejny dzień serii – najwyżej ${percent(STREAK_BONUS_MAX)}.`,
+    },
+    focus: {
+      name: 'Skupienie',
+      rule: `Za długą sesję: ${[...FOCUS_BONUSES]
+        .reverse()
+        .map((bonus) => `od ${formatDuration(bonus.minMs)} +${bonus.xp}`)
+        .join(', ')} (najwyżej ${FOCUS_BONUSES_PER_DAY} sesji dziennie).`,
+    },
+    notes: {
+      name: 'Opisy sesji',
+      rule: `+${NOTE_XP} za opis, nad czym pracujesz, w sesji od ${formatDuration(NOTE_MIN_SESSION)} (najwyżej ${NOTES_PER_DAY} dziennie).`,
+    },
+    plans: {
+      name: 'Plany',
+      rule: `+${PLAN_XP} za odhaczone zadanie albo spotkanie z kalendarza, wpisane najpóźniej w jego dniu (najwyżej ${PLANS_PER_DAY} dziennie).`,
+    },
+    achievements: {
+      name: 'Osiągnięcia',
+      rule: `+${ACHIEVEMENT_XP} za każde zdobyte osiągnięcie.`,
+    },
+    dungeon: {
+      name: 'Lochy',
+      rule: `+${ROOM_XP} za każdą zbadaną komnatę i +${NEW_FLOOR_XP} za zejście na nowy poziom lochów.`,
+    },
+  } satisfies Readonly<Record<XpSource, XpSourceCopy>>,
+  points: (xp: number) => `${formatNumber(xp)}${NBSP}${XP}`,
+  fairPlay:
+    'Poziom pokazuje prawdziwy postęp: zapomniany stoper, setki minutowych sesji czy zadania dopisane po fakcie nic tu nie dadzą.',
+  reachedTitle: 'Ostatnie awanse',
+  reached: (level: number) => `Poziom ${level}`,
+  reachedOn: (at: number) => formatDate(at),
+  firstLevelUp: (xp: number) => `Pierwszy awans, na poziom 2, po ${formatNumber(xp)}${NBSP}${XP}.`,
+  /** In the session summary. */
+  gained: (xp: number) => `+${formatNumber(xp)}${NBSP}${XP} doświadczenia`,
+  levelUp: (level: number) => `Awans! Masz teraz poziom ${level}.`,
+  toNext: (left: number, next: number) =>
+    `Do poziomu ${next} brakuje ${formatNumber(left)}${NBSP}${XP}.`,
+  noteHint: `Opis sesji to +${NOTE_XP}${NBSP}${XP} doświadczenia.`,
+  /** In the Chronicle. */
+  name: 'Twój poziom',
+  hint: (level: number, left: number) =>
+    `Poziom ${level} · do następnego ${formatNumber(left)}${NBSP}${XP}`,
+};
+
 const roomStatus: Readonly<Record<RoomStatus, string>> = {
   available: 'Otwarte',
   locked: 'Zamknięte',
@@ -667,6 +780,7 @@ export const pl = {
   rack,
   chest,
   dungeon,
+  level,
   roomStatus,
   crafting,
 

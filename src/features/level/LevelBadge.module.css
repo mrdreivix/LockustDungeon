@@ -1,0 +1,64 @@
+.badge {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.rim {
+  stroke-width: 2;
+}
+
+.track,
+.ring {
+  fill: none;
+  stroke-width: 6;
+}
+
+.ring {
+  stroke: #ffc93c;
+  stroke-linecap: round;
+}
+
+.number {
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+/* on the dark top bar, like the other pills */
+.hud .rim {
+  fill: var(--color-hud);
+  stroke: none;
+}
+
+.hud .track {
+  stroke: rgba(255, 255, 255, 0.16);
+}
+
+.hud .disc {
+  fill: #2a1e46;
+}
+
+.hud .number {
+  fill: var(--color-hud-ink);
+}
+
+/* a little gold medal for parchment, in the colours of the purple plaque */
+.medal .rim {
+  fill: #e3a947;
+  stroke: #4b2511;
+}
+
+.medal .track {
+  stroke: #7a4a1f;
+  stroke-opacity: 0.45;
+}
+
+.medal .disc {
+  fill: #2f2450;
+  stroke: #4b2511;
+  stroke-width: 1.5;
+}
+
+.medal .number {
+  fill: #f5d8a2;
+}

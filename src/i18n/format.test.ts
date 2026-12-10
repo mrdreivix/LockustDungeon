@@ -10,6 +10,7 @@ import {
   formatDate,
   formatDayHeading,
   formatDuration,
+  formatNumber,
   monthName,
   NBSP,
   pluralPl,
@@ -39,6 +40,14 @@ describe('pluralPl', () => {
 
   it('builds count labels', () => {
     assert.equal(countLabel(3, POINTS), `3${NBSP}punkty`);
+  });
+});
+
+describe('formatNumber', () => {
+  it('groups digits only from five of them, with a non-breaking space', () => {
+    assert.equal(formatNumber(980), '980');
+    assert.equal(formatNumber(1240), '1240');
+    assert.equal(formatNumber(12345), '12\u00A0345');
   });
 });
 

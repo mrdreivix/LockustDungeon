@@ -1,11 +1,11 @@
 # Skupiaki
 
 Przytulna gra, która motywuje do nauki. Stworek Pufek mieszka w domu z kominkiem,
-a każda minuta Twojej nauki daje mu nagrody. To wersja **0.23.0**: malowany salon ze stoperem,
+a każda minuta Twojej nauki daje mu nagrody. To wersja **0.24.0**: malowany salon ze stoperem,
 w którym rzeczy reagują na kursor (albo dotknięcie), malowane pokoje, które otwierają się
 w miarę nauki, i dom, który za dnia i w nocy wygląda tak jak niebo za oknem — z żywymi
-miniaturkami wszystkich pokoi. Skrzynia w zbrojowni ma teraz malowane okno w drewnianej ramie
-i mieści do 20 rzeczy.
+miniaturkami wszystkich pokoi. Skrzynia w zbrojowni ma malowane okno w drewnianej ramie
+i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
 
 ## Co już działa
 
@@ -88,6 +88,16 @@ i mieści do 20 rzeczy.
 - **Seria dni = ogień w kominku** — dzień liczy się do serii od 5 minut nauki.
   Im dłuższa seria, tym większy ogień (żar → mały → równy → buzujący).
 - **Historia nauki** — każda sesja zapisuje opis, który można poprawić w podsumowaniu.
+- **Poziom gracza** — rośnie z punktami doświadczenia za czas nauki, serię dni, długie sesje,
+  opisy sesji, odhaczone plany z kalendarza, osiągnięcia i komnaty w lochach. Reguły pilnują,
+  żeby poziom pokazywał prawdziwy postęp: czas liczy się w całości do 6 h dziennie (do 10 h po
+  pół punktu), premie wymagają dłuższych sesji, a drobne dodatki mają dzienne limity —
+  zapomniany stoper, setki minutowych sesji czy zadania dopisane po fakcie nic nie dają. Poziom
+  widać w okrągłej odznace w górnym pasku (złoty pierścień to droga do następnego); dotknięta
+  otwiera okno „Twój poziom” (w drewnianej ramie, jak skrzynia): postęp, punkty z dzisiaj,
+  wszystkie źródła punktów z zasadami i ostatnie awanse z datami. Podsumowanie sesji pokazuje,
+  ile punktów przyniosła sesja i czy był awans. Nagród za poziomy jeszcze nie ma. Poziom nie
+  jest zapisywany — liczy się z historii, kalendarza i lochów. Szczegóły: `docs/poziomy.md`.
 - **Kronika: osiągnięcia i księga** — malowany pokój (tablica medali, świece, pulpit
   z księgą, Pufek przed pulpitem). Tablica z medalami otwiera **osiągnięcia**: 23 medale w sześciu
   grupach (pierwsze kroki, czas nauki, sesje, nauka w jednym ciągu, dni z rzędu
@@ -231,6 +241,7 @@ src/
     music/                 muzyka w tle i jej przełącznik
     sound/                 dźwięki: wspólne wyjście audio, pętle, piski, arkusz dźwięków salonu
     calendar/              kalendarz z salonu: kartki miesięcy, plany na każdy dzień
+    level/                 poziom gracza: odznaka, okno „Twój poziom”, hak useLevel
   app/        powłoka aplikacji: układ i przełączanie ekranów
   i18n/       wszystkie teksty po polsku + odmiana liczebników i formaty czasu
   styles/     tokeny (kolory, zaokrąglenia), style globalne, czcionki
@@ -313,8 +324,20 @@ tytule (style w `src/ui/Sheet.module.css`, obrazki w `src/assets/sheet/`). Obraz
 przekazuje się w `art`. Każde inne okno może wyglądać tak samo — wystarczy mu dać
 `look="framed"`. Rama to jeden obrazek cięty na dziewięć części (CSS `border-image`): narożniki
 z okuciami mają stały rozmiar, a boki i środek się rozciągają, więc okno może mieć dowolną
-wysokość. Tak samo zrobiona jest fioletowa tabliczka w skrzyni. Jak to wycięto z projektu
-gracza: `docs/grafiki-tla.md`, sekcja „Okno skrzyni”.
+wysokość. Tak samo zrobiona jest fioletowa tabliczka (`src/ui/Plaque.tsx`: duży napis, linijka
+szczegółów i ewentualnie pasek postępu) — jest w skrzyni i w oknie poziomu. Jak to wycięto
+z projektu gracza: `docs/grafiki-tla.md`, sekcja „Okno skrzyni”.
+
+### Poziom gracza
+
+Reguły są w `src/domain/level.ts`: ile punktów za co i jakie dzienne granice (stałe na górze
+pliku), krzywa poziomów (`xpForLevel`) i `playerLevel`, które liczy poziom z historii,
+kalendarza i lochów. Nowe źródło punktów to nowy `XpSource`, jego punkty w `xpGains`, nazwa
+i zasada w `pl.level.sources` (`src/i18n/pl.ts`) i ikona w `src/features/level/LevelIcons.tsx`.
+Opisy zasad w grze składają się ze stałych, więc zmiana liczby zmienia też tekst. Poziom nie
+jest zapisywany, więc po zmianie reguł gracze od razu mają poziom liczony po nowemu. Testy
+w `level.test.ts` pilnują granic i ochrony przed oszukiwaniem; zasady, tempo i pomysły na
+nagrody: `docs/poziomy.md`.
 
 ### Nowe osiągnięcie
 
@@ -406,6 +429,7 @@ Kolory, zaokrąglenia i cienie interfejsu są w `src/styles/tokens.css`.
 - **Malowane stroje** — rzeczy z szafy, zbroje i talizmany na malowanym Pufku (np. jako
   malowane nakładki na kawałki z `paintedPufek.ts`), a może też inne pozy (machanie,
   mieszanie chochlą, pisanie piórem).
+- **Nagrody za poziomy** — np. rzeczy do szafy, ozdoby w domu, tytuły (`docs/poziomy.md`).
 - **Trening stworka** — wydawanie punktów na statystyki (malowany Pufek ich jeszcze nie
   pokazuje).
 - **Kalendarz** — plany powtarzane co tydzień, przenoszenie na inny dzień, sesja nauki

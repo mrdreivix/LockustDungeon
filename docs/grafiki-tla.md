@@ -27,8 +27,8 @@ Co już jest (wszystko wygenerowane w Gemini):
 | `src/assets/rooms/cellar.webp`               | Piwnica                                                                    |
 | `src/assets/house/day.webp`, `night.webp`    | mapa domu w dzień i w nocy                                                 |
 | `src/assets/pufek/pufek-*.webp`              | Pufek na stojąco, pocięty na kawałki (z `docs/pufek.png`)                  |
-| `src/assets/sheet/*.webp`                    | okno w ramie: rama z pergaminem, złoty przycisk zamknięcia, gwiazdki       |
-| `src/assets/chest/*.webp`                    | okno skrzyni: skrzynia przy tytule, tabliczka, kafelki miejsc              |
+| `src/assets/sheet/*.webp`                    | okno w ramie: rama z pergaminem, złoty przycisk, gwiazdki, tabliczka       |
+| `src/assets/chest/*.webp`                    | okno skrzyni: skrzynia przy tytule i kafelki miejsc                        |
 
 ## Pufek na obrazkach
 
@@ -325,9 +325,9 @@ Jak to działa:
    (cienie, poświaty), półprzezroczysta, z kolorem odjętym od papieru. Na pergaminie w grze
    wygląda więc tak jak w projekcie.
 3. **Co powstaje:** `sheet/frame.webp` (rama z pustym pergaminem), `sheet/close.webp`,
-   `sheet/sparkles.webp` (gwiazdki przy tytule), `chest/chest.webp`, `chest/plaque.webp`
-   (oba końce tabliczki z okuciami i między nimi pasek gładkich desek bez napisu),
-   `chest/space-free.webp`, `chest/space-filled.webp` (ten sam kafelek bez gwiazdek — pod
+   `sheet/sparkles.webp` (gwiazdki przy tytule), `sheet/plaque.webp` (oba końce tabliczki
+   z okuciami i między nimi pasek gładkich desek bez napisu — tabliczka jest wspólna,
+   `src/ui/Plaque.tsx`, ma ją też okno poziomu), `chest/chest.webp`, `chest/space-free.webp`, `chest/space-filled.webp` (ten sam kafelek bez gwiazdek — pod
    rzeczą w skrzyni) i `chest/space-locked.webp` (napis „po 13 h” zamalowany deskami).
 
 Rama i tabliczka są w CSS cięte na dziewięć części (`border-image`): narożniki trzymają okucia
