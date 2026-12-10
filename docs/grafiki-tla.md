@@ -114,15 +114,15 @@ i piec przesunęły się) — to nie szkodzi, pozycje animacji mierzy się na go
 3. Pozycje zmierzone na obrazku są stałymi na górze sceny (`src/render/scenes/kitchen.ts`):
    `CAULDRON` (gdzie stoi kocioł z Pufkiem), `FIRE`, `OVEN_WINDOW`, `KETTLE_SPOUT`,
    `KITCHEN_WINDOW` (szyby okna), `GLOWING_GLASS` i klikane prostokąty `KITCHEN_STATIONS`.
-4. Na wierzchu kod rysuje: Pufka za kotłem i chochlę, która sama miesza, bąbelki
-   w miksturze, migotanie ognia i iskry, parę z czajnika i naleśników, okno z niebem na
-   teraz (w dzień `kitchen-window-day.webp`, tak samo jak w salonie — patrz niżej) i śnieg za
-   nim, świecące mikstury i grzyby oraz blask piekarnika.
+4. Na wierzchu kod rysuje: Pufka za kotłem, bąbelki w miksturze, migotanie ognia i iskry,
+   parę z czajnika i naleśników, okno z niebem na teraz (w dzień `kitchen-window-day.webp`,
+   tak samo jak w salonie — patrz niżej) i śnieg za nim, świecące mikstury i grzyby oraz blask
+   piekarnika.
 
 Kocioł to osobny obrazek z przezroczystym tłem (303 × 342 px, rysowany 196 jednostek
 szerokości), bo Pufek stoi **za** nim. Wycięty z obrazka z Gemini, a drewnianą łyżkę
-usunięto (Pufek miesza własną chochlą). Na nim zmierzone są: oś kotła, powierzchnia mikstury
-(`POTION`) i miejsce stóp Pufka (`PUFEK`).
+usunięto (w kotle nic nie miesza, Pufek tylko zagląda do mikstury). Na nim zmierzone są: oś
+kotła, powierzchnia mikstury (`POTION`) i miejsce stóp Pufka (`PUFEK`).
 
 Przy podmianie obrazka wystarczy zmierzyć te pozycje na nowo (np. nakładając siatkę
 co 20 jednostek) — reszta gry się nie zmienia.

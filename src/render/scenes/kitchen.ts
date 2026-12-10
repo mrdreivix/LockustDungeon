@@ -2,14 +2,13 @@ import cauldronUrl from '../../assets/rooms/kitchen-cauldron.webp';
 import kitchenWindowDayUrl from '../../assets/rooms/kitchen-window-day.webp';
 import kitchenPaintingUrl from '../../assets/rooms/kitchen.webp';
 import type { CraftingStation } from '../../domain/crafting';
-import { bump, hash01, hashRange, loopPhase, LOOP, TAU, wave } from '../core/math';
+import { bump, hash01, hashRange, loopPhase, TAU, wave } from '../core/math';
 import {
   addGlow,
   circle,
   ellipse,
   fade,
   fill,
-  OUTLINE,
   sparkle,
   stroke,
   vignette,
@@ -228,9 +227,8 @@ function drawSteam(
 }
 
 /**
- * A bubbling potion stirred by a magic ladle, Pufek watching it — the potion station. Drawn
- * around the bottom centre of the cauldron's legs, so the whole group can be moved with
- * `CAULDRON`.
+ * A bubbling potion, Pufek watching it — the potion station. Drawn around the bottom centre
+ * of the cauldron's legs, so the whole group can be moved with `CAULDRON`.
  */
 function drawCauldronStation(ctx: Ctx, t: number, props: KitchenSceneProps): void {
   ctx.save();
@@ -246,16 +244,14 @@ function drawCauldronStation(ctx: Ctx, t: number, props: KitchenSceneProps): voi
     ctx.restore();
   }
 
-  const spin = (TAU * t) / LOOP;
-  const pufek =
-    props.showCreature === false
-      ? null
-      : drawPufek(ctx, 0, PUFEK.feetY, PUFEK.scale, props.creature, {
-          t,
-          blink: blink(t, 1.2),
-          // he watches the ladle go round
-          look: [Math.cos(spin) * 0.5, 0.7],
-        });
+  if (props.showCreature !== false) {
+    drawPufek(ctx, 0, PUFEK.feetY, PUFEK.scale, props.creature, {
+      t,
+      blink: blink(t, 1.2),
+      // he looks down into the bubbling potion
+      look: [0, 0.7],
+    });
+  }
 
   ellipse(ctx, 0, -4, 104, 13);
   fill(ctx, 'rgba(40,16,8,0.32)');
@@ -270,19 +266,5 @@ function drawCauldronStation(ctx: Ctx, t: number, props: KitchenSceneProps): voi
     stroke(ctx, `rgba(30,110,60,${0.55 * (1 - k)})`, 1.8);
   }
 
-  if (pufek) {
-    // the ladle stirs the potion by itself, slowly: the cauldron is a magic one
-    const ladleTip: Point = [POTION.x + 40 * Math.cos(spin), POTION.y + 6 * Math.sin(spin)];
-    const ladleTop: Point = [
-      POTION.x + 62 + 12 * Math.cos(spin),
-      POTION.y - 74 + 5 * Math.sin(spin),
-    ];
-    ctx.beginPath();
-    ctx.moveTo(...ladleTop);
-    ctx.lineTo(...ladleTip);
-    ctx.lineCap = 'round';
-    stroke(ctx, OUTLINE, 13);
-    stroke(ctx, '#C98B5B', 8);
-  }
   ctx.restore();
 }
