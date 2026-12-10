@@ -166,7 +166,11 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   otworzą. Pod spodem lista rzeczy do schowania.
 - **Piwnica** — malowane tło (drzwi do schodów w fioletowym blasku, kryształy, skrzynia ze
   skarbami, Pufek gotowy do wyprawy). Drzwi na obrazku (albo przycisk „Zejdź do
-  lochów”) prowadzą do lochów; po najechaniu fioletowy blask się wzmacnia.
+  lochów”) prowadzą do lochów; po najechaniu fioletowy blask się wzmacnia. Na ścianie pod
+  łańcuchami, nad drzwiami celi, wisi **pęk kluczy** (z obrazka gracza): kamienie w kluczach
+  delikatnie świecą, po najechaniu rozbłyskują. Dotknięty (albo przycisk „Pęk kluczy”)
+  otwiera okno z liczbą kluczy każdego rodzaju: normalnych (to klucze do lochów), rzadkich,
+  epickich i legendarnych. Rzadszych na razie nic w grze nie daje — są już liczone w zapisie.
 - **Sklep (na razie bez zakupów)** — malowany sklepik: za drewnianą ladą stoi sklepikarz
   w kapturze i rzeźbionej drewnianej masce, z latarenką, w której pali się niebieski płomień.
   Ogień w kominku i latarnie migoczą, biżuteria w gablocie i monety w kasetce błyskają,
@@ -221,7 +225,8 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   i zmniejszony (MP3 ok. 128 kb/s, 2,5 MB); przy wyłączonej muzyce się nie pobiera.
 - **Zapis postępu** w przeglądarce — wersjonowany, odporny na uszkodzone dane
   i na dwie otwarte karty naraz.
-- **Panel DEV** (tylko w `npm run dev`) — +5 / +30 min do sesji, +10 kluczy, podgląd serii, reset
+- **Panel DEV** (tylko w `npm run dev`) — +5 / +30 min do sesji, +10 kluczy, rzadsze klucze
+  (+3 rzadkie, +2 epickie, +1 legendarny), podgląd serii, reset
   i przełącznik pory dnia dla mapy domu i okien w salonie, kuchni, zbrojowni i sklepie (jak na
   zegarze / zawsze dzień / zawsze noc).
 

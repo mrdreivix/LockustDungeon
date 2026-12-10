@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { NO_RARE_KEYS } from '../domain/keys';
 import { MINUTE } from '../domain/time';
 import { initialGameState, type GameState } from './gameState';
 import { createPersistence, deserialize, SAVE_KEY, SAVE_VERSION, serialize } from './persistence';
@@ -16,7 +17,7 @@ const sample: GameState = {
   history: [
     { id: 's1', description: 'Fizyka', startedAt: 0, endedAt: 600_000, durationMs: 600_000 },
   ],
-  wallet: { skillPoints: 2, keys: 0 },
+  wallet: { skillPoints: 2, keys: 0, rareKeys: { rare: 1, epic: 0, legendary: 2 } },
   totalStudyMs: 600_000,
   outfit: { neck: 'scarf', eyes: 'readingGlasses' },
   armory: { equipped: { weapon: 'dagger', shield: 'woodenShield' }, stored: ['woodenSword'] },
@@ -117,7 +118,7 @@ describe('saving and loading', () => {
       state: {
         session: { id: 7 },
         history: [sample.history[0], { id: 'bad', durationMs: -5 }, 'nonsense'],
-        wallet: { skillPoints: -3, keys: 2.7 },
+        wallet: { skillPoints: -3, keys: 2.7, rareKeys: { rare: 1.9, epic: -1, legendary: 'x' } },
         outfit: { head: 'scarf', neck: 'bowtie', back: 'jetpack' },
         armory: {
           equipped: { weapon: 'woodenShield', armor: 'chainmail', charm: 'catapult' },
@@ -150,7 +151,7 @@ describe('saving and loading', () => {
     assert.deepEqual(deserialize(raw), {
       session: null,
       history: sample.history,
-      wallet: { skillPoints: 0, keys: 2 },
+      wallet: { skillPoints: 0, keys: 2, rareKeys: { rare: 1, epic: 0, legendary: 0 } },
       totalStudyMs: 600_000,
       outfit: { neck: 'bowtie' },
       armory: { equipped: { armor: 'chainmail' }, stored: ['dagger'] },
@@ -262,6 +263,15 @@ describe('saving and loading', () => {
     const { dungeon: _, ...older } = sample;
     const raw = JSON.stringify({ version: SAVE_VERSION, state: older });
     assert.deepEqual(deserialize(raw)?.dungeon, { explored: [] });
+  });
+
+  it('gives saves from before the rarer keys none of them', () => {
+    const { rareKeys: _, ...olderWallet } = sample.wallet;
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      state: { ...sample, wallet: olderWallet },
+    });
+    assert.deepEqual(deserialize(raw)?.wallet, { skillPoints: 2, keys: 0, rareKeys: NO_RARE_KEYS });
   });
 
   it('reads saves from before the wardrobe', () => {

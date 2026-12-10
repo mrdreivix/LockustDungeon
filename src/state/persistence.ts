@@ -50,6 +50,7 @@ import {
 } from '../domain/projects';
 import type { ActiveSession } from '../domain/session';
 import { isDayKey } from '../domain/time';
+import { NO_RARE_KEYS, type RareKeyRarity, type RareKeys } from '../domain/keys';
 import { EMPTY_WALLET, type Wallet } from '../domain/wallet';
 import {
   getCosmetic,
@@ -397,7 +398,18 @@ function parseWallet(value: unknown): Wallet {
   return {
     skillPoints: isCount(value.skillPoints) ? Math.floor(value.skillPoints) : 0,
     keys: isCount(value.keys) ? Math.floor(value.keys) : 0,
+    rareKeys: parseRareKeys(value.rareKeys),
   };
+}
+
+/** The rarer keys (saves from before them have none). */
+function parseRareKeys(value: unknown): RareKeys {
+  if (!isRecord(value)) return NO_RARE_KEYS;
+  const count = (rarity: RareKeyRarity) => {
+    const kept = value[rarity];
+    return isCount(kept) ? Math.floor(kept) : 0;
+  };
+  return { rare: count('rare'), epic: count('epic'), legendary: count('legendary') };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

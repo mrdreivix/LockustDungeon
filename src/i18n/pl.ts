@@ -21,7 +21,8 @@ import {
   XP_PER_MINUTE,
   type XpSource,
 } from '../domain/level';
-import { MIN_SAVED_SESSION } from '../domain/rewards';
+import type { KeyRarity } from '../domain/keys';
+import { KEY_EVERY, MIN_SAVED_SESSION } from '../domain/rewards';
 import type { Recall } from '../domain/flashcards';
 import type { CardStage } from '../domain/flashcards';
 import type { NoteColor } from '../domain/notes';
@@ -554,6 +555,31 @@ const chest = {
   putAwayTitle: 'Do schowania',
   full: 'Skrzynia jest pełna. Wyjmij coś albo ucz się dalej – zrobi się miejsce.',
   nothingToPutAway: 'Nie masz nic więcej do schowania.',
+};
+
+const keyring = {
+  title: 'Pęk kluczy',
+  description: 'Wszystkie klucze Pufka na jednym kółku.',
+  /** The key ring on the cellar wall, for screen readers. */
+  open: 'Pęk kluczy – ile masz kluczy',
+  /** On the tag of the key ring in the picture. */
+  name: 'Klucze',
+  /** Under the name of the room panel's button. */
+  hint: (total: number) => `Razem ${countLabel(total, KEYS)}`,
+  rarities: {
+    common: 'Normalne',
+    rare: 'Rzadkie',
+    epic: 'Epickie',
+    legendary: 'Legendarne',
+  } satisfies Readonly<Record<KeyRarity, string>>,
+  /** The kinds of keys, for screen readers. */
+  kindsLabel: 'Rodzaje kluczy',
+  /** One kind of key, for screen readers: "Normalne klucze: 12". */
+  count: (rarity: string, count: number) => `${rarity} klucze: ${count}`,
+  /** On the plaque. */
+  total: (total: number) =>
+    total === 0 ? 'Na kółku nie ma jeszcze kluczy' : `Razem: ${countLabel(total, KEYS)}`,
+  commonRule: `Normalne otwierają komnaty w lochach – jeden za każde ${formatDuration(KEY_EVERY)} nauki.`,
 };
 
 const ROOMS_TO_EXPLORE: PluralForms = ['komnata', 'komnaty', 'komnat'];
@@ -1113,6 +1139,7 @@ export const pl = {
   closet,
   rack,
   chest,
+  keyring,
   dungeon,
   level,
   roomStatus,
@@ -1324,6 +1351,7 @@ export const pl = {
     add30: '+30 min',
     streak: 'Dodaj serię 6 dni',
     keys: '+10 kluczy do lochów',
+    rareKeys: 'Rzadsze klucze: +3 rzadkie, +2 epickie, +1 legendarny',
     daylight: (mode: string) => `Pora dnia: ${mode}`,
     daylightModes: { clock: 'pora jak na zegarze', day: 'zawsze dzień', night: 'zawsze noc' },
     reset: 'Wyczyść postęp',

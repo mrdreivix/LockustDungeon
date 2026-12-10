@@ -25,6 +25,7 @@ Co już jest (wszystko wygenerowane w Gemini):
 | `src/assets/rooms/shop-window-day.webp`      | szyby okna sklepu za dnia (reszta obrazka przezroczysta)                   |
 | `src/assets/rooms/shop-keeper-*.webp`        | sklepikarz: głowa, dłoń, latarenka (wycięte z obrazka sklepu)              |
 | `src/assets/rooms/cellar.webp`               | Piwnica                                                                    |
+| `src/assets/rooms/cellar-keyring.webp`       | pęk kluczy z obrazka gracza, z cieniem na ścianie (wisi w piwnicy)         |
 | `src/assets/house/day.webp`, `night.webp`    | mapa domu w dzień i w nocy                                                 |
 | `src/assets/pufek/pufek-*.webp`              | Pufek na stojąco, pocięty na kawałki (z `docs/pufek.png`)                  |
 | `src/assets/sheet/*.webp`                    | okno w ramie: rama z pergaminem, złoty przycisk, gwiazdki, tabliczka       |
@@ -34,6 +35,7 @@ Co już jest (wszystko wygenerowane w Gemini):
 | `src/assets/book/note-pile.webp`             | sterta trzech pustych karteczek z przypiętymi notatkami (strona „Dziś”)    |
 | `src/assets/book/note-top.webp`              | sama wierzchnia karteczka ze sterty (ta, która przewraca się na spód)      |
 | `src/assets/chest/*.webp`                    | okno skrzyni: skrzynia przy tytule i kafelki miejsc                        |
+| `src/assets/keys/*.webp`                     | okno „Pęk kluczy”: pęk przy tytule i cztery klucze (od normalnego)         |
 
 ## Pufek na obrazkach
 
@@ -391,3 +393,26 @@ python3 art/v27/note_pile.py docs/sterta-notatek.jpg src/assets/book
 
 Gra rozciąga oba obrazki wokół notatki jako 9-slice (`border-image`, cięcia 56 134 105 37,
 szerokości ramki o połowę mniejsze) w `TodayPage.module.css`.
+
+## Pęk kluczy (od wersji 0.28)
+
+Pęk kluczy na ścianie piwnicy i klucze w jego oknie to dwa obrazki gracza z Gemini, oba już na
+przezroczystym tle z poświatą zachowaną jako miękkie światło: `docs/pek-kluczy.png`
+(2048 × 2048 px, cały pęk) i `docs/klucze.png` (2720 × 1530 px, cztery klucze obok siebie).
+Skrypt `art/v28/keys.py` tylko je przycina i zmniejsza (kolor ważony przezroczystością, żeby w
+poświatę nie wkradła się ciemna obwódka):
+
+```
+python3 art/v28/keys.py docs/pek-kluczy.png docs/klucze.png src/assets
+```
+
+- **Pęk na ścianę** (`rooms/cellar-keyring.webp`, 300 × 303 px, w scenie 120 jednostek
+  szerokości): z miękkim cieniem na murze (nieprzezroczysta część pęku, rozmyta i przesunięta w
+  prawo w dół). Skórzany pasek jest przynitowany do środka żelaznej płytki pod łańcuchami, nad
+  drzwiami celi; pęk lekko się kołysze wokół nitu, kamienie w kluczach świecą, a legendarny co
+  jakiś czas błyska.
+- **Pęk do okna** (`keys/keyring.webp`, 240 × 243 px): ten sam, bez cienia — obrazek przy
+  tytule okna „Pęk kluczy”.
+- **Cztery klucze** (`keys/key-common.webp`, `key-rare.webp`, `key-epic.webp`,
+  `key-legendary.webp`): każdy ze swoją poświatą i iskierkami, wszystkie w jednej skali (320 px
+  wysokości), na kafelkach okna (kafelek to ten sam malowany kafelek co w skrzyni).

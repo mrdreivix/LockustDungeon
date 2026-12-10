@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { dungeonProgress, floorPlan, frontierOf } from '../domain/dungeon';
+import { NO_RARE_KEYS } from '../domain/keys';
 import { HOUR, MINUTE, SECOND } from '../domain/time';
 import { createManualClock, createSequentialIds, localTime } from '../testing/fakes';
 import { createGame } from './game';
@@ -35,7 +36,7 @@ describe('study session flow', () => {
     assert.deepEqual(result.level, { before: 1, after: 2, xpGained: 32 + 10 + 5 + 4 * 50 });
 
     assert.equal(state().session, null);
-    assert.deepEqual(state().wallet, { skillPoints: 6, keys: 1 });
+    assert.deepEqual(state().wallet, { skillPoints: 6, keys: 1, rareKeys: NO_RARE_KEYS });
     assert.equal(state().totalStudyMs, 32 * MINUTE);
     assert.equal(state().history[0]?.description, 'Biologia: mitoza');
   });
@@ -120,7 +121,7 @@ describe('developer tools', () => {
     game.actions.finishStudy();
     game.actions.dev.reset();
     assert.equal(state().history.length, 0);
-    assert.deepEqual(state().wallet, { skillPoints: 0, keys: 0 });
+    assert.deepEqual(state().wallet, { skillPoints: 0, keys: 0, rareKeys: NO_RARE_KEYS });
   });
 });
 
@@ -224,6 +225,15 @@ describe('the dungeons', () => {
     assert.equal(result?.level, 1);
     assert.equal(state().wallet.keys, 1);
     assert.deepEqual(state().dungeon.explored, [{ floor: 1, room: room.index, at: clock.now() }]);
+  });
+
+  it('keep the rarer keys apart from the dungeon keys', () => {
+    const { game, state } = setup();
+    game.actions.dev.addKeys(2, 'epic');
+    game.actions.dev.addKeys(1, 'legendary');
+    assert.deepEqual(state().wallet.rareKeys, { rare: 0, epic: 2, legendary: 1 });
+    assert.equal(state().wallet.keys, 0);
+    assert.equal(game.actions.explore(1, nextRoom(state(), 1).index), null); // they open no room
   });
 
   it('need a key', () => {

@@ -55,6 +55,16 @@ export function DevPanel() {
           <button type="button" onClick={() => actions.dev.addKeys(10)}>
             {pl.dev.keys}
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              actions.dev.addKeys(3, 'rare');
+              actions.dev.addKeys(2, 'epic');
+              actions.dev.addKeys(1, 'legendary');
+            }}
+          >
+            {pl.dev.rareKeys}
+          </button>
           <button type="button" onClick={() => actions.dev.simulateStreak(6)}>
             {pl.dev.streak}
           </button>
