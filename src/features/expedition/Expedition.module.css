@@ -1,0 +1,524 @@
+/*
+ * The expedition prototype: plain on purpose (it is about how it plays), a dark dungeon page
+ * with cards, and the four rarity colours of the keys.
+ */
+
+.dialog {
+  --rarity: #cfc6b8;
+  --ink: #f4eeff;
+  --muted: #b9add6;
+  --card: #241c3d;
+  --line: rgba(255, 255, 255, 0.12);
+  --gold: #ffc94d;
+
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: radial-gradient(circle at 50% 0%, #2c2150, #120d22 70%);
+  color: var(--ink);
+  font-family: var(--font-ui);
+}
+
+.dialog::backdrop {
+  background: #0b0716;
+}
+
+.common {
+  --rarity: #cfc6b8;
+}
+
+.rare {
+  --rarity: #5aa9ff;
+}
+
+.epic {
+  --rarity: #b97aff;
+}
+
+.legendary {
+  --rarity: #ffb83d;
+}
+
+.page {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 540px);
+  margin: 0 auto;
+  padding: max(14px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+
+.packCount {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dialog button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dialog button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.dialog button:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.close {
+  flex: none;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.heading {
+  margin: 4px 0 0;
+  font-size: 17px;
+}
+
+.flavor {
+  margin: 0;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.rules {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.4;
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dialog .bigButton {
+  min-height: 52px;
+  padding: 10px 22px;
+  border: 0;
+  background: linear-gradient(#ffd56b, #f0a92e);
+  color: #3a2108;
+  font-size: 17px;
+}
+
+.dialog .quiet {
+  justify-self: start;
+  background: none;
+}
+
+/* which key opens the room */
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.keys legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.keyOption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  color: var(--rarity);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.keyOption input {
+  accent-color: var(--rarity);
+}
+
+.keyOn {
+  border-color: var(--rarity);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* ----- the slime game ----- */
+
+.game {
+  display: grid;
+  gap: 12px;
+}
+
+.gameStatus {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.holes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.dialog .hole {
+  position: relative;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 60%, #07040e 55%, #3a2d5e 56%, #2a2046 70%);
+  font-size: clamp(34px, 11vw, 54px);
+  line-height: 1;
+}
+
+.holeFull span:first-child {
+  display: inline-block;
+  animation: peek 140ms ease-out;
+}
+
+.holeHit span:first-child {
+  transform: scale(1.25, 0.6);
+  opacity: 0.6;
+  animation: none;
+}
+
+.dialog .holeBoom {
+  background: radial-gradient(circle, #ff5a3c 0%, #7a1d10 45%, #2a2046 70%);
+}
+
+.pop {
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  color: var(--gold);
+  font-size: 18px;
+  font-weight: 800;
+  transform: translateX(-50%);
+  animation: rise 250ms ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes peek {
+  from {
+    transform: translateY(40%) scale(0.6);
+  }
+}
+
+@keyframes rise {
+  to {
+    transform: translate(-50%, -70%);
+    opacity: 0;
+  }
+}
+
+.stars {
+  margin: 0;
+  color: var(--gold);
+  font-size: 38px;
+  letter-spacing: 0.1em;
+  text-align: center;
+}
+
+/* ----- stashes and loot ----- */
+
+.stashes {
+  display: grid;
+  gap: 10px;
+}
+
+.stash {
+  display: grid;
+  gap: 8px;
+}
+
+.dialog .stashButton {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 12px 14px 16px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 17px;
+  text-align: left;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.stashHint {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.stashSearching {
+  animation: rummage 120ms linear infinite alternate;
+}
+
+@keyframes rummage {
+  from {
+    transform: rotate(-0.6deg);
+  }
+
+  to {
+    transform: rotate(0.6deg);
+  }
+}
+
+.stashProgress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 6px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.stashProgress span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+
+.dialog .stashHidden {
+  border-style: dashed;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  animation: glint 2.4s ease-in-out infinite;
+}
+
+@keyframes glint {
+  50% {
+    border-color: var(--gold);
+  }
+}
+
+.stashLocked {
+  display: flex;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.stashName {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.pile {
+  display: grid;
+  gap: 8px;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 2px solid var(--rarity);
+  border-radius: 14px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--rarity) 22%, transparent),
+    transparent 70%
+  );
+  animation: appear 260ms ease-out;
+}
+
+@keyframes appear {
+  from {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+}
+
+.itemPicture {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--rarity) 60%, transparent);
+  font-size: 28px;
+}
+
+.itemText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.itemName {
+  color: var(--rarity);
+  font-weight: 800;
+}
+
+.itemMeta {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.itemAbout {
+  color: var(--ink);
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.itemActions {
+  display: flex;
+  gap: 6px;
+}
+
+.hiddenItem {
+  border-style: dashed;
+  border-color: var(--line);
+  background: none;
+}
+
+.hiddenItem .itemPicture {
+  color: var(--gold);
+  font-weight: 800;
+  box-shadow: none;
+  animation: shimmer 600ms ease-in-out infinite alternate;
+}
+
+@keyframes shimmer {
+  to {
+    background: rgba(255, 201, 77, 0.25);
+  }
+}
+
+.dialog .takeButton {
+  border: 0;
+  background: linear-gradient(#ffd56b, #f0a92e);
+  color: #3a2108;
+}
+
+.taken {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ----- the backpack ----- */
+
+.backpackFull {
+  border-color: #ff8a5c;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.slot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 2px dashed var(--line);
+  border-radius: 10px;
+  font-size: 22px;
+}
+
+.slot.common,
+.slot.rare,
+.slot.epic,
+.slot.legendary {
+  border-style: solid;
+  border-color: var(--rarity);
+  background: color-mix(in srgb, var(--rarity) 18%, transparent);
+}
+
+.fullNote {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 138, 92, 0.15);
+}
+
+.fullNote p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.dialog .dropButton {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holeFull span:first-child,
+  .pop,
+  .stashSearching,
+  .stashHidden,
+  .item,
+  .hiddenItem .itemPicture {
+    animation: none;
+  }
+}
