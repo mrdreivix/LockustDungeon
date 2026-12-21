@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   contains,
   emptyBackpack,
@@ -9,35 +9,109 @@ import {
   type Backpack,
 } from '../../domain/expedition/backpack';
 import { ITEMS, totalValue, type Item } from '../../domain/expedition/items';
-import { roomGold, roomLuck, roomStashes } from '../../domain/expedition/slimeRoom';
+import { fieldWidth, lockGold, lockStashes } from '../../domain/expedition/lockRoom';
+import {
+  agilityBonus,
+  MAX_USEFUL_AGILITY,
+  roomGold,
+  roomLuck,
+  type Stars,
+  type StashSpot,
+} from '../../domain/expedition/rooms';
+import { slimeStashes } from '../../domain/expedition/slimeRoom';
 import { KEY_RARITIES, type KeyRarity } from '../../domain/keys';
 import { pl } from '../../i18n/pl';
 import { cx } from '../../ui/cx';
 import styles from './Expedition.module.css';
+import { LockGame } from './LockGame';
 import { ItemCard, RARITY_CLASS } from './Loot';
-import { SlimesGame, type SlimesResult } from './SlimesGame';
+import { SlimesGame } from './SlimesGame';
 import { StashArea, type Taking } from './Stashes';
 
 /*
- * The first room of the expedition prototype, opened from the developer tools: the slime room.
- * In: the rules and which key it is played with. Then twenty seconds of slimes, then the room's
- * stashes to search and a backpack to pack by hand, then out — with whatever was taken. The room
- * can be left at any moment. Nothing from here goes into the game's save.
+ * The test rooms of the expedition prototype, opened from the developer tools: pick a room, read
+ * its rules and choose the key that opens it (and agility, where timing counts), play it, search
+ * its stashes and pack the backpack by hand, then leave — whenever you like. Nothing from here
+ * goes into the game's save. A new room is one more entry in ROOMS.
  */
 
 const BACKPACK_SLOTS = 6;
 
+/** How a room went: its stars, the gold they bring and a line about the result. */
+interface RoomOutcome {
+  readonly stars: Stars;
+  readonly gold: number;
+  readonly summary: string;
+}
+
+interface PlayProps {
+  readonly seed: number;
+  readonly keyRarity: KeyRarity;
+  readonly agility: number;
+  readonly onDone: (outcome: RoomOutcome) => void;
+}
+
+type RoomId = 'slimes' | 'lock';
+
+interface TestRoom {
+  readonly id: RoomId;
+  readonly emoji: string;
+  /** Whether agility changes the room (it widens timing windows). */
+  readonly usesAgility: boolean;
+  readonly stashes: (seed: number) => StashSpot[];
+  readonly play: (props: PlayProps) => ReactNode;
+}
+
+const ROOMS: readonly TestRoom[] = [
+  {
+    id: 'slimes',
+    emoji: '🦠',
+    usesAgility: false,
+    stashes: slimeStashes,
+    play: ({ seed, keyRarity, onDone }) => (
+      <SlimesGame
+        seed={seed}
+        keyRarity={keyRarity}
+        onDone={({ stars, score, best }) =>
+          onDone({ stars, gold: roomGold(stars), summary: pl.lab.score(score, best) })
+        }
+      />
+    ),
+  },
+  {
+    id: 'lock',
+    emoji: '🔐',
+    usesAgility: true,
+    stashes: lockStashes,
+    play: ({ seed, keyRarity, agility, onDone }) => (
+      <LockGame
+        seed={seed}
+        keyRarity={keyRarity}
+        agility={agility}
+        onDone={({ stars, misses, perfects }) =>
+          onDone({
+            stars,
+            gold: lockGold(stars, perfects),
+            summary: pl.lab.lock.summary(misses, perfects),
+          })
+        }
+      />
+    ),
+  },
+];
+
 type Stage =
+  | { readonly kind: 'pick' }
   | { readonly kind: 'intro' }
   | { readonly kind: 'play' }
-  | { readonly kind: 'search'; readonly result: SlimesResult }
-  | { readonly kind: 'out'; readonly result: SlimesResult | null };
+  | { readonly kind: 'search'; readonly outcome: RoomOutcome }
+  | { readonly kind: 'out'; readonly outcome: RoomOutcome | null };
 
 function freshSeed(): number {
   return Math.floor(Math.random() * 2 ** 31);
 }
 
-export function SlimeRoom({
+export function TestRooms({
   open,
   onClose,
 }: {
@@ -45,15 +119,20 @@ export function SlimeRoom({
   readonly onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [roomId, setRoomId] = useState<RoomId | null>(null);
   const [keyRarity, setKeyRarity] = useState<KeyRarity>('common');
+  const [agility, setAgility] = useState(0);
   const [seed, setSeed] = useState(freshSeed);
-  const [stage, setStage] = useState<Stage>({ kind: 'intro' });
+  const [stage, setStage] = useState<Stage>({ kind: 'pick' });
   const [backpack, setBackpack] = useState<Backpack>(emptyBackpack(BACKPACK_SLOTS));
   const [waiting, setWaiting] = useState<Item | null>(null);
+  const room = ROOMS.find((candidate) => candidate.id === roomId) ?? null;
 
-  const restart = () => {
+  /** Back to the room's start (or to the choice of rooms), with an empty backpack. */
+  const restart = (to: 'pick' | 'intro') => {
     setSeed(freshSeed());
-    setStage({ kind: 'intro' });
+    setStage({ kind: to });
+    if (to === 'pick') setRoomId(null);
     setBackpack(emptyBackpack(BACKPACK_SLOTS));
     setWaiting(null);
   };
@@ -62,7 +141,7 @@ export function SlimeRoom({
     const element = dialog.current;
     if (!element) return;
     if (open && !element.open) {
-      restart();
+      restart('pick');
       element.showModal();
     } else if (!open && element.open) {
       element.close();
@@ -84,13 +163,14 @@ export function SlimeRoom({
   };
 
   const leave = () =>
-    setStage({ kind: 'out', result: stage.kind === 'search' ? stage.result : null });
+    setStage({ kind: 'out', outcome: stage.kind === 'search' ? stage.outcome : null });
+  const texts = room ? pl.lab.rooms[room.id] : null;
 
   return (
     <dialog
       ref={dialog}
       className={styles.dialog}
-      aria-label={pl.lab.rooms.slimes.name}
+      aria-label={texts?.name ?? pl.lab.title}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -100,22 +180,57 @@ export function SlimeRoom({
         <div className={styles.page}>
           <header className={styles.header}>
             <h2 className={styles.title}>
-              <span aria-hidden="true">🦠</span> {pl.lab.rooms.slimes.name}
+              {room && texts ? (
+                <>
+                  <span aria-hidden="true">{room.emoji}</span> {texts.name}
+                </>
+              ) : (
+                pl.lab.title
+              )}
             </h2>
-            <span className={styles.packCount}>
-              <span aria-hidden="true">🎒</span>{' '}
-              {pl.lab.backpackButton(usedSlots(backpack), backpack.slots)}
-            </span>
+            {room && (
+              <span className={styles.packCount}>
+                <span aria-hidden="true">🎒</span>{' '}
+                {pl.lab.backpackButton(usedSlots(backpack), backpack.slots)}
+              </span>
+            )}
             <button type="button" className={styles.close} onClick={onClose}>
               {pl.lab.close}
             </button>
           </header>
 
-          {stage.kind === 'intro' && (
+          {(stage.kind === 'pick' || !room || !texts) && (
             <section className={styles.card}>
-              <p className={styles.flavor}>{pl.lab.rooms.slimes.flavor}</p>
+              <p className={styles.muted}>{pl.lab.pickRoom}</p>
+              <div className={styles.roomList}>
+                {ROOMS.map((candidate) => (
+                  <button
+                    key={candidate.id}
+                    type="button"
+                    className={styles.roomCard}
+                    onClick={() => {
+                      setRoomId(candidate.id);
+                      setStage({ kind: 'intro' });
+                    }}
+                  >
+                    <span className={styles.roomEmoji} aria-hidden="true">
+                      {candidate.emoji}
+                    </span>
+                    <span className={styles.roomText}>
+                      <strong>{pl.lab.rooms[candidate.id].name}</strong>
+                      <span>{pl.lab.rooms[candidate.id].short}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {room && texts && stage.kind === 'intro' && (
+            <section className={styles.card}>
+              <p className={styles.flavor}>{texts.flavor}</p>
               <ul className={styles.rules}>
-                {pl.lab.rooms.slimes.rules.map((rule) => (
+                {texts.rules.map((rule) => (
                   <li key={rule}>{rule}</li>
                 ))}
               </ul>
@@ -141,7 +256,25 @@ export function SlimeRoom({
                   </label>
                 ))}
               </fieldset>
-              <p className={styles.muted}>{pl.lab.keyHint}</p>
+              <p className={styles.muted}>{texts.keyHint}</p>
+              {room.usesAgility && (
+                <label className={styles.agility}>
+                  <span>
+                    {pl.lab.agility(
+                      agility,
+                      Math.round(agilityBonus(agility) * 100),
+                      Math.round(fieldWidth(keyRarity) * (1 + agilityBonus(agility)) * 100),
+                    )}
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={MAX_USEFUL_AGILITY}
+                    value={agility}
+                    onChange={(event) => setAgility(Number(event.target.value))}
+                  />
+                </label>
+              )}
               <div className={styles.row}>
                 <button
                   type="button"
@@ -150,42 +283,43 @@ export function SlimeRoom({
                 >
                   {pl.lab.enter}
                 </button>
-                <button type="button" onClick={onClose}>
-                  {pl.lab.leave}
+                <button type="button" onClick={() => restart('pick')}>
+                  {pl.lab.otherRoom}
                 </button>
               </div>
             </section>
           )}
 
-          {stage.kind === 'play' && (
+          {room && stage.kind === 'play' && (
             <section className={styles.card}>
-              <SlimesGame
-                seed={seed}
-                keyRarity={keyRarity}
-                onDone={(result) => setStage({ kind: 'search', result })}
-              />
+              {room.play({
+                seed,
+                keyRarity,
+                agility,
+                onDone: (outcome) => setStage({ kind: 'search', outcome }),
+              })}
               <button type="button" className={styles.quiet} onClick={leave}>
                 {pl.lab.leave}
               </button>
             </section>
           )}
 
-          {stage.kind === 'search' && (
+          {room && stage.kind === 'search' && (
             <>
               <section className={styles.card}>
-                <p className={styles.stars} aria-label={pl.lab.starsLabel(stage.result.stars)}>
-                  {pl.lab.stars(stage.result.stars)}
+                <p className={styles.stars} aria-label={pl.lab.starsLabel(stage.outcome.stars)}>
+                  {pl.lab.stars(stage.outcome.stars)}
                 </p>
                 <p className={styles.gameStatus}>
-                  <span>{pl.lab.score(stage.result.score, stage.result.best)}</span>
-                  <span>{pl.lab.goldEarned(roomGold(stage.result.stars))}</span>
+                  <span>{stage.outcome.summary}</span>
+                  <span>{pl.lab.goldEarned(stage.outcome.gold)}</span>
                 </p>
                 <h3 className={styles.heading}>{pl.lab.searchHeading}</h3>
                 <StashArea
-                  stashes={roomStashes(seed)}
+                  stashes={room.stashes(seed)}
                   roomSeed={seed}
-                  luck={roomLuck(keyRarity, stage.result.stars)}
-                  stars={stage.result.stars}
+                  luck={roomLuck(keyRarity, stage.outcome.stars)}
+                  stars={stage.outcome.stars}
                   taking={taking}
                 />
                 <p className={styles.muted}>{pl.lab.lostOnLeave}</p>
@@ -202,7 +336,7 @@ export function SlimeRoom({
             </>
           )}
 
-          {stage.kind === 'out' && (
+          {room && stage.kind === 'out' && (
             <section className={styles.card}>
               <h3 className={styles.heading}>{pl.lab.out.title}</h3>
               {backpack.items.length === 0 ? (
@@ -216,11 +350,14 @@ export function SlimeRoom({
               )}
               <p className={styles.gameStatus}>
                 <span>{pl.lab.out.value(totalValue(backpack.items))}</span>
-                <span>{pl.lab.out.gold(stage.result ? roomGold(stage.result.stars) : 0)}</span>
+                <span>{pl.lab.out.gold(stage.outcome?.gold ?? 0)}</span>
               </p>
               <div className={styles.row}>
-                <button type="button" className={styles.bigButton} onClick={restart}>
+                <button type="button" className={styles.bigButton} onClick={() => restart('intro')}>
                   {pl.lab.out.again}
+                </button>
+                <button type="button" onClick={() => restart('pick')}>
+                  {pl.lab.otherRoom}
                 </button>
                 <button type="button" onClick={onClose}>
                   {pl.lab.close}

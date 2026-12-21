@@ -8,6 +8,7 @@ import {
   type StashKind,
 } from '../../domain/expedition/items';
 import { seeded } from '../../domain/expedition/random';
+import type { StashSpot } from '../../domain/expedition/rooms';
 import { pl } from '../../i18n/pl';
 import { cx } from '../../ui/cx';
 import { useFrameClock } from './clock';
@@ -26,6 +27,7 @@ const STASH_EMOJI: Readonly<Record<StashKind, string>> = {
   cabinet: '🗄️',
   chest: '🧰',
   brick: '🧱',
+  vault: '🚪',
 };
 
 export interface Taking {
@@ -48,7 +50,9 @@ export function LootPile({
     return items.map((item) => (at += revealDelayMs(ITEMS[item.id].rarity)));
   }, [items, foundAt]);
   const allShown = (revealAt.at(-1) ?? 0) <= performance.now();
-  const now = useFrameClock(!allShown);
+  // the clock stops once everything is due, so its last tick may still be a moment early: the
+  // things are shown by the later of the two times, the same one that stopped it
+  const now = Math.max(useFrameClock(!allShown), performance.now());
   return (
     <div className={styles.pile}>
       {items.map((item, i) =>
@@ -173,7 +177,7 @@ export function StashArea({
   stars,
   taking,
 }: {
-  readonly stashes: readonly { readonly stash: StashKind; readonly needsStars: number }[];
+  readonly stashes: readonly StashSpot[];
   readonly roomSeed: number;
   readonly luck: number;
   readonly stars: number;
@@ -187,7 +191,13 @@ export function StashArea({
           kind={stash}
           seed={roomSeed + 1009 * (i + 1)}
           luck={luck}
-          locked={stars >= needsStars ? null : pl.lab.needsStars(needsStars)}
+          locked={
+            stars >= needsStars
+              ? null
+              : stash === 'vault'
+                ? pl.lab.vaultShut
+                : pl.lab.needsStars(needsStars)
+          }
           taking={taking}
         />
       ))}

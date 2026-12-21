@@ -223,17 +223,28 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   jest ukryta, cichnie i pauzuje. Okrągły przycisk z nutką w górnym pasku ją wyłącza i włącza;
   wybór zostaje zapamiętany (osobno od zapisu gry). Plik jest przycięty z ciszy na końcu
   i zmniejszony (MP3 ok. 128 kb/s, 2,5 MB); przy wyłączonej muzyce się nie pobiera.
-- **Prototyp wypraw (na razie jedna komnata, tylko z panelu DEV)** — Szlamowisko: wybierasz,
-  którym kluczem otwierasz (rzadszy: szybsze szlamy, lepszy łup), przez 20 s klepiesz szlamy w
-  dziewięciu dziurach (złoty ×3, bomba −5), dostajesz 1–3 gwiazdki i złoto. Potem przeszukujesz
-  schowki — przytrzymując (obluzowaną cegłę trzeba najpierw wypatrzyć, skrzynia otwiera się od
-  2 gwiazdek) — a znalezione rzeczy wyskakują po jednej, najpierw jako „?”, i sam pakujesz je do
-  plecaka na 6 miejsc (duże zajmują 2; gdy pełny, trzeba coś wyrzucić). Z komnaty można wyjść
-  w każdej chwili. Nic z prototypu nie trafia do zapisu gry. Logika w `src/domain/expedition`.
+- **Prototyp wypraw (komnaty testowe, tylko z panelu DEV)** — wybierasz komnatę i klucz, którym
+  ją otwierasz (rzadszy: trudniej, ale lepszy łup), przechodzisz ją po swojemu i dostajesz 0–3
+  gwiazdki i złoto. Potem przeszukujesz schowki, przytrzymując je, a znalezione rzeczy wyskakują
+  po jednej, najpierw jako „?”. Pakujesz je sam do plecaka na 6 miejsc (duże zajmują 2; gdy
+  pełny, trzeba coś wyrzucić). Z komnaty można wyjść w każdej chwili, a z podsumowania wrócić
+  do niej albo wybrać inną. Nic z prototypu nie trafia do zapisu gry. Logika w
+  `src/domain/expedition`, a nowa komnata to jeden wpis w `ROOMS` (`TestRooms.tsx`).
+  - **Szlamowisko** (szybkie klikanie): przez 20 s klepiesz szlamy w dziewięciu dziurach (złoty
+    ×3, bomba −5). Obluzowaną cegłę trzeba najpierw wypatrzyć, a skrzynia otwiera się od
+    2 gwiazdek.
+  - **Zamek z zapadkami** (wyczucie chwili): igła jeździ po pasku tam i z powrotem, a „Teraz!”
+    (albo stuknięcie w pasek, spacja, Enter) ustawia zapadkę, gdy stoi na zielonym polu. W złotym
+    środku pola ustawienie jest idealne (+3 złota). Pudło łamie jeden z 3 wytrychów. Gwiazdki są
+    za zachowane wytrychy; gdy pękną wszystkie, drzwi zostają zamknięte. Rzadszy klucz daje 3–5
+    zapadek, szybszą igłę i węższe pole, a zwinność (na razie suwak 0–25) poszerza je o 2% za
+    punkt, najwyżej o połowę. Stuknięcie liczy się tam, gdzie igła była 40 ms wcześniej, bo tyle
+    mniej więcej spóźniają się ekran i palec. Za otwartymi drzwiami czeka skarbczyk (3 rzeczy, w
+    tym skrzynie), a worek i beczka przy wejściu są zawsze.
 - **Zapis postępu** w przeglądarce — wersjonowany, odporny na uszkodzone dane
   i na dwie otwarte karty naraz.
-- **Panel DEV** (tylko w `npm run dev`) — +5 / +30 min do sesji, **komnata testowa
-  Szlamowisko** (prototyp wypraw, niżej), +10 kluczy, rzadsze klucze
+- **Panel DEV** (tylko w `npm run dev`) — +5 / +30 min do sesji, **komnaty testowe**
+  (prototyp wypraw, wyżej), +10 kluczy, rzadsze klucze
   (+3 rzadkie, +2 epickie, +1 legendarny), podgląd serii, reset
   i przełącznik pory dnia dla mapy domu i okien w salonie, kuchni, zbrojowni i sklepie (jak na
   zegarze / zawsze dzień / zawsze noc).

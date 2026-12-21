@@ -21,7 +21,8 @@ import {
   XP_PER_MINUTE,
   type XpSource,
 } from '../domain/level';
-import type { ItemId } from '../domain/expedition/items';
+import type { ItemId, StashKind } from '../domain/expedition/items';
+import { LOCKPICKS, PERFECT_GOLD } from '../domain/expedition/lockRoom';
 import type { KeyRarity } from '../domain/keys';
 import { KEY_EVERY, MIN_SAVED_SESSION } from '../domain/rewards';
 import type { Recall } from '../domain/flashcards';
@@ -583,14 +584,18 @@ const keyring = {
   commonRule: `Normalne otwierają komnaty w lochach – jeden za każde ${formatDuration(KEY_EVERY)} nauki.`,
 };
 
-/** The expedition prototype (for now one room), opened from the developer tools. */
+/** The expedition prototype: test rooms opened from the developer tools. */
 const lab = {
-  devButton: 'Komnata testowa: Szlamowisko',
+  devButton: 'Komnaty testowe',
+  title: 'Komnaty testowe',
+  pickRoom: 'Wybierz komnatę. To prototypy: nic stąd nie trafia do zapisu gry.',
+  otherRoom: 'Inna komnata',
   close: 'Zamknij',
   enter: 'Wejdź do komnaty',
   leave: 'Wyjdź z komnaty',
   whichKey: 'Którym kluczem otwierasz?',
-  keyHint: 'Rzadszy klucz: szybsze szlamy, ale lepszy łup w schowkach.',
+  agility: (agility: number, bonus: number, width: number) =>
+    `Zwinność: ${agility} – zielone pole zajmuje ${width}% paska${bonus > 0 ? ` (o ${bonus}% więcej)` : ''}`,
   keys: {
     common: 'Normalny',
     rare: 'Rzadki',
@@ -606,6 +611,7 @@ const lab = {
   rooms: {
     slimes: {
       name: 'Szlamowisko',
+      short: 'Szybkie klikanie: klep szlamy przez 20 sekund.',
       flavor: 'Wilgotna komnata pełna dziur. Coś w nich bulgocze…',
       rules: [
         'Klep szlamy 🦠, zanim się schowają: 1 punkt.',
@@ -613,7 +619,35 @@ const lab = {
         'Masz 20 sekund. Więcej gwiazdek to więcej złota i lepszy łup, a od 2 gwiazdek otwiera się skrzynia.',
         'Potem przeszukaj schowki (przytrzymaj) i sam zapakuj łup do plecaka – ma 6 miejsc.',
       ],
+      keyHint: 'Rzadszy klucz: szybsze szlamy, ale lepszy łup w schowkach.',
     },
+    lock: {
+      name: 'Zamek z zapadkami',
+      short: 'Wyczucie chwili: ustaw zapadki, zanim pękną wytrychy.',
+      flavor:
+        'Ciężkie drzwi skarbczyka, a w nich zamek pełen zapadek. Przy progu leżą trzy wytrychy…',
+      rules: [
+        'Igła jeździ po pasku tam i z powrotem. Naciśnij „Teraz!” (albo spację), gdy stoi na zielonym polu – zapadka zaskoczy.',
+        `Złoty środek pola to idealne ustawienie: +${PERFECT_GOLD} złota.`,
+        `Pudło łamie wytrych. Masz ${LOCKPICKS}: każdy pęknięty to gwiazdka mniej, a gdy pękną wszystkie, drzwi zostają zamknięte.`,
+        'Zwinność poszerza zielone pole: +2% za punkt, najwyżej o połowę. Na razie ustawiasz ją suwakiem.',
+        'Za drzwiami czeka skarbczyk z trzema rzeczami. Worek i beczka stoją przy wejściu, więc coś wyniesiesz zawsze.',
+      ],
+      keyHint: 'Rzadszy klucz: więcej zapadek, szybsza igła i węższe pole, ale bogatszy skarbczyk.',
+    },
+  },
+  lock: {
+    now: 'Teraz!',
+    ready: 'Naciśnij, gdy igła stoi na zielonym polu.',
+    pin: (pin: number, of: number) => `Zapadka ${pin} z ${of}`,
+    picksLeft: (left: number) => `Wytrychy: ${left} z ${LOCKPICKS}`,
+    set: 'Klik! Zapadka zaskoczyła.',
+    perfect: `Idealnie! +${PERFECT_GOLD} złota`,
+    miss: 'Zgrzyt! Wytrych pękł.',
+    broken: 'Wszystkie wytrychy pękły. Drzwi skarbczyka zostają zamknięte.',
+    opened: 'Drzwi skarbczyka otwarte!',
+    summary: (misses: number, perfects: number) =>
+      `Pęknięte wytrychy: ${misses} z ${LOCKPICKS} · idealne zapadki: ${perfects}`,
   },
   points: (points: number) => `Punkty: ${points}`,
   secondsLeft: (seconds: number) => `${seconds} s`,
@@ -630,9 +664,11 @@ const lab = {
     cabinet: 'Szafka',
     chest: 'Skrzynia',
     brick: 'Obluzowana cegła',
-  },
+    vault: 'Skarbczyk za drzwiami',
+  } satisfies Readonly<Record<StashKind, string>>,
   hidden: 'Coś tu błyszczy…',
   needsStars: (stars: number) => `otworzy się od ${stars} gwiazdek`,
+  vaultShut: 'drzwi się nie otworzyły',
   hold: 'przytrzymaj, żeby przeszukać',
   searching: 'szukam…',
   searched: 'przeszukane',
