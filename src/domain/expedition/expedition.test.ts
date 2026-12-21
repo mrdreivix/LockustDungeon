@@ -16,6 +16,16 @@ import {
   SEEN_LAG_MS,
 } from './lockRoom';
 import { agilityBonus, roomGold, roomLuck } from './rooms';
+import {
+  pressRune,
+  RUNE_GAP_MS,
+  runeOrder,
+  runeShownAt,
+  runeStars,
+  runeStashes,
+  runeWall,
+  showLengthMs,
+} from './runeRoom';
 import { bestScore, HOLES, slimeStars, slimeStashes, slimeWave } from './slimeRoom';
 
 describe('loot', () => {
@@ -179,6 +189,76 @@ describe('the lock room', () => {
       const stashes = lockStashes(seed);
       assert.deepEqual(stashes.at(-1), { stash: 'vault', needsStars: 1 });
       assert.ok(stashes.slice(0, -1).every((spot) => spot.needsStars === 0));
+    }
+  });
+});
+
+describe('the rune room', () => {
+  it('has longer orders, more runes and a backwards round with a rarer key', () => {
+    const common = runeWall(4, 'common');
+    assert.equal(common.count, 4);
+    assert.deepEqual(
+      common.rounds.map((round) => round.runes.length),
+      [3, 4, 5],
+    );
+    assert.ok(common.rounds.every((round) => !round.backwards));
+    const legendary = runeWall(4, 'legendary');
+    assert.equal(legendary.count, 6);
+    assert.deepEqual(
+      legendary.rounds.map((round) => round.runes.length),
+      [5, 6, 7],
+    );
+    assert.deepEqual(
+      legendary.rounds.map((round) => round.backwards),
+      [false, false, true],
+    );
+    assert.ok(legendary.showMs < common.showMs);
+    for (let seed = 0; seed < 30; seed++) {
+      for (const key of ['common', 'epic'] as const) {
+        const wall = runeWall(seed, key);
+        for (const { runes } of wall.rounds) {
+          assert.ok(
+            runes.every((rune, i) => rune >= 0 && rune < wall.count && rune !== runes[i - 1]),
+          );
+        }
+      }
+    }
+  });
+
+  it('shows the order one rune at a time, with a pause between flashes', () => {
+    const wall = runeWall(9, 'common');
+    const round = wall.rounds[0]!;
+    assert.equal(runeShownAt(wall, round, -1), undefined);
+    assert.equal(runeShownAt(wall, round, 0), round.runes[0]);
+    assert.equal(runeShownAt(wall, round, wall.showMs + 1), undefined);
+    assert.equal(runeShownAt(wall, round, wall.showMs + RUNE_GAP_MS), round.runes[1]);
+    assert.equal(runeShownAt(wall, round, showLengthMs(wall, round)), undefined);
+  });
+
+  it('takes the runes in order (backwards in a backwards round) and stops at a slip', () => {
+    const round = { runes: [2, 0, 3], backwards: false };
+    assert.equal(pressRune(round, [], 2), 'next');
+    assert.equal(pressRune(round, [2], 0), 'next');
+    assert.equal(pressRune(round, [2, 0], 3), 'done');
+    assert.equal(pressRune(round, [2], 3), 'wrong');
+    const back = { runes: [2, 0, 3], backwards: true };
+    assert.deepEqual(runeOrder(back), [3, 0, 2]);
+    assert.equal(pressRune(back, [], 2), 'wrong');
+    assert.equal(pressRune(back, [3, 0], 2), 'done');
+    assert.deepEqual(round.runes, [2, 0, 3]); // reading it backwards leaves it as it was
+  });
+
+  it('gives a star a round, a chest from two stars and the niche (never a plain thing) for three', () => {
+    assert.deepEqual([0, 1, 2, 3, 4].map(runeStars), [0, 1, 2, 3, 3]);
+    for (let seed = 0; seed < 20; seed++) {
+      const stashes = runeStashes(seed);
+      assert.deepEqual(stashes.slice(-2), [
+        { stash: 'chest', needsStars: 2 },
+        { stash: 'niche', needsStars: 3 },
+      ]);
+      const found = searchStash(seeded(seed), 'niche', 1);
+      assert.equal(found.length, 1);
+      assert.ok(found.every((item) => ITEMS[item.id].rarity !== 'common'));
     }
   });
 });
