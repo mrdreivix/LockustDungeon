@@ -103,8 +103,11 @@ export interface Item {
   readonly contains?: readonly Item[];
 }
 
-/** Where things are found in a room, each searched for a while (the brick is hidden first). */
-export type StashKind = 'sack' | 'barrel' | 'cabinet' | 'chest' | 'brick';
+/**
+ * Where things are found in a room, each searched for a while (the brick is hidden first, the
+ * vault is behind a door that has to be opened).
+ */
+export type StashKind = 'sack' | 'barrel' | 'cabinet' | 'chest' | 'brick' | 'vault';
 
 interface StashRules {
   readonly searchMs: number;
@@ -144,6 +147,12 @@ export const STASHES: Readonly<Record<StashKind, StashRules>> = {
     count: [1, 2],
     weights: { common: 30, rare: 45, epic: 20, legendary: 5 },
     chests: false,
+  },
+  vault: {
+    searchMs: 3000,
+    count: [3, 3],
+    weights: { common: 28, rare: 42, epic: 24, legendary: 6 },
+    chests: true,
   },
 };
 

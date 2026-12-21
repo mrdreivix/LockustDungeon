@@ -4,14 +4,19 @@ import { emptyBackpack, hasRoomFor, putIn, throwOut, usedSlots } from './backpac
 import { ITEMS, rarityRank, searchStash, STASHES, totalValue, type Item } from './items';
 import { seeded } from './random';
 import {
-  bestScore,
-  HOLES,
-  roomGold,
-  roomLuck,
-  roomStashes,
-  slimeStars,
-  slimeWave,
-} from './slimeRoom';
+  fieldWidth,
+  lockGold,
+  lockPins,
+  lockStars,
+  lockStashes,
+  needleAt,
+  pickAt,
+  pickTap,
+  PERFECT_GOLD,
+  SEEN_LAG_MS,
+} from './lockRoom';
+import { agilityBonus, roomGold, roomLuck } from './rooms';
+import { bestScore, HOLES, slimeStars, slimeStashes, slimeWave } from './slimeRoom';
 
 describe('loot', () => {
   it('gives as many things as the stash holds, and no chests from small stashes', () => {
@@ -110,12 +115,70 @@ describe('the slime room', () => {
     assert.ok(roomLuck('common', 3) > roomLuck('common', 0));
     assert.ok(roomLuck('epic', 0) > roomLuck('common', 0));
     for (let seed = 0; seed < 20; seed++) {
-      const stashes = roomStashes(seed);
+      const stashes = slimeStashes(seed);
       assert.deepEqual(stashes.slice(0, 3), [
         { stash: 'barrel', needsStars: 0 },
         { stash: 'cabinet', needsStars: 0 },
         { stash: 'chest', needsStars: 2 },
       ]);
+    }
+  });
+});
+
+describe('the lock room', () => {
+  it('sweeps the needle there and back along the bar', () => {
+    assert.equal(needleAt(0, 1000), 0);
+    assert.equal(needleAt(250, 1000), 0.5);
+    assert.equal(needleAt(500, 1000), 1);
+    assert.equal(needleAt(750, 1000), 0.5);
+    assert.equal(needleAt(1000, 1000), 0);
+  });
+
+  it('has more pins and narrower fields with a rarer key, wider ones with agility', () => {
+    assert.equal(lockPins(2, 'common', 0).length, 3);
+    assert.equal(lockPins(2, 'rare', 0).length, 4);
+    assert.equal(lockPins(2, 'legendary', 0).length, 5);
+    for (const key of ['common', 'rare', 'epic', 'legendary'] as const) {
+      for (const pin of lockPins(7, key, 0)) {
+        assert.ok(pin.from > 0 && pin.to < 1);
+        assert.ok(Math.abs(pin.to - pin.from - fieldWidth(key)) < 1e-9);
+        assert.ok(pin.perfectFrom > pin.from && pin.perfectTo < pin.to);
+      }
+    }
+    const width = (agility: number) => {
+      const [pin] = lockPins(3, 'common', agility);
+      return pin!.to - pin!.from;
+    };
+    assert.ok(Math.abs(width(25) / width(0) - 1.5) < 1e-9);
+    assert.equal(width(100), width(25)); // at most half again
+    assert.equal(agilityBonus(10), 0.2);
+  });
+
+  it('tells a perfect pick from a set pin and a broken lockpick', () => {
+    const [pin] = lockPins(5, 'common', 0);
+    assert.ok(pin);
+    assert.equal(pickAt((pin.perfectFrom + pin.perfectTo) / 2, pin), 'perfect');
+    assert.equal(pickAt(pin.from + 0.001, pin), 'set');
+    assert.equal(pickAt(pin.from - 0.01, pin), 'miss');
+  });
+
+  it('judges a tap where the needle was when the player saw it', () => {
+    const [pin] = lockPins(5, 'common', 0);
+    assert.ok(pin);
+    // the moment the needle (on its way out) is in the golden middle
+    const seenMs = (((pin.perfectFrom + pin.perfectTo) / 2) * pin.periodMs) / 2;
+    assert.equal(pickTap(seenMs + SEEN_LAG_MS, pin), 'perfect');
+    assert.equal(pickTap(seenMs + SEEN_LAG_MS + pin.periodMs, pin), 'perfect');
+  });
+
+  it('gives stars for kept lockpicks, gold for perfect picks, and opens the vault from one star', () => {
+    assert.deepEqual([0, 1, 2, 3].map(lockStars), [3, 2, 1, 0]);
+    assert.equal(lockGold(3, 2), roomGold(3) + 2 * PERFECT_GOLD);
+    assert.equal(lockGold(0, 4), 0);
+    for (let seed = 0; seed < 20; seed++) {
+      const stashes = lockStashes(seed);
+      assert.deepEqual(stashes.at(-1), { stash: 'vault', needsStars: 1 });
+      assert.ok(stashes.slice(0, -1).every((spot) => spot.needsStars === 0));
     }
   });
 });

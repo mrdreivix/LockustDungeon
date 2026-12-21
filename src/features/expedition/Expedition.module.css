@@ -188,6 +188,61 @@
   background: rgba(255, 255, 255, 0.06);
 }
 
+/* ----- the choice of rooms ----- */
+
+.roomList {
+  display: grid;
+  gap: 10px;
+}
+
+.dialog .roomCard {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  text-align: left;
+}
+
+@media (hover: hover) {
+  .dialog .roomCard:hover {
+    border-color: var(--gold);
+  }
+}
+
+.roomEmoji {
+  font-size: 36px;
+  line-height: 1;
+}
+
+.roomText {
+  display: grid;
+  gap: 3px;
+}
+
+.roomText strong {
+  font-size: 18px;
+}
+
+.roomText span {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* agility, set by hand in the test rooms for now */
+.agility {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.agility input {
+  width: 100%;
+  accent-color: var(--gold);
+}
+
 /* ----- the slime game ----- */
 
 .game {
@@ -269,6 +324,207 @@
   font-size: 38px;
   letter-spacing: 0.1em;
   text-align: center;
+}
+
+/* ----- the lock ----- */
+
+.lockpicks {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* a lockpick: a thin steel rod with a hook at its tip */
+.lockpick {
+  position: relative;
+  width: 30px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(#f1ecfb, #9d92b9);
+}
+
+.lockpick::after {
+  position: absolute;
+  top: -6px;
+  right: 0;
+  width: 4px;
+  height: 9px;
+  border-radius: 2px;
+  background: #d8d1e8;
+  content: '';
+  transform: rotate(24deg);
+}
+
+.lockpickBroken {
+  background: linear-gradient(90deg, #6d5f88 44%, transparent 44% 58%, #6d5f88 58%);
+  transform: rotate(-8deg);
+}
+
+.lockpickBroken::after {
+  background: #6d5f88;
+}
+
+.lock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid rgba(255, 214, 140, 0.22);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 214, 140, 0.12), transparent 60%),
+    linear-gradient(#4a3a28, #2a2016);
+  transition: box-shadow 300ms;
+}
+
+.lockBody {
+  font-size: 46px;
+  line-height: 1;
+}
+
+.lockOpen {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 28px rgba(255, 201, 77, 0.45);
+}
+
+.lockShut {
+  filter: saturate(0.4) brightness(0.8);
+  animation: shake 360ms ease-out;
+}
+
+.pins {
+  display: flex;
+  gap: 10px;
+}
+
+/* a pin in its slot: down until it is set, then up at the shear line and golden */
+.pinSlot {
+  position: relative;
+  width: 20px;
+  height: 60px;
+  border-radius: 7px;
+  background: #120c07;
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.85);
+}
+
+.pinSlot::before {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  left: 4px;
+  height: 24px;
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(90deg, #8f8aa3, #e0dcec, #8f8aa3);
+  content: '';
+  transition:
+    transform 160ms ease-out,
+    background 160ms;
+}
+
+.pinSet::before {
+  background: linear-gradient(90deg, #c88a1c, #ffe28d, #c88a1c);
+  transform: translateY(-24px);
+}
+
+.pinNow {
+  box-shadow:
+    inset 0 3px 7px rgba(0, 0, 0, 0.85),
+    0 0 0 2px var(--gold);
+}
+
+.pinNow::before {
+  animation: jiggle 260ms ease-in-out infinite alternate;
+}
+
+.lockBar {
+  position: relative;
+  height: 60px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #0d0918;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.lockBarDone {
+  cursor: default;
+}
+
+.lockField {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-right: 2px solid #5fe08a;
+  border-left: 2px solid #5fe08a;
+  background: rgba(95, 224, 138, 0.38);
+}
+
+.lockPerfect {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(255, 201, 77, 0.8);
+}
+
+.needle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 10px #fff;
+}
+
+/* room for two lines, so the button below never jumps while you aim */
+.flashLine {
+  display: grid;
+  place-items: center;
+  min-height: 2.8em;
+  margin: 0;
+  font-weight: 800;
+  text-align: center;
+  animation: flash-in 220ms ease-out;
+}
+
+.flashGood {
+  color: var(--gold);
+}
+
+.flashBad {
+  color: #ff8466;
+}
+
+@keyframes jiggle {
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-6px);
+  }
+
+  50% {
+    transform: translateX(5px);
+  }
+
+  75% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes flash-in {
+  from {
+    opacity: 0.4;
+    transform: scale(1.15);
+  }
 }
 
 /* ----- stashes and loot ----- */
@@ -515,10 +771,17 @@
 @media (prefers-reduced-motion: reduce) {
   .holeFull span:first-child,
   .pop,
+  .lockShut,
+  .pinNow::before,
+  .flashLine,
   .stashSearching,
   .stashHidden,
   .item,
   .hiddenItem .itemPicture {
     animation: none;
+  }
+
+  .pinSlot::before {
+    transition: none;
   }
 }

@@ -4,7 +4,7 @@ import { pl } from '../../i18n/pl';
 import { useGameActions, useGameState } from '../../state/react/gameContext';
 import { cx } from '../../ui/cx';
 import { cycleDaylightOverride, useDaylightOverride } from '../daylight/daylightOverride';
-import { SlimeRoom } from '../expedition/SlimeRoom';
+import { TestRooms } from '../expedition/TestRooms';
 import styles from './DevPanel.module.css';
 
 /** Shortcuts for testing the game without waiting: skip time, preview the streak, reset. */
@@ -82,7 +82,7 @@ export function DevPanel() {
           <p className={styles.note}>{pl.dev.note}</p>
         </div>
       )}
-      <SlimeRoom open={roomOpen} onClose={() => setRoomOpen(false)} />
+      <TestRooms open={roomOpen} onClose={() => setRoomOpen(false)} />
     </div>
   );
 }

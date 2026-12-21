@@ -1,6 +1,6 @@
-import { KEY_LUCK, type StashKind } from './items';
 import type { KeyRarity } from '../keys';
 import { chance, pick, seeded } from './random';
+import { TIER, type Stars, type StashSpot } from './rooms';
 
 /*
  * The slime room, the first room of the expedition prototype. Slimes pop up from nine holes for
@@ -25,8 +25,6 @@ export interface Slime {
 export const HOLES = 9;
 
 export const SLIME_POINTS: Readonly<Record<SlimeKind, number>> = { slime: 1, gold: 3, bomb: -5 };
-
-const TIER: Readonly<Record<KeyRarity, number>> = { common: 0, rare: 1, epic: 2, legendary: 3 };
 
 /** When and where the slimes pop up; no hole holds two at once. */
 export function slimeWave(seed: number, key: KeyRarity, durationMs = SLIME_ROOM_MS): Slime[] {
@@ -53,23 +51,14 @@ export function bestScore(slimes: readonly Slime[]): number {
 }
 
 /** Three quarters of the best score or more — three stars; almost half — two; any — one. */
-export function slimeStars(score: number, best: number): 0 | 1 | 2 | 3 {
+export function slimeStars(score: number, best: number): Stars {
   const share = best > 0 ? score / best : 0;
   return share >= 0.75 ? 3 : share >= 0.45 ? 2 : share > 0 ? 1 : 0;
 }
 
-export function roomGold(stars: number): number {
-  return [0, 6, 12, 20][stars] ?? 0;
-}
-
-/** Luck in the room's stashes: the key's, and more for every star. */
-export function roomLuck(key: KeyRarity, stars: number): number {
-  return KEY_LUCK[key] * (1 + 0.15 * stars);
-}
-
 /** The stashes to search: a barrel and a cabinet, the chest from two stars, sometimes a loose brick. */
-export function roomStashes(seed: number): { stash: StashKind; needsStars: number }[] {
-  const stashes: { stash: StashKind; needsStars: number }[] = [
+export function slimeStashes(seed: number): StashSpot[] {
+  const stashes: StashSpot[] = [
     { stash: 'barrel', needsStars: 0 },
     { stash: 'cabinet', needsStars: 0 },
     { stash: 'chest', needsStars: 2 },
