@@ -21,6 +21,7 @@ import {
   XP_PER_MINUTE,
   type XpSource,
 } from '../domain/level';
+import type { ItemId } from '../domain/expedition/items';
 import type { KeyRarity } from '../domain/keys';
 import { KEY_EVERY, MIN_SAVED_SESSION } from '../domain/rewards';
 import type { Recall } from '../domain/flashcards';
@@ -582,6 +583,147 @@ const keyring = {
   commonRule: `Normalne otwierają komnaty w lochach – jeden za każde ${formatDuration(KEY_EVERY)} nauki.`,
 };
 
+/** The expedition prototype (for now one room), opened from the developer tools. */
+const lab = {
+  devButton: 'Komnata testowa: Szlamowisko',
+  close: 'Zamknij',
+  enter: 'Wejdź do komnaty',
+  leave: 'Wyjdź z komnaty',
+  whichKey: 'Którym kluczem otwierasz?',
+  keyHint: 'Rzadszy klucz: szybsze szlamy, ale lepszy łup w schowkach.',
+  keys: {
+    common: 'Normalny',
+    rare: 'Rzadki',
+    epic: 'Epicki',
+    legendary: 'Legendarny',
+  } satisfies Readonly<Record<KeyRarity, string>>,
+  rarity: {
+    common: 'Zwykły',
+    rare: 'Rzadki',
+    epic: 'Epicki',
+    legendary: 'Legendarny',
+  } satisfies Readonly<Record<KeyRarity, string>>,
+  rooms: {
+    slimes: {
+      name: 'Szlamowisko',
+      flavor: 'Wilgotna komnata pełna dziur. Coś w nich bulgocze…',
+      rules: [
+        'Klep szlamy 🦠, zanim się schowają: 1 punkt.',
+        'Złoty szlam 🌟 to 3 punkty, bomby 💣 nie dotykaj (−5).',
+        'Masz 20 sekund. Więcej gwiazdek to więcej złota i lepszy łup, a od 2 gwiazdek otwiera się skrzynia.',
+        'Potem przeszukaj schowki (przytrzymaj) i sam zapakuj łup do plecaka – ma 6 miejsc.',
+      ],
+    },
+  },
+  points: (points: number) => `Punkty: ${points}`,
+  secondsLeft: (seconds: number) => `${seconds} s`,
+  slimes: { slime: 'Szlam', gold: 'Złoty szlam', bomb: 'Bomba', hole: 'Pusta dziura' },
+  stars: (stars: number) => `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`,
+  starsLabel: (stars: number) => `${stars} z 3 gwiazdek`,
+  score: (score: number, best: number) => `Punkty: ${score} z ${best}`,
+  goldEarned: (gold: number) => `+${gold} złota`,
+  searchHeading: 'Schowki w komnacie',
+  lostOnLeave: 'Czego nie weźmiesz do plecaka, zostanie w komnacie.',
+  stashes: {
+    sack: 'Worek',
+    barrel: 'Beczka',
+    cabinet: 'Szafka',
+    chest: 'Skrzynia',
+    brick: 'Obluzowana cegła',
+  },
+  hidden: 'Coś tu błyszczy…',
+  needsStars: (stars: number) => `otworzy się od ${stars} gwiazdek`,
+  hold: 'przytrzymaj, żeby przeszukać',
+  searching: 'szukam…',
+  searched: 'przeszukane',
+  take: 'Weź',
+  inBackpack: 'W plecaku',
+  backpackButton: (used: number, slots: number) => `${used}/${slots}`,
+  backpack: {
+    title: 'Plecak',
+    drop: 'Wyrzuć',
+    full: (name: string) => `Plecak pełny. Wyrzuć coś, żeby zmieścić: ${name}.`,
+    leave: 'Zostaw to',
+    empty: 'Plecak jest pusty.',
+    big: '2 miejsca',
+  },
+  out: {
+    title: 'Wynosisz z komnaty',
+    nothing: 'Wychodzisz z pustym plecakiem.',
+    value: (value: number) => `Wartość łupu: ${value} złota`,
+    gold: (gold: number) => `Złoto za gwiazdki: ${gold}`,
+    again: 'Jeszcze raz',
+  },
+  items: {
+    coins: { name: 'Garść monet', about: 'Brzęczą wesoło. Ktoś je tu zgubił.' },
+    cheese: {
+      name: 'Ser z historią',
+      about: 'Pamięta lepsze czasy. Pachnie przygodą (i piwnicą).',
+    },
+    bone: { name: 'Kość do gryzienia (cudza)', about: 'Ktoś ją bardzo lubił.' },
+    fork: {
+      name: 'Widelec Króla Szczurów',
+      about: 'Trzy zęby. Czwarty zaginął w niejasnych okolicznościach.',
+    },
+    plate: { name: 'Talerz z odciskiem łapki', about: 'Król Szczurów jadał z niego ser.' },
+    buttons: {
+      name: 'Sakiewka złotych guzików',
+      about: 'Krasnoludy przyszywają je wszędzie, nawet do skarpet.',
+    },
+    page: { name: 'Strona dziennika śmiałka', about: '„Dzień 3. Szlamy znowu zjadły mi kanapkę…”' },
+    treat: { name: 'Smakołyk dla zwierzaka', about: 'Chrupiący. Użyty w wyprawie: +3 zwinności.' },
+    oil: { name: 'Oliwa do pochodni', about: 'Użyta w wyprawie: pochodnia pali się 30 s dłużej.' },
+    parcel: { name: 'Zakurzony pakunek', about: 'Coś w nim grzechocze. Odkurz go w domu.' },
+    chestCommon: {
+      name: 'Zwykła skrzynia',
+      about: 'Zabierz ją do domu: otworzy się, gdy się pouczysz.',
+    },
+    goblet: { name: 'Złoty puchar Króla Szczurów', about: 'Lekko obgryziony. Klejnot zastawy.' },
+    candlestick: { name: 'Świecznik z woskowymi łzami', about: 'Płakał woskiem przez sto lat.' },
+    fireflies: { name: 'Słoik świetlików', about: 'Mrugają do Ciebie. Chyba Cię lubią.' },
+    helmet: { name: 'Hełm krasnoluda', about: 'Z dziurką na ucho.' },
+    map: { name: 'Mapa z krzyżykiem', about: 'Krzyżyk oznacza miejsce. Tylko które?' },
+    stashKey: {
+      name: 'Klucz do skrytki nr 7',
+      about: 'Gdzieś w lochach czeka skrytka z siódemką.',
+    },
+    strength: { name: 'Mikstura siły', about: 'Użyta w wyprawie: +25% obrażeń.' },
+    shard: { name: 'Odłamek rzadkiego klucza', about: 'Pięć takich złoży się w rzadki klucz.' },
+    casket: {
+      name: 'Zamknięta szkatułka',
+      about: 'Ktoś ją porządnie zamknął. Otwórz ją wytrychem w domu.',
+    },
+    scroll: { name: 'Nieznany zwój', about: 'Zapieczętowany. Rozwiń go w domu.' },
+    chestRare: { name: 'Rzadka skrzynia', about: 'Okuta srebrem. Otworzy się, gdy się pouczysz.' },
+    hammer: { name: 'Młotek, który nuci', about: 'Zawsze tę samą piosenkę.' },
+    crystalBall: {
+      name: 'Kryształowa kula',
+      about: 'Widać w niej jutrzejszy sprawdzian. Wygląda na łatwy.',
+    },
+    catStatue: { name: 'Posąg kota bez nosa', about: 'Kot nosa nie potrzebował.' },
+    scale: { name: 'Smocza łuska', about: 'Jeszcze ciepła.' },
+    tooth: { name: 'Ząb smoka', about: 'Smok pewnie go szuka.' },
+    petEgg: {
+      name: 'Jajo w kropki',
+      about: 'Coś się w nim rusza! Kiedyś wykluje się z niego zwierzak.',
+    },
+    chestEpic: {
+      name: 'Epicka skrzynia',
+      about: 'Mieni się fioletem. Otworzy się, gdy się pouczysz.',
+    },
+    crown: { name: 'Korona Smoczego Króla', about: 'Ciężka od klejnotów.' },
+    dragonEgg: { name: 'Smocze jajo', about: 'Gorące w dotyku. Najcenniejszy skarb smoka.' },
+    pufekStatue: {
+      name: 'Złoty posążek Pufka',
+      about: 'Skąd on się tu wziął? Wygląda zupełnie jak Pufek.',
+    },
+    chestLegendary: {
+      name: 'Legendarna skrzynia',
+      about: 'Złota, ze skrzydłami. Otworzy się, gdy się pouczysz.',
+    },
+  } satisfies Readonly<Record<ItemId, { readonly name: string; readonly about: string }>>,
+};
+
 const ROOMS_TO_EXPLORE: PluralForms = ['komnata', 'komnaty', 'komnat'];
 
 interface LandCopy {
@@ -1140,6 +1282,7 @@ export const pl = {
   rack,
   chest,
   keyring,
+  lab,
   dungeon,
   level,
   roomStatus,

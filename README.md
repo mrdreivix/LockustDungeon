@@ -223,9 +223,17 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   jest ukryta, cichnie i pauzuje. Okrągły przycisk z nutką w górnym pasku ją wyłącza i włącza;
   wybór zostaje zapamiętany (osobno od zapisu gry). Plik jest przycięty z ciszy na końcu
   i zmniejszony (MP3 ok. 128 kb/s, 2,5 MB); przy wyłączonej muzyce się nie pobiera.
+- **Prototyp wypraw (na razie jedna komnata, tylko z panelu DEV)** — Szlamowisko: wybierasz,
+  którym kluczem otwierasz (rzadszy: szybsze szlamy, lepszy łup), przez 20 s klepiesz szlamy w
+  dziewięciu dziurach (złoty ×3, bomba −5), dostajesz 1–3 gwiazdki i złoto. Potem przeszukujesz
+  schowki — przytrzymując (obluzowaną cegłę trzeba najpierw wypatrzyć, skrzynia otwiera się od
+  2 gwiazdek) — a znalezione rzeczy wyskakują po jednej, najpierw jako „?”, i sam pakujesz je do
+  plecaka na 6 miejsc (duże zajmują 2; gdy pełny, trzeba coś wyrzucić). Z komnaty można wyjść
+  w każdej chwili. Nic z prototypu nie trafia do zapisu gry. Logika w `src/domain/expedition`.
 - **Zapis postępu** w przeglądarce — wersjonowany, odporny na uszkodzone dane
   i na dwie otwarte karty naraz.
-- **Panel DEV** (tylko w `npm run dev`) — +5 / +30 min do sesji, +10 kluczy, rzadsze klucze
+- **Panel DEV** (tylko w `npm run dev`) — +5 / +30 min do sesji, **komnata testowa
+  Szlamowisko** (prototyp wypraw, niżej), +10 kluczy, rzadsze klucze
   (+3 rzadkie, +2 epickie, +1 legendarny), podgląd serii, reset
   i przełącznik pory dnia dla mapy domu i okien w salonie, kuchni, zbrojowni i sklepie (jak na
   zegarze / zawsze dzień / zawsze noc).

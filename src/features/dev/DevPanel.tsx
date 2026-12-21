@@ -4,6 +4,7 @@ import { pl } from '../../i18n/pl';
 import { useGameActions, useGameState } from '../../state/react/gameContext';
 import { cx } from '../../ui/cx';
 import { cycleDaylightOverride, useDaylightOverride } from '../daylight/daylightOverride';
+import { SlimeRoom } from '../expedition/SlimeRoom';
 import styles from './DevPanel.module.css';
 
 /** Shortcuts for testing the game without waiting: skip time, preview the streak, reset. */
@@ -12,6 +13,7 @@ export function DevPanel() {
   const hasSession = useGameState((state) => state.session !== null);
   const [open, setOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [roomOpen, setRoomOpen] = useState(false);
   const daylight = useDaylightOverride();
 
   const reset = () => {
@@ -52,6 +54,9 @@ export function DevPanel() {
               {pl.dev.add30}
             </button>
           </div>
+          <button type="button" onClick={() => setRoomOpen(true)}>
+            {pl.lab.devButton}
+          </button>
           <button type="button" onClick={() => actions.dev.addKeys(10)}>
             {pl.dev.keys}
           </button>
@@ -77,6 +82,7 @@ export function DevPanel() {
           <p className={styles.note}>{pl.dev.note}</p>
         </div>
       )}
+      <SlimeRoom open={roomOpen} onClose={() => setRoomOpen(false)} />
     </div>
   );
 }
