@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LOCKPICKS,
   lockPins,
@@ -12,6 +12,7 @@ import type { KeyRarity } from '../../domain/keys';
 import { pl } from '../../i18n/pl';
 import { cx } from '../../ui/cx';
 import { useFrameClock } from './clock';
+import { eventTime, useActionKeys } from './input';
 import styles from './Expedition.module.css';
 
 export interface LockResult {
@@ -23,24 +24,6 @@ export interface LockResult {
 
 /** How long the open (or shut) door is shown before the room moves on. */
 const SHOW_END_MS = 1100;
-
-/** When an input event happened (the browser's own time of it, if it is a sane one). */
-function eventTime(event: { readonly timeStamp: number }): number {
-  const now = performance.now();
-  return event.timeStamp > 0 && Math.abs(now - event.timeStamp) < 1000 ? event.timeStamp : now;
-}
-
-/** Whether a key press belongs to another control (the leave button, say) rather than the lock. */
-function forAnotherControl(
-  target: EventTarget | null,
-  nowButton: HTMLButtonElement | null,
-): boolean {
-  return (
-    target instanceof HTMLElement &&
-    target !== nowButton &&
-    target.closest('button, input, select, textarea, a, label') !== null
-  );
-}
 
 /**
  * The lock: its pins, a bar with the green field (and its golden middle) and a needle sweeping
@@ -67,8 +50,6 @@ export function LockGame({
   );
   const pinStart = useRef(performance.now());
   const nowButton = useRef<HTMLButtonElement>(null);
-  const keys = useRef({ down: false, upAt: -Infinity });
-  const latestTap = useRef<(at: number) => void>(() => {});
   const mounted = useRef(true);
 
   const opened = pin >= pins.length;
@@ -102,38 +83,14 @@ export function LockGame({
     if (next >= pins.length)
       finish({ stars: lockStars(misses), misses, perfects: perfect, opened: true });
   };
-  latestTap.current = tap;
+  const onClick = useActionKeys(tap, nowButton);
 
-  // Space or Enter picks wherever the focus is, unless it is on another control of the room
   useEffect(() => {
     mounted.current = true;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== ' ' && event.key !== 'Enter') return;
-      if (forAnotherControl(event.target, nowButton.current)) return;
-      event.preventDefault();
-      if (event.repeat) return;
-      keys.current.down = true;
-      latestTap.current(eventTime(event));
-    };
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (event.key !== ' ' && event.key !== 'Enter') return;
-      keys.current = { down: false, upAt: performance.now() };
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
     return () => {
       mounted.current = false;
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
     };
   }, []);
-
-  // A click with no pointer and no key behind it (a screen reader) picks too; taps went on pointerdown
-  // and keys on keydown, so the click those still fire afterwards is skipped.
-  const onClick = (event: MouseEvent) => {
-    const fromKey = keys.current.down || performance.now() - keys.current.upAt < 80;
-    if (event.detail === 0 && !fromKey) tap(eventTime(event));
-  };
 
   if (!current) return null;
   const position = needleAt(now - pinStart.current, current.periodMs);

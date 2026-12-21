@@ -26,6 +26,11 @@ export function roomGold(stars: number): number {
   return [0, 6, 12, 20][stars] ?? 0;
 }
 
+/** Stars from a share of the best result: three quarters — three, almost half — two, any — one. */
+export function starsFromShare(share: number): Stars {
+  return share >= 0.75 ? 3 : share >= 0.45 ? 2 : share > 0 ? 1 : 0;
+}
+
 /** Luck in the room's stashes: the key's, and more for every star. */
 export function roomLuck(key: KeyRarity, stars: number): number {
   return KEY_LUCK[key] * (1 + 0.15 * stars);

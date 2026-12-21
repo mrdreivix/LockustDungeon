@@ -29,6 +29,10 @@ const STASH_EMOJI: Readonly<Record<StashKind, string>> = {
   brick: '🧱',
   vault: '🚪',
   niche: '🕳️',
+  pack: '🎒',
+  crystal: '💎',
+  sarcophagus: '⚱️',
+  guardianChest: '👑',
 };
 
 export interface Taking {
@@ -195,9 +199,7 @@ export function StashArea({
           locked={
             stars >= needsStars
               ? null
-              : stash === 'vault'
-                ? pl.lab.vaultShut
-                : pl.lab.needsStars(needsStars)
+              : (pl.lab.lockedBecause[stash] ?? pl.lab.needsStars(needsStars))
           }
           taking={taking}
         />
