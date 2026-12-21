@@ -104,11 +104,24 @@ export interface Item {
 }
 
 /**
- * Where things are found in a room, each searched for a while (the brick is hidden first, the
- * vault is behind a door that has to be opened, the niche behind runes that all have to glow;
- * it holds one precious thing, never a plain one).
+ * Where things are found in a room, each searched for a while. Some belong to one room: the brick
+ * is hidden first, the vault is behind a door that has to be opened, the niche behind runes that
+ * all have to glow (it holds one precious thing, never a plain one), the lost pack lies past the
+ * blades, the crystal opens when the light reaches it, the sarcophagus when the sphinx is
+ * answered, and the guardian's chest when the guardian is beaten.
  */
-export type StashKind = 'sack' | 'barrel' | 'cabinet' | 'chest' | 'brick' | 'vault' | 'niche';
+export type StashKind =
+  | 'sack'
+  | 'barrel'
+  | 'cabinet'
+  | 'chest'
+  | 'brick'
+  | 'vault'
+  | 'niche'
+  | 'pack'
+  | 'crystal'
+  | 'sarcophagus'
+  | 'guardianChest';
 
 interface StashRules {
   readonly searchMs: number;
@@ -160,6 +173,30 @@ export const STASHES: Readonly<Record<StashKind, StashRules>> = {
     count: [1, 1],
     weights: { common: 0, rare: 50, epic: 38, legendary: 12 },
     chests: false,
+  },
+  pack: {
+    searchMs: 1600,
+    count: [2, 2],
+    weights: { common: 40, rare: 42, epic: 15, legendary: 3 },
+    chests: false,
+  },
+  crystal: {
+    searchMs: 1800,
+    count: [1, 2],
+    weights: { common: 15, rare: 45, epic: 32, legendary: 8 },
+    chests: false,
+  },
+  sarcophagus: {
+    searchMs: 3200,
+    count: [2, 3],
+    weights: { common: 10, rare: 45, epic: 35, legendary: 10 },
+    chests: true,
+  },
+  guardianChest: {
+    searchMs: 3500,
+    count: [3, 4],
+    weights: { common: 15, rare: 45, epic: 30, legendary: 10 },
+    chests: true,
   },
 };
 

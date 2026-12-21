@@ -693,6 +693,538 @@
   }
 }
 
+/* ----- the test session: the purse and the effects in force ----- */
+
+.session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.purse,
+.effect {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.purse {
+  color: var(--gold);
+}
+
+.roomGroup {
+  display: grid;
+  gap: 8px;
+}
+
+/* ----- the trap corridor ----- */
+
+.hearts {
+  display: inline-flex;
+  gap: 2px;
+  font-size: 18px;
+}
+
+.heartLost {
+  opacity: 0.55;
+}
+
+/* a side view: the ceiling with its slot, a wall, the floor Pufek jumps along */
+.corridor {
+  position: relative;
+  height: 190px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(#1c1628, #2b2238 70%);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.corridorShaking {
+  box-shadow: inset 0 0 30px rgba(255, 90, 60, 0.35);
+}
+
+.ceiling {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 20px;
+  background: repeating-linear-gradient(90deg, #4a3d5c 0 22px, #3b3049 22px 24px);
+}
+
+.floor {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 30px;
+  background: repeating-linear-gradient(90deg, #4a3a30 0 40px, #3d3028 40px 42px);
+}
+
+/* the blade: a slab of steel with a sharp edge, mostly hidden in the ceiling while up */
+.blade {
+  position: absolute;
+  top: -124px;
+  left: 50%;
+  width: 54px;
+  height: 150px;
+  margin-left: -27px;
+  background: linear-gradient(90deg, #8c93a3, #eef2f8 45%, #9aa1b0);
+  clip-path: polygon(0 0, 100% 0, 100% 84%, 50% 100%, 0 84%);
+  transform: translateY(calc(var(--drop) * 140px));
+}
+
+.bladeShaking {
+  background: linear-gradient(90deg, #b08d8d, #ffe9e4 45%, #b89a9a);
+  animation: blade-shake 80ms linear infinite alternate;
+}
+
+.jumper {
+  position: absolute;
+  bottom: 26px;
+  width: 66px;
+  pointer-events: none;
+}
+
+.jumperHit {
+  filter: sepia(1) saturate(5) hue-rotate(-35deg);
+}
+
+.moreBlades {
+  position: absolute;
+  top: 26px;
+  right: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trapState {
+  min-height: 1.4em;
+  margin: 0;
+  font-weight: 800;
+  text-align: center;
+}
+
+@keyframes blade-shake {
+  from {
+    translate: -2px 0;
+  }
+
+  to {
+    translate: 2px 0;
+  }
+}
+
+/* ----- the mirror floor ----- */
+
+.mirrorFloor {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--across), 1fr);
+  gap: 3px;
+  width: min(100%, 380px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+.mirrorEdge {
+  display: grid;
+  place-items: center;
+  font-size: clamp(18px, 6vw, 28px);
+}
+
+.mirrorTile {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  background: #1a1428;
+}
+
+.dialog .mirror {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  border-radius: 8px;
+  background: #261d3b;
+}
+
+/* the mirror itself: a silver bar, turned ╱ or ╲ */
+.mirror::before {
+  position: absolute;
+  top: 50%;
+  right: 8%;
+  left: 8%;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 4px;
+  background: linear-gradient(#f7fbff, #9fb3c8);
+  box-shadow: 0 0 6px rgba(200, 230, 255, 0.6);
+  content: '';
+  transform: rotate(var(--turn));
+  transition: transform 160ms ease-out;
+}
+
+.beam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.beam polyline {
+  fill: none;
+  stroke: #ffe27a;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 0.11;
+  opacity: 0.85;
+}
+
+.mirrorFloorLit .beam polyline {
+  stroke: #fff6c4;
+  stroke-width: 0.17;
+  opacity: 1;
+}
+
+.lamp {
+  filter: drop-shadow(0 0 6px #ffd34d);
+}
+
+.crystal {
+  filter: grayscale(0.7) brightness(0.75);
+  transition: filter 300ms;
+}
+
+.crystalLit {
+  filter: drop-shadow(0 0 12px #7ee8ff) brightness(1.25);
+  animation: sparkle 600ms ease-in-out infinite alternate;
+}
+
+@keyframes sparkle {
+  to {
+    transform: scale(1.18);
+  }
+}
+
+/* ----- the sphinx ----- */
+
+.patience {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.patience span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff8466, var(--gold));
+}
+
+.sphinx {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(255, 214, 140, 0.25);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #5a4527, #35281a);
+}
+
+.sphinxFace {
+  font-size: 48px;
+  line-height: 1;
+}
+
+.sphinxQuestion {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.dialog .answer {
+  position: relative;
+  min-height: 52px;
+  padding: 10px 14px 10px 36px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.dialog .answer[aria-disabled='true'] {
+  cursor: default;
+}
+
+.dialog .answerRight {
+  border-color: #5fe08a;
+  background: rgba(95, 224, 138, 0.22);
+}
+
+.dialog .answerWrong {
+  border-color: #ff6a4d;
+  background: rgba(255, 106, 77, 0.2);
+}
+
+.answerKey {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  color: var(--muted);
+  font-size: 13px;
+  transform: translateY(-50%);
+}
+
+/* ----- fights ----- */
+
+.meter {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff5a5a, #ff9a5a);
+  transition: width 120ms;
+}
+
+.timeMeter {
+  height: 6px;
+}
+
+.timeMeter span {
+  background: linear-gradient(90deg, #5aa9ff, #9fd0ff);
+  transition: none;
+}
+
+.arena {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 270px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 60%, #3a2a55, #1a1328 70%);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.dialog .foe {
+  width: min(62%, 220px);
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.1), transparent 70%);
+  font-size: clamp(80px, 26vw, 140px);
+  line-height: 1;
+}
+
+.dialog .foe:active {
+  transform: scale(0.96);
+}
+
+.dialog .guardian {
+  width: min(72%, 260px);
+}
+
+.foeWaiting {
+  display: grid;
+  place-items: center;
+  opacity: 0.85;
+}
+
+.dialog .foeShield {
+  filter: drop-shadow(0 0 16px #7ab8ff);
+}
+
+.dialog .foeWarning {
+  animation: shake 300ms ease-in-out infinite;
+}
+
+.dialog .foeCounter {
+  filter: drop-shadow(0 0 18px #ff6a4d);
+}
+
+.dialog .foeBeaten {
+  animation: beaten 700ms ease-out forwards;
+}
+
+.guardianName {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  text-align: center;
+}
+
+.dialog .weakPoint {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  min-height: 0;
+  margin: -28px 0 0 -28px;
+  padding: 0;
+  border: 3px solid #fff3b0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe27a, #ff9a2e 60%, rgba(255, 154, 46, 0.2) 72%);
+  animation: weak-pulse 450ms ease-in-out infinite alternate;
+}
+
+.dialog .circle {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  min-height: 0;
+  margin: -29px 0 0 -29px;
+  padding: 0;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: rgba(90, 169, 255, 0.6);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+/* the ring closing on a circle: tap when it touches */
+.ring {
+  position: absolute;
+  inset: -5px;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.dialog .finisher {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  min-height: 52px;
+  padding: 10px 26px;
+  border: 0;
+  background: linear-gradient(#ff7a5a, #d6352a);
+  color: #fff;
+  font-size: 18px;
+  transform: translateX(-50%);
+  animation: weak-pulse 400ms ease-in-out infinite alternate;
+}
+
+.floater {
+  position: absolute;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: float-up 900ms ease-out forwards;
+  pointer-events: none;
+}
+
+.floaterBig {
+  color: var(--gold);
+  font-size: 22px;
+}
+
+.floaterMiss {
+  color: #ff8466;
+}
+
+.fightBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes float-up {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -160%);
+  }
+}
+
+@keyframes weak-pulse {
+  to {
+    scale: 1.12;
+  }
+}
+
+@keyframes beaten {
+  to {
+    opacity: 0.4;
+    transform: scale(0.6) rotate(20deg);
+  }
+}
+
+/* ----- rooms without a game: choices ----- */
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.dialog .choice {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding: 16px 12px;
+  border-radius: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.dialog .choiceOn {
+  border-color: var(--gold);
+  background: rgba(255, 201, 77, 0.12);
+}
+
+.choicePicture {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.choice strong {
+  font-size: 16px;
+}
+
+.choice span:not(.choicePicture) {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.dialog .choice .choiceAction {
+  color: var(--gold);
+  font-weight: 800;
+}
+
 /* ----- stashes and loot ----- */
 
 .stashes {
@@ -940,6 +1472,13 @@
   .lockShut,
   .pinNow::before,
   .flashLine,
+  .bladeShaking,
+  .crystalLit,
+  .dialog .foeWarning,
+  .dialog .foeBeaten,
+  .dialog .weakPoint,
+  .dialog .finisher,
+  .floater,
   .dialog .runeHint,
   .dialog .runeWrong,
   .stashSearching,

@@ -22,8 +22,13 @@ import {
   type XpSource,
 } from '../domain/level';
 import type { ItemId, StashKind } from '../domain/expedition/items';
+import type { BlessingId, WareId } from '../domain/expedition/events';
+import { TEST_PURSE } from '../domain/expedition/events';
+import { GOLD_POINTS } from '../domain/expedition/goldRoom';
 import { LOCKPICKS, PERFECT_GOLD } from '../domain/expedition/lockRoom';
 import { RUNE_ROUNDS } from '../domain/expedition/runeRoom';
+import type { Riddle } from '../domain/expedition/sphinxRoom';
+import { HEARTS } from '../domain/expedition/trapRoom';
 import type { KeyRarity } from '../domain/keys';
 import { KEY_EVERY, MIN_SAVED_SESSION } from '../domain/rewards';
 import type { Recall } from '../domain/flashcards';
@@ -46,6 +51,7 @@ import {
 
 const POINTS: PluralForms = ['punkt', 'punkty', 'punktów'];
 const KEYS: PluralForms = ['klucz', 'klucze', 'kluczy'];
+const BLADES: PluralForms = ['ostrze', 'ostrza', 'ostrzy'];
 const DAYS: PluralForms = ['dzień', 'dni', 'dni'];
 const DAYS_SINCE: PluralForms = ['dnia', 'dni', 'dni'];
 const SESSIONS: PluralForms = ['sesja', 'sesje', 'sesji'];
@@ -595,6 +601,26 @@ const lab = {
   enter: 'Wejdź do komnaty',
   leave: 'Wyjdź z komnaty',
   whichKey: 'Którym kluczem otwierasz?',
+  agilityLabel: 'Zwinność',
+  agilityWindows: (agility: number, bonus: number) =>
+    `Zwinność: ${agility} – okna czasowe szersze o ${bonus}%`,
+  strengthLabel: 'Siła',
+  strength: (strength: number) => `Siła: ${strength} – tyle obrażeń zadaje jedno kliknięcie`,
+  fromEffects: (what: string) => `(${what} z efektów)`,
+  groups: { challenge: 'Wyzwania', fight: 'Walki', event: 'Wydarzenia i nagrody' },
+  session: {
+    label: 'Sakiewka i efekty',
+    purse: (gold: number) => `💰 ${gold} złota`,
+  },
+  effects: {
+    strength: (percent: number) => `💪 Siła +${percent}%`,
+    agility: (points: number) => `🐾 Zwinność +${points}`,
+    luck: (percent: number) => `🍀 Szczęście +${percent}%`,
+    backpack: (places: number) => `🎒 Plecak +${places}`,
+    combo: (seconds: number) => `🥁 Combo +${String(seconds).replace('.', ',')} s`,
+    torch: (seconds: number) => `🔥 Pochodnia +${seconds} s`,
+  },
+  foundHere: 'Znalezione w komnacie',
   agility: (agility: number, bonus: number, width: number) =>
     `Zwinność: ${agility} – zielone pole zajmuje ${width}% paska${bonus > 0 ? ` (o ${bonus}% więcej)` : ''}`,
   keys: {
@@ -650,6 +676,271 @@ const lab = {
       keyHint:
         'Rzadszy klucz: dłuższe ciągi i szybsze błyski, a od epickiego 6 run i ostatnia runda na wspak.',
     },
+    traps: {
+      name: 'Korytarz pułapek',
+      short: 'Wyczucie rytmu: przeskakuj ostrza, zanim opadną.',
+      flavor: 'Wąski korytarz, a w suficie szczeliny. Co chwilę coś w nich świszcze…',
+      rules: [
+        'Ostrza opadają w poprzek drogi, każde we własnym rytmie. Skacz („Skocz!”, stuknięcie w korytarz albo spacja), gdy wisi w górze.',
+        'Skok trwa chwilę. Gdy ostrze zaczyna drżeć, jest już za późno – zaraz opadnie.',
+        `Masz ${HEARTS} serca. Każde trafienie zabiera jedno, a bez serc Pufek zawraca. Gwiazdki są za zachowane serca.`,
+        'Zwinność (suwak) trzyma ostrza dłużej w górze. Za ostrzami, od 2 gwiazdek, leży zgubiony plecak śmiałka.',
+      ],
+      keyHint: 'Rzadszy klucz: więcej ostrzy (od 4 do 7), szybszy rytm i krótsze chwile w górze.',
+    },
+    mirrors: {
+      name: 'Komnata luster',
+      short: 'Logika: obracaj lustra, aż światło trafi w kryształ.',
+      flavor: 'Podłoga z luster, latarnia przy ścianie i kryształ, który czeka na światło.',
+      rules: [
+        'Światło wpada z lewej. Stuknięcie obraca lustro (╱ albo ╲), a promień od razu pokazuje, dokąd teraz biegnie.',
+        'Skieruj je w kryształ na brzegu. Im szybciej, tym więcej gwiazdek – czas zależy od klucza.',
+        'Po 15 s możesz poprosić o podpowiedź: obróci jedno złe lustro, ale kosztuje gwiazdkę.',
+        'Gdy światło trafi w kryształ, otwiera się kryształowa skrytka.',
+      ],
+      keyHint: 'Rzadszy klucz: większa podłoga (od 3×3 do 5×5) i więcej luster.',
+    },
+    sphinx: {
+      name: 'Sfinks',
+      short: 'Wiedza: odpowiedz na pytania z własnych fiszek.',
+      flavor: 'Kamienny sfinks otwiera jedno oko. „Odpowiedz, a przejdziesz…”',
+      rules: [
+        'Sfinks pyta z Twoich fiszek z Księgi Alchemika: przód to pytanie, tył – odpowiedź. Gdy fiszek jest za mało, zadaje zagadki.',
+        'Wybierz jedną z czterech odpowiedzi (na komputerze klawisze 1–4). Po każdej zobaczysz, która była dobra.',
+        'Gwiazdki są za dobre odpowiedzi, a za 3 gwiazdki otwiera się sarkofag, którego sfinks pilnuje.',
+        'Od epickiego klucza sfinks się niecierpliwi: brak odpowiedzi na czas liczy się jak zła.',
+      ],
+      keyHint: 'Rzadszy klucz: więcej pytań (od 3 do 5), a od epickiego limit czasu na odpowiedź.',
+    },
+    elite: {
+      name: 'Elitarny strażnik',
+      short: 'Szybka walka: klikaj, ale nie w tarczę.',
+      flavor: 'Strażnik w zbroi zastępuje Ci drogę i unosi tarczę.',
+      rules: [
+        'Klikaj strażnika: równe kliknięcia budują combo, aż do ×3 obrażeń. Więcej niż 12 na sekundę się nie liczy.',
+        'Co kilka sekund podnosi tarczę (najpierw ostrzega). Kliknięcie w tarczę odbija się i zrywa combo.',
+        'Masz 15 sekund. Gwiazdki są za czas, który zostanie, a za wygraną otwiera się skrzynia.',
+        'Siła (na razie suwak, później dadzą ją zwierzaki) to obrażenia jednego kliknięcia.',
+      ],
+      keyHint: 'Rzadszy klucz: więcej życia strażnika.',
+    },
+    guardian: {
+      name: 'Strażnik lochów',
+      short: 'Boss: każdy rzadszy klucz dokłada mechanikę.',
+      flavor: 'Na końcu korytarza coś się budzi. Ziemia drży…',
+      rules: [
+        'Normalny klucz – Szlamowy Strażnik: tylko klikanie, combo do ×3.',
+        'Rzadki – Kamienny Golem: świecące słabe punkty (×5) i umiejętność zwierzaka co 12 s.',
+        'Epicki – Upiorny Rycerz: atakuje kółkami. Trafiaj, gdy pierścień się zamknie (idealnie ×8), a podczas ataku jego ciało jest nietykalne.',
+        'Legendarny – Smok Pieczary: 3 fazy, tarcza, której nie wolno klikać (potem kontra ×2), i „Wykończ go!” na koniec.',
+        'Zwinność poszerza okna trafień, siła zwiększa obrażenia. Gwiazdki są za czas, który zostanie, a za wygraną otwiera się skrzynia strażnika.',
+      ],
+      keyHint: 'Klucz wybiera strażnika: od szlamu do smoka.',
+    },
+    goldRush: {
+      name: 'Złota komnata',
+      short: 'Nagroda: zgarnij jak najwięcej monet.',
+      flavor: 'Wszędzie błyszczy. Monety same wyskakują ze szczelin w podłodze!',
+      rules: [
+        `Przez 15 sekund z dziur wyskakują monety 🪙 (+${GOLD_POINTS.coin} złota), czasem klejnot 💎 (+${GOLD_POINTS.gem}).`,
+        `Bomby 💣 nie dotykaj: zdmuchnie ${-GOLD_POINTS.bomb} złota.`,
+        'Co złapiesz, trafia do sakiewki. Tu nie ma schowków – złoto jest łupem.',
+      ],
+      keyHint: 'Rzadszy klucz: szybsze monety.',
+    },
+    vault: {
+      name: 'Skarbiec',
+      short: 'Wybór: trzy skrzynie, a w jednej może siedzieć mimik.',
+      flavor: 'Trzy jednakowe skrzynie. Jedna jakby… oddychała?',
+      rules: [
+        'Otworzyć możesz tylko jedną skrzynię. Potem zobaczysz, co było w pozostałych.',
+        'Czasem w jednej siedzi mimik. Pokonaj go w 9 sekund (klikaj!), a wypluje skarb lepszy niż skrzynia.',
+        'Rzeczy z wybranej skrzyni pakujesz sam do plecaka.',
+      ],
+      keyHint: 'Rzadszy klucz: lepsze skrzynie, ale i częściej mimik.',
+    },
+    shrine: {
+      name: 'Kapliczka',
+      short: 'Błogosławieństwo: jedno z trzech na resztę drogi.',
+      flavor: 'Mała kapliczka w ścianie, a przed nią trzy świeczki.',
+      rules: [
+        'Kapliczka ofiaruje trzy błogosławieństwa. Wybierasz jedno – działa do końca wyprawy.',
+        'Tutaj działa, dopóki nie zamkniesz komnat testowych, więc możesz je sprawdzić w innych pokojach: siłę w walkach, zwinność w zamku i pułapkach, szczęście w schowkach.',
+      ],
+      keyHint: '',
+    },
+    merchant: {
+      name: 'Wędrowny kupiec',
+      short: 'Zakupy: towary za złoto z wyprawy.',
+      flavor: '„Oliwa, mikstury, juki! Tanio, bo jeszcze nikt nie wrócił, żeby się poskarżyć…”',
+      rules: [
+        `Płacisz złotem z sakiewki. W komnatach testowych zaczynasz z ${TEST_PURSE} złota, a komnaty dorzucają złoto za gwiazdki.`,
+        'Kupione rzeczy działają do końca wyprawy (tutaj: dopóki nie zamkniesz komnat testowych).',
+      ],
+      keyHint: '',
+    },
+    campfire: {
+      name: 'Ognisko',
+      short: 'Odpoczynek: pochodnia albo ostrzejsza broń.',
+      flavor: 'Ktoś zostawił tu jeszcze ciepłe ognisko i worek.',
+      rules: [
+        'Wybierz jedno: odpocznij (pochodnia pali się dłużej) albo naostrz broń (+15% obrażeń).',
+        'Potem przeszukaj worek zostawiony przy ognisku.',
+      ],
+      keyHint: '',
+    },
+  },
+  traps: {
+    jump: 'Skocz!',
+    trap: (trap: number, traps: number) => `Ostrze ${trap} z ${traps}`,
+    hearts: (hearts: number) => `Serca: ${hearts} z ${HEARTS}`,
+    states: { up: 'Ostrze w górze – skacz!', shaking: 'Drży – za późno!', down: 'Ostrze w dole' },
+    more: (blades: number) => `jeszcze ${countLabel(blades, BLADES)}`,
+    passed: 'Przeskoczone!',
+    through: 'Korytarz za Tobą!',
+    hit: 'Au! Ostrze drasnęło Pufka.',
+    turnBack: 'Ostatnie serce… Pufek zawraca.',
+    tip: 'Skacz, zanim ostrze zadrży – skok trwa chwilę.',
+    summary: (hits: number, passed: number) => `Ostrza za Tobą: ${passed} · trafienia: ${hits}`,
+  },
+  mirrors: {
+    rule: 'Obracaj lustra, aż światło trafi w kryształ.',
+    solved: 'Światło trafiło w kryształ!',
+    dark: 'Kryształ pozostał ciemny.',
+    lamp: 'Latarnia',
+    crystal: 'Kryształ',
+    turn: (row: number, column: number, mirror: string) =>
+      `Lustro ${mirror} w rzędzie ${row}, kolumnie ${column} – obróć`,
+    hint: 'Podpowiedź (−1 gwiazdka)',
+    hintIn: (seconds: number) => `Podpowiedź za ${seconds} s`,
+    giveUp: 'Poddaj się',
+    starsRule: (three: number, two: number) => `3 gwiazdki do ${three} s, 2 do ${two} s, potem 1.`,
+    summary: (seconds: number, hints: number) =>
+      `Czas: ${seconds} s${hints > 0 ? ` · podpowiedzi: ${hints}` : ''}`,
+    unsolved: 'Światło nie dotarło do kryształu.',
+  },
+  sphinx: {
+    question: (question: number, questions: number) => `Pytanie ${question} z ${questions}`,
+    fromCards: 'Z Twoich fiszek',
+    fromRiddles: 'Zagadki (za mało fiszek)',
+    right: 'Dobrze! Sfinks kiwa głową.',
+    wrong: (answer: string) => `Nie – dobra odpowiedź to: ${answer}`,
+    late: (answer: string) => `Za późno! Dobra odpowiedź to: ${answer}`,
+    next: 'Następne pytanie',
+    done: 'Koniec pytań',
+    summary: (right: number, asked: number) => `Dobre odpowiedzi: ${right} z ${asked}`,
+    riddles: [
+      {
+        question: 'Co rano chodzi na czterech nogach, w południe na dwóch, a wieczorem na trzech?',
+        answers: ['Człowiek', 'Kot', 'Smok', 'Stół'],
+      },
+      {
+        question: 'Co ma klucze, ale nie otwiera żadnych drzwi?',
+        answers: ['Pianino', 'Strażnik', 'Zamek', 'Skrzynia'],
+      },
+      {
+        question: 'Im więcej z niego zabierasz, tym większy się robi. Co to?',
+        answers: ['Dół', 'Skarb', 'Plecak', 'Cień'],
+      },
+      { question: 'Co biegnie, choć nie ma nóg?', answers: ['Czas', 'Szlam', 'Pająk', 'Smok'] },
+      { question: 'Ile to 7 × 8?', answers: ['56', '54', '64', '48'] },
+      {
+        question: 'Co ma szyjkę, ale nie ma głowy?',
+        answers: ['Butelka', 'Smok', 'Kapelusz', 'Wąż'],
+      },
+      {
+        question: 'Która planeta jest najbliżej Słońca?',
+        answers: ['Merkury', 'Wenus', 'Mars', 'Ziemia'],
+      },
+      { question: 'Co ma zęby, ale nie gryzie?', answers: ['Grzebień', 'Smok', 'Mimik', 'Szczur'] },
+      { question: 'Ile boków ma sześciokąt?', answers: ['6', '5', '8', '7'] },
+      { question: 'Stolica Australii to…', answers: ['Canberra', 'Sydney', 'Melbourne', 'Perth'] },
+      { question: 'Ile minut ma doba?', answers: ['1440', '1200', '1600', '1340'] },
+      { question: 'Który pierwiastek ma symbol O?', answers: ['Tlen', 'Złoto', 'Osm', 'Ołów'] },
+      { question: 'Ile to 15% z 200?', answers: ['30', '15', '20', '35'] },
+      {
+        question: 'Kto napisał „Pana Tadeusza”?',
+        answers: ['Adam Mickiewicz', 'Juliusz Słowacki', 'Henryk Sienkiewicz', 'Bolesław Prus'],
+      },
+    ] satisfies readonly Riddle[],
+  },
+  fight: {
+    life: (hp: number, max: number) => `Życie: ${hp} / ${max}`,
+    combo: (combo: number, times: string) => `Combo ${combo} · ×${times}`,
+    hit: (name: string) => `Uderz: ${name}`,
+    begin: 'Walcz!',
+    won: 'Pokonany!',
+    lost: 'Uciekł Ci…',
+    wonIn: (seconds: number) => `Pokonany w ${seconds} s`,
+    guardianLeft: 'Strażnik uciekł w głąb lochów…',
+    shield: 'Tarcza – nie klikaj!',
+    shieldSoon: 'Podnosi tarczę!',
+    reflected: 'Odbite!',
+    counter: 'Kontra ×2!',
+    guard: 'Atakuje! Trafiaj w kółka.',
+    finish: 'Wykończ go!',
+    weakPoint: 'Słaby punkt',
+    critical: 'KRYTYK!',
+    circle: 'Kółko: trafiaj, gdy pierścień się zamknie',
+    judgements: { perfect: 'Idealnie!', good: 'Dobrze', miss: 'Pudło' },
+    ability: '🔥 Ognisty podmuch zwierzaka',
+    phase: (phase: number) => `faza ${phase} z 3`,
+    guardians: {
+      common: 'Szlamowy Strażnik',
+      rare: 'Kamienny Golem',
+      epic: 'Upiorny Rycerz',
+      legendary: 'Smok Pieczary',
+    } satisfies Readonly<Record<KeyRarity, string>>,
+  },
+  goldRush: {
+    things: { coin: 'Moneta', gem: 'Klejnot', bomb: 'Bomba' },
+    caught: (gold: number) => `Złoto: ${gold}`,
+    summary: (gold: number, best: number) => `Złapane złoto: ${gold} z ${best}`,
+  },
+  vault: {
+    chest: (chest: number) => `Skrzynia ${chest}`,
+    open: 'Otwórz',
+    yours: 'Twoja',
+    peek: 'Skrzynia otwarta!',
+    opened: (chest: number) => `Otwarta skrzynia ${chest}`,
+    mimic: 'To mimik! Klikaj, ile sił!',
+    mimicName: 'Mimik',
+    mimicWon: 'Mimik pokonany – wypluł skarb!',
+    mimicLost: 'Mimik uciekł z łupem…',
+    others: 'W pozostałych skrzyniach było:',
+    mimicInside: 'mimik',
+    take: 'Zabierz łup',
+  },
+  shrine: {
+    take: 'Przyjmij',
+    taken: (name: string) => `Błogosławieństwo: ${name}`,
+  },
+  blessings: {
+    might: { name: 'Siła', effect: '+20% obrażeń', emoji: '💪' },
+    rhythm: { name: 'Rytm', effect: 'Combo trwa o 0,2 s dłużej', emoji: '🥁' },
+    packs: { name: 'Juki', effect: '+2 miejsca w plecaku', emoji: '🎒' },
+    flame: { name: 'Płomień', effect: '+45 s pochodni', emoji: '🔥' },
+    fortune: { name: 'Fortuna', effect: 'Szczęście +40%: lepszy łup w schowkach', emoji: '🍀' },
+    nimble: { name: 'Zwinne łapki', effect: '+6 zwinności', emoji: '🐾' },
+  } satisfies Readonly<Record<BlessingId, { name: string; effect: string; emoji: string }>>,
+  merchant: {
+    purse: (gold: number) => `W sakiewce: ${gold} złota`,
+    buy: (price: number) => `Kup za ${price} złota`,
+    tooDear: (price: number) => `Za drogo (${price} złota)`,
+    bought: 'Kupione!',
+    nothing: 'Nic nie kupujesz.',
+    summary: (wares: string) => `Kupione: ${wares}`,
+    leave: 'Idź dalej',
+  },
+  wares: {
+    oil: { name: 'Oliwa do pochodni', effect: '+30 s pochodni', emoji: '🪔' },
+    potion: { name: 'Mikstura siły', effect: '+25% obrażeń', emoji: '🧪' },
+    packs: { name: 'Juki', effect: '+1 miejsce w plecaku', emoji: '🎒' },
+  } satisfies Readonly<Record<WareId, { name: string; effect: string; emoji: string }>>,
+  campfire: {
+    chose: (name: string) => `Przy ognisku: ${name}`,
+    rest: { name: 'Odpocznij', effect: '+30 s pochodni', emoji: '🏕️' },
+    sharpen: { name: 'Naostrz broń', effect: '+15% obrażeń', emoji: '⚔️' },
   },
   runes: {
     names: ['Runa ognia', 'Runa wody', 'Runa wiatru', 'Runa ziemi', 'Runa gwiazd', 'Runa księżyca'],
@@ -694,10 +985,20 @@ const lab = {
     brick: 'Obluzowana cegła',
     vault: 'Skarbczyk za drzwiami',
     niche: 'Nisza za runami',
+    pack: 'Zgubiony plecak śmiałka',
+    crystal: 'Kryształowa skrytka',
+    sarcophagus: 'Sarkofag',
+    guardianChest: 'Skrzynia strażnika',
   } satisfies Readonly<Record<StashKind, string>>,
   hidden: 'Coś tu błyszczy…',
-  needsStars: (stars: number) => `otworzy się od ${stars} gwiazdek`,
-  vaultShut: 'drzwi się nie otworzyły',
+  needsStars: (stars: number) =>
+    stars === 1 ? 'otworzy się od 1 gwiazdki' : `otworzy się od ${stars} gwiazdek`,
+  /** Why a stash of a room stays shut, where its room has a reason of its own. */
+  lockedBecause: {
+    vault: 'drzwi się nie otworzyły',
+    crystal: 'światło nie dotarło do kryształu',
+    guardianChest: 'otworzy się po zwycięstwie',
+  } as Readonly<Partial<Record<StashKind, string>>>,
   hold: 'przytrzymaj, żeby przeszukać',
   searching: 'szukam…',
   searched: 'przeszukane',
@@ -716,7 +1017,9 @@ const lab = {
     title: 'Wynosisz z komnaty',
     nothing: 'Wychodzisz z pustym plecakiem.',
     value: (value: number) => `Wartość łupu: ${value} złota`,
-    gold: (gold: number) => `Złoto za gwiazdki: ${gold}`,
+    gold: (gold: number) => `Złoto z komnaty: ${gold}`,
+    effectsLast:
+      'Efekty działają, dopóki nie zamkniesz komnat testowych (pochodnia liczy się dopiero w całej wyprawie).',
     again: 'Jeszcze raz',
   },
   items: {

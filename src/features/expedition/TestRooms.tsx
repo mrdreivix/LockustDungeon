@@ -8,8 +8,17 @@ import {
   usedSlots,
   type Backpack,
 } from '../../domain/expedition/backpack';
-import { ITEMS, totalValue, type Item } from '../../domain/expedition/items';
+import { NO_EFFECTS, TEST_PURSE, withEffects, type Effects } from '../../domain/expedition/events';
+import {
+  BASE_STRENGTH,
+  eliteFight,
+  eliteStashes,
+  guardianStashes,
+} from '../../domain/expedition/fight';
+import { goldRush } from '../../domain/expedition/goldRoom';
+import { ITEMS, KEY_LUCK, totalValue, type Item } from '../../domain/expedition/items';
 import { fieldWidth, lockGold, lockStashes } from '../../domain/expedition/lockRoom';
+import { mirrorStashes } from '../../domain/expedition/mirrorRoom';
 import {
   agilityBonus,
   MAX_USEFUL_AGILITY,
@@ -20,55 +29,112 @@ import {
 } from '../../domain/expedition/rooms';
 import { runeStashes } from '../../domain/expedition/runeRoom';
 import { slimeStashes } from '../../domain/expedition/slimeRoom';
+import { sphinxStashes } from '../../domain/expedition/sphinxRoom';
+import { trapStashes } from '../../domain/expedition/trapRoom';
+import type { Card } from '../../domain/flashcards';
 import { KEY_RARITIES, type KeyRarity } from '../../domain/keys';
 import { pl } from '../../i18n/pl';
+import { useGameState } from '../../state/react/gameContext';
 import { cx } from '../../ui/cx';
+import {
+  CampfireEvent,
+  MerchantEvent,
+  ShrineEvent,
+  VaultEvent,
+  type EventOutcome,
+} from './EventRooms';
 import styles from './Expedition.module.css';
+import { GuardianFight, QuickFightGame } from './FightGame';
 import { LockGame } from './LockGame';
 import { ItemCard, RARITY_CLASS } from './Loot';
+import { MirrorsGame } from './MirrorsGame';
 import { RuneGame } from './RuneGame';
-import { SlimesGame } from './SlimesGame';
-import { StashArea, type Taking } from './Stashes';
+import { GoldRushGame, SlimesGame } from './SlimesGame';
+import { SphinxGame } from './SphinxGame';
+import { LootPile, StashArea, type Taking } from './Stashes';
+import { TrapsGame } from './TrapsGame';
 
 /*
  * The test rooms of the expedition prototype, opened from the developer tools: pick a room, read
- * its rules and choose the key that opens it (and agility, where timing counts), play it, search
- * its stashes and pack the backpack by hand, then leave — whenever you like. Nothing from here
- * goes into the game's save. A new room is one more entry in ROOMS.
+ * its rules and choose the key that opens it (and agility or strength, where they count), play
+ * it, search its stashes and pack the backpack by hand, then leave — whenever you like. Gold from
+ * the rooms goes into a purse, and what the shrine, the merchant and the campfire give lasts
+ * while the test rooms stay open, so they can be tried together. Nothing from here goes into the
+ * game's save. A new room is one more entry in ROOMS.
  */
 
 const BACKPACK_SLOTS = 6;
 
-/** How a room went: its stars, the gold they bring and a line about the result. */
+/** How a room went. A room without a game has no stars. */
 interface RoomOutcome {
-  readonly stars: Stars;
+  readonly stars: Stars | null;
   readonly gold: number;
   readonly summary: string;
+  /** Things found in the room itself (a chest of the vault, a mimic's prize). */
+  readonly loot?: readonly Item[];
+  /** What the room changes for the rest of the way. */
+  readonly effects?: Partial<Effects>;
 }
 
 interface PlayProps {
   readonly seed: number;
   readonly keyRarity: KeyRarity;
+  /** With the effects already counted in. */
   readonly agility: number;
+  readonly strength: number;
+  readonly effects: Effects;
+  readonly gold: number;
+  readonly cards: readonly Card[];
+  readonly onBuy: (price: number, gives: Partial<Effects>) => void;
   readonly onDone: (outcome: RoomOutcome) => void;
 }
 
-type RoomId = 'slimes' | 'lock' | 'runes';
+type RoomId =
+  | 'slimes'
+  | 'lock'
+  | 'runes'
+  | 'traps'
+  | 'mirrors'
+  | 'sphinx'
+  | 'elite'
+  | 'guardian'
+  | 'goldRush'
+  | 'vault'
+  | 'shrine'
+  | 'merchant'
+  | 'campfire';
+
+type RoomGroup = 'challenge' | 'fight' | 'event';
+
+const GROUPS: readonly RoomGroup[] = ['challenge', 'fight', 'event'];
 
 interface TestRoom {
   readonly id: RoomId;
+  readonly group: RoomGroup;
   readonly emoji: string;
+  /** Whether the key matters (it does wherever there is something to win or find). */
+  readonly usesKey: boolean;
   /** Whether agility changes the room (it widens timing windows). */
   readonly usesAgility: boolean;
+  /** Whether strength matters (the damage of a click in a fight). */
+  readonly usesStrength: boolean;
   readonly stashes: (seed: number) => StashSpot[];
   readonly play: (props: PlayProps) => ReactNode;
 }
 
+const NO_STASHES = (): StashSpot[] => [];
+
+/** An event's outcome as a room's: no stars, no gold of its own. */
+const asRoom = (outcome: EventOutcome): RoomOutcome => ({ ...outcome, stars: null, gold: 0 });
+
 const ROOMS: readonly TestRoom[] = [
   {
     id: 'slimes',
+    group: 'challenge',
     emoji: '🦠',
+    usesKey: true,
     usesAgility: false,
+    usesStrength: false,
     stashes: slimeStashes,
     play: ({ seed, keyRarity, onDone }) => (
       <SlimesGame
@@ -82,8 +148,11 @@ const ROOMS: readonly TestRoom[] = [
   },
   {
     id: 'lock',
+    group: 'challenge',
     emoji: '🔐',
+    usesKey: true,
     usesAgility: true,
+    usesStrength: false,
     stashes: lockStashes,
     play: ({ seed, keyRarity, agility, onDone }) => (
       <LockGame
@@ -102,8 +171,11 @@ const ROOMS: readonly TestRoom[] = [
   },
   {
     id: 'runes',
+    group: 'challenge',
     emoji: '🔮',
+    usesKey: true,
     usesAgility: false,
+    usesStrength: false,
     stashes: runeStashes,
     play: ({ seed, keyRarity, onDone }) => (
       <RuneGame
@@ -115,17 +187,212 @@ const ROOMS: readonly TestRoom[] = [
       />
     ),
   },
+  {
+    id: 'traps',
+    group: 'challenge',
+    emoji: '🗡️',
+    usesKey: true,
+    usesAgility: true,
+    usesStrength: false,
+    stashes: trapStashes,
+    play: ({ seed, keyRarity, agility, onDone }) => (
+      <TrapsGame
+        seed={seed}
+        keyRarity={keyRarity}
+        agility={agility}
+        onDone={({ stars, hits, passed }) =>
+          onDone({ stars, gold: roomGold(stars), summary: pl.lab.traps.summary(hits, passed) })
+        }
+      />
+    ),
+  },
+  {
+    id: 'mirrors',
+    group: 'challenge',
+    emoji: '🪞',
+    usesKey: true,
+    usesAgility: false,
+    usesStrength: false,
+    stashes: mirrorStashes,
+    play: ({ seed, keyRarity, onDone }) => (
+      <MirrorsGame
+        seed={seed}
+        keyRarity={keyRarity}
+        onDone={({ stars, solved, seconds, hints }) =>
+          onDone({
+            stars,
+            gold: roomGold(stars),
+            summary: solved ? pl.lab.mirrors.summary(seconds, hints) : pl.lab.mirrors.unsolved,
+          })
+        }
+      />
+    ),
+  },
+  {
+    id: 'sphinx',
+    group: 'challenge',
+    emoji: '🦁',
+    usesKey: true,
+    usesAgility: false,
+    usesStrength: false,
+    stashes: sphinxStashes,
+    play: ({ seed, keyRarity, cards, onDone }) => (
+      <SphinxGame
+        seed={seed}
+        keyRarity={keyRarity}
+        cards={cards}
+        onDone={({ stars, right, asked }) =>
+          onDone({ stars, gold: roomGold(stars), summary: pl.lab.sphinx.summary(right, asked) })
+        }
+      />
+    ),
+  },
+  {
+    id: 'elite',
+    group: 'fight',
+    emoji: '👹',
+    usesKey: true,
+    usesAgility: false,
+    usesStrength: true,
+    stashes: eliteStashes,
+    play: ({ keyRarity, strength, effects, onDone }) => (
+      <QuickFightGame
+        fight={eliteFight(keyRarity)}
+        emoji="👹"
+        name={pl.lab.rooms.elite.name}
+        strength={strength}
+        comboMs={effects.comboMs}
+        onDone={({ won, stars, seconds }) =>
+          onDone({
+            stars,
+            gold: won ? roomGold(stars) + 10 : 0,
+            summary: won ? pl.lab.fight.wonIn(seconds) : pl.lab.fight.lost,
+          })
+        }
+      />
+    ),
+  },
+  {
+    id: 'guardian',
+    group: 'fight',
+    emoji: '🐲',
+    usesKey: true,
+    usesAgility: true,
+    usesStrength: true,
+    stashes: guardianStashes,
+    play: ({ seed, keyRarity, strength, agility, effects, onDone }) => (
+      <GuardianFight
+        seed={seed}
+        keyRarity={keyRarity}
+        strength={strength}
+        agility={agility}
+        comboMs={effects.comboMs}
+        onDone={({ won, stars, seconds }) =>
+          onDone({
+            stars,
+            gold: won ? ([0, 25, 35, 50][stars] ?? 25) : 0,
+            summary: won ? pl.lab.fight.wonIn(seconds) : pl.lab.fight.guardianLeft,
+          })
+        }
+      />
+    ),
+  },
+  {
+    id: 'goldRush',
+    group: 'event',
+    emoji: '🪙',
+    usesKey: true,
+    usesAgility: false,
+    usesStrength: false,
+    stashes: NO_STASHES,
+    play: ({ seed, keyRarity, onDone }) => (
+      <GoldRushGame
+        seed={seed}
+        keyRarity={keyRarity}
+        onDone={({ score, best }) => {
+          const { gold, stars } = goldRush(score, best);
+          onDone({ stars, gold, summary: pl.lab.goldRush.summary(gold, best) });
+        }}
+      />
+    ),
+  },
+  {
+    id: 'vault',
+    group: 'event',
+    emoji: '🧰',
+    usesKey: true,
+    usesAgility: false,
+    usesStrength: true,
+    stashes: NO_STASHES,
+    play: ({ seed, keyRarity, strength, effects, onDone }) => (
+      <VaultEvent
+        seed={seed}
+        keyRarity={keyRarity}
+        luck={KEY_LUCK[keyRarity] * effects.luck}
+        strength={strength}
+        comboMs={effects.comboMs}
+        onDone={(outcome) => onDone(asRoom(outcome))}
+      />
+    ),
+  },
+  {
+    id: 'shrine',
+    group: 'event',
+    emoji: '⛩️',
+    usesKey: false,
+    usesAgility: false,
+    usesStrength: false,
+    stashes: NO_STASHES,
+    play: ({ seed, onDone }) => (
+      <ShrineEvent seed={seed} onDone={(outcome) => onDone(asRoom(outcome))} />
+    ),
+  },
+  {
+    id: 'merchant',
+    group: 'event',
+    emoji: '🧙',
+    usesKey: false,
+    usesAgility: false,
+    usesStrength: false,
+    stashes: NO_STASHES,
+    play: ({ gold, onBuy, onDone }) => (
+      <MerchantEvent gold={gold} onBuy={onBuy} onDone={(outcome) => onDone(asRoom(outcome))} />
+    ),
+  },
+  {
+    id: 'campfire',
+    group: 'event',
+    emoji: '🔥',
+    usesKey: false,
+    usesAgility: false,
+    usesStrength: false,
+    stashes: () => [{ stash: 'sack', needsStars: 0 }],
+    play: ({ onDone }) => <CampfireEvent onDone={(outcome) => onDone(asRoom(outcome))} />,
+  },
 ];
 
 type Stage =
   | { readonly kind: 'pick' }
   | { readonly kind: 'intro' }
   | { readonly kind: 'play' }
-  | { readonly kind: 'search'; readonly outcome: RoomOutcome }
+  | { readonly kind: 'search'; readonly outcome: RoomOutcome; readonly at: number }
   | { readonly kind: 'out'; readonly outcome: RoomOutcome | null };
 
 function freshSeed(): number {
   return Math.floor(Math.random() * 2 ** 31);
+}
+
+/** The effects in force, as short labels. */
+function effectLabels(effects: Effects): string[] {
+  const labels: string[] = [];
+  if (effects.strength !== 1)
+    labels.push(pl.lab.effects.strength(Math.round((effects.strength - 1) * 100)));
+  if (effects.agility !== 0) labels.push(pl.lab.effects.agility(effects.agility));
+  if (effects.luck !== 1) labels.push(pl.lab.effects.luck(Math.round((effects.luck - 1) * 100)));
+  if (effects.backpack !== 0) labels.push(pl.lab.effects.backpack(effects.backpack));
+  if (effects.comboMs !== 0) labels.push(pl.lab.effects.combo(effects.comboMs / 1000));
+  if (effects.torchMs !== 0) labels.push(pl.lab.effects.torch(Math.round(effects.torchMs / 1000)));
+  return labels;
 }
 
 export function TestRooms({
@@ -136,21 +403,26 @@ export function TestRooms({
   readonly onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const cards = useGameState((state) => state.book.flashcards.cards);
   const [roomId, setRoomId] = useState<RoomId | null>(null);
   const [keyRarity, setKeyRarity] = useState<KeyRarity>('common');
   const [agility, setAgility] = useState(0);
+  const [strength, setStrength] = useState(BASE_STRENGTH);
   const [seed, setSeed] = useState(freshSeed);
   const [stage, setStage] = useState<Stage>({ kind: 'pick' });
+  const [purse, setPurse] = useState(TEST_PURSE);
+  const [effects, setEffects] = useState<Effects>(NO_EFFECTS);
   const [backpack, setBackpack] = useState<Backpack>(emptyBackpack(BACKPACK_SLOTS));
   const [waiting, setWaiting] = useState<Item | null>(null);
   const room = ROOMS.find((candidate) => candidate.id === roomId) ?? null;
+  const slots = BACKPACK_SLOTS + effects.backpack;
 
   /** Back to the room's start (or to the choice of rooms), with an empty backpack. */
   const restart = (to: 'pick' | 'intro') => {
     setSeed(freshSeed());
     setStage({ kind: to });
     if (to === 'pick') setRoomId(null);
-    setBackpack(emptyBackpack(BACKPACK_SLOTS));
+    setBackpack(emptyBackpack(slots));
     setWaiting(null);
   };
 
@@ -158,12 +430,24 @@ export function TestRooms({
     const element = dialog.current;
     if (!element) return;
     if (open && !element.open) {
-      restart('pick');
+      // a new test session: a fresh purse, no effects
+      setPurse(TEST_PURSE);
+      setEffects(NO_EFFECTS);
+      setRoomId(null);
+      setSeed(freshSeed());
+      setStage({ kind: 'pick' });
+      setBackpack(emptyBackpack(BACKPACK_SLOTS));
+      setWaiting(null);
       element.showModal();
     } else if (!open && element.open) {
       element.close();
     }
   }, [open]);
+
+  // more places as soon as an effect gives them
+  useEffect(() => {
+    if (backpack.slots < slots) setBackpack({ ...backpack, slots });
+  }, [slots, backpack]);
 
   // a thing waiting for room goes in as soon as enough was thrown out
   useEffect(() => {
@@ -179,9 +463,24 @@ export function TestRooms({
       hasRoomFor(backpack, item) ? setBackpack(putIn(backpack, item)) : setWaiting(item),
   };
 
+  const finishRoom = (outcome: RoomOutcome) => {
+    setPurse((before) => before + outcome.gold);
+    if (outcome.effects) setEffects((before) => withEffects(before, outcome.effects ?? {}));
+    const somethingToSearch =
+      (room?.stashes(seed).length ?? 0) > 0 || (outcome.loot?.length ?? 0) > 0;
+    setStage(
+      somethingToSearch
+        ? { kind: 'search', outcome, at: performance.now() }
+        : { kind: 'out', outcome },
+    );
+  };
+
   const leave = () =>
     setStage({ kind: 'out', outcome: stage.kind === 'search' ? stage.outcome : null });
   const texts = room ? pl.lab.rooms[room.id] : null;
+  const playAgility = agility + effects.agility;
+  const playStrength = Math.round(strength * effects.strength);
+  const labels = effectLabels(effects);
 
   return (
     <dialog
@@ -205,41 +504,56 @@ export function TestRooms({
                 pl.lab.title
               )}
             </h2>
-            {room && (
-              <span className={styles.packCount}>
-                <span aria-hidden="true">🎒</span>{' '}
-                {pl.lab.backpackButton(usedSlots(backpack), backpack.slots)}
-              </span>
-            )}
+            {room &&
+              stage.kind !== 'pick' &&
+              (room.stashes(seed).length > 0 || room.id === 'vault') && (
+                <span className={styles.packCount}>
+                  <span aria-hidden="true">🎒</span>{' '}
+                  {pl.lab.backpackButton(usedSlots(backpack), backpack.slots)}
+                </span>
+              )}
             <button type="button" className={styles.close} onClick={onClose}>
               {pl.lab.close}
             </button>
           </header>
+          <div className={styles.session} aria-label={pl.lab.session.label}>
+            <span className={styles.purse}>{pl.lab.session.purse(purse)}</span>
+            {labels.map((label) => (
+              <span key={label} className={styles.effect}>
+                {label}
+              </span>
+            ))}
+          </div>
 
           {(stage.kind === 'pick' || !room || !texts) && (
             <section className={styles.card}>
               <p className={styles.muted}>{pl.lab.pickRoom}</p>
-              <div className={styles.roomList}>
-                {ROOMS.map((candidate) => (
-                  <button
-                    key={candidate.id}
-                    type="button"
-                    className={styles.roomCard}
-                    onClick={() => {
-                      setRoomId(candidate.id);
-                      setStage({ kind: 'intro' });
-                    }}
-                  >
-                    <span className={styles.roomEmoji} aria-hidden="true">
-                      {candidate.emoji}
-                    </span>
-                    <span className={styles.roomText}>
-                      <strong>{pl.lab.rooms[candidate.id].name}</strong>
-                      <span>{pl.lab.rooms[candidate.id].short}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
+              {GROUPS.map((group) => (
+                <div key={group} className={styles.roomGroup}>
+                  <h3 className={styles.heading}>{pl.lab.groups[group]}</h3>
+                  <div className={styles.roomList}>
+                    {ROOMS.filter((candidate) => candidate.group === group).map((candidate) => (
+                      <button
+                        key={candidate.id}
+                        type="button"
+                        className={styles.roomCard}
+                        onClick={() => {
+                          setRoomId(candidate.id);
+                          setStage({ kind: 'intro' });
+                        }}
+                      >
+                        <span className={styles.roomEmoji} aria-hidden="true">
+                          {candidate.emoji}
+                        </span>
+                        <span className={styles.roomText}>
+                          <strong>{pl.lab.rooms[candidate.id].name}</strong>
+                          <span>{pl.lab.rooms[candidate.id].short}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </section>
           )}
 
@@ -251,44 +565,72 @@ export function TestRooms({
                   <li key={rule}>{rule}</li>
                 ))}
               </ul>
-              <fieldset className={styles.keys}>
-                <legend>{pl.lab.whichKey}</legend>
-                {KEY_RARITIES.map((rarity) => (
-                  <label
-                    key={rarity}
-                    className={cx(
-                      styles.keyOption,
-                      RARITY_CLASS[rarity],
-                      keyRarity === rarity && styles.keyOn,
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="key"
-                      value={rarity}
-                      checked={keyRarity === rarity}
-                      onChange={() => setKeyRarity(rarity)}
-                    />
-                    {pl.lab.keys[rarity]}
-                  </label>
-                ))}
-              </fieldset>
-              <p className={styles.muted}>{texts.keyHint}</p>
+              {room.usesKey && (
+                <>
+                  <fieldset className={styles.keys}>
+                    <legend>{pl.lab.whichKey}</legend>
+                    {KEY_RARITIES.map((rarity) => (
+                      <label
+                        key={rarity}
+                        className={cx(
+                          styles.keyOption,
+                          RARITY_CLASS[rarity],
+                          keyRarity === rarity && styles.keyOn,
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="key"
+                          value={rarity}
+                          checked={keyRarity === rarity}
+                          onChange={() => setKeyRarity(rarity)}
+                        />
+                        {pl.lab.keys[rarity]}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <p className={styles.muted}>{texts.keyHint}</p>
+                </>
+              )}
               {room.usesAgility && (
                 <label className={styles.agility}>
                   <span>
-                    {pl.lab.agility(
-                      agility,
-                      Math.round(agilityBonus(agility) * 100),
-                      Math.round(fieldWidth(keyRarity) * (1 + agilityBonus(agility)) * 100),
-                    )}
+                    {room.id === 'lock'
+                      ? pl.lab.agility(
+                          playAgility,
+                          Math.round(agilityBonus(playAgility) * 100),
+                          Math.round(fieldWidth(keyRarity) * (1 + agilityBonus(playAgility)) * 100),
+                        )
+                      : pl.lab.agilityWindows(
+                          playAgility,
+                          Math.round(agilityBonus(playAgility) * 100),
+                        )}
+                    {effects.agility > 0 && ` ${pl.lab.fromEffects(`+${effects.agility}`)}`}
                   </span>
                   <input
                     type="range"
                     min={0}
                     max={MAX_USEFUL_AGILITY}
                     value={agility}
+                    aria-label={pl.lab.agilityLabel}
                     onChange={(event) => setAgility(Number(event.target.value))}
+                  />
+                </label>
+              )}
+              {room.usesStrength && (
+                <label className={styles.agility}>
+                  <span>
+                    {pl.lab.strength(playStrength)}
+                    {effects.strength !== 1 &&
+                      ` ${pl.lab.fromEffects(`+${Math.round((effects.strength - 1) * 100)}%`)}`}
+                  </span>
+                  <input
+                    type="range"
+                    min={5}
+                    max={30}
+                    value={strength}
+                    aria-label={pl.lab.strengthLabel}
+                    onChange={(event) => setStrength(Number(event.target.value))}
                   />
                 </label>
               )}
@@ -312,8 +654,16 @@ export function TestRooms({
               {room.play({
                 seed,
                 keyRarity,
-                agility,
-                onDone: (outcome) => setStage({ kind: 'search', outcome }),
+                agility: playAgility,
+                strength: playStrength,
+                effects,
+                gold: purse,
+                cards,
+                onBuy: (price, gives) => {
+                  setPurse((before) => before - price);
+                  setEffects((before) => withEffects(before, gives));
+                },
+                onDone: finishRoom,
               })}
               <button type="button" className={styles.quiet} onClick={leave}>
                 {pl.lab.leave}
@@ -324,21 +674,33 @@ export function TestRooms({
           {room && stage.kind === 'search' && (
             <>
               <section className={styles.card}>
-                <p className={styles.stars} aria-label={pl.lab.starsLabel(stage.outcome.stars)}>
-                  {pl.lab.stars(stage.outcome.stars)}
-                </p>
+                {stage.outcome.stars !== null && (
+                  <p className={styles.stars} aria-label={pl.lab.starsLabel(stage.outcome.stars)}>
+                    {pl.lab.stars(stage.outcome.stars)}
+                  </p>
+                )}
                 <p className={styles.gameStatus}>
                   <span>{stage.outcome.summary}</span>
-                  <span>{pl.lab.goldEarned(stage.outcome.gold)}</span>
+                  {stage.outcome.gold > 0 && <span>{pl.lab.goldEarned(stage.outcome.gold)}</span>}
                 </p>
-                <h3 className={styles.heading}>{pl.lab.searchHeading}</h3>
-                <StashArea
-                  stashes={room.stashes(seed)}
-                  roomSeed={seed}
-                  luck={roomLuck(keyRarity, stage.outcome.stars)}
-                  stars={stage.outcome.stars}
-                  taking={taking}
-                />
+                {stage.outcome.loot && stage.outcome.loot.length > 0 && (
+                  <>
+                    <h3 className={styles.heading}>{pl.lab.foundHere}</h3>
+                    <LootPile items={stage.outcome.loot} foundAt={stage.at} taking={taking} />
+                  </>
+                )}
+                {room.stashes(seed).length > 0 && (
+                  <>
+                    <h3 className={styles.heading}>{pl.lab.searchHeading}</h3>
+                    <StashArea
+                      stashes={room.stashes(seed)}
+                      roomSeed={seed}
+                      luck={roomLuck(keyRarity, stage.outcome.stars ?? 0) * effects.luck}
+                      stars={stage.outcome.stars ?? 3}
+                      taking={taking}
+                    />
+                  </>
+                )}
                 <p className={styles.muted}>{pl.lab.lostOnLeave}</p>
               </section>
               <BackpackPanel
@@ -356,6 +718,7 @@ export function TestRooms({
           {room && stage.kind === 'out' && (
             <section className={styles.card}>
               <h3 className={styles.heading}>{pl.lab.out.title}</h3>
+              {stage.outcome && stage.outcome.stars === null && <p>{stage.outcome.summary}</p>}
               {backpack.items.length === 0 ? (
                 <p className={styles.muted}>{pl.lab.out.nothing}</p>
               ) : (
@@ -369,6 +732,7 @@ export function TestRooms({
                 <span>{pl.lab.out.value(totalValue(backpack.items))}</span>
                 <span>{pl.lab.out.gold(stage.outcome?.gold ?? 0)}</span>
               </p>
+              {stage.outcome?.effects && <p className={styles.muted}>{pl.lab.out.effectsLast}</p>}
               <div className={styles.row}>
                 <button type="button" className={styles.bigButton} onClick={() => restart('intro')}>
                   {pl.lab.out.again}

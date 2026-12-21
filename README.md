@@ -223,30 +223,46 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   jest ukryta, cichnie i pauzuje. Okrągły przycisk z nutką w górnym pasku ją wyłącza i włącza;
   wybór zostaje zapamiętany (osobno od zapisu gry). Plik jest przycięty z ciszy na końcu
   i zmniejszony (MP3 ok. 128 kb/s, 2,5 MB); przy wyłączonej muzyce się nie pobiera.
-- **Prototyp wypraw (komnaty testowe, tylko z panelu DEV)** — wybierasz komnatę i klucz, którym
-  ją otwierasz (rzadszy: trudniej, ale lepszy łup), przechodzisz ją po swojemu i dostajesz 0–3
-  gwiazdki i złoto. Potem przeszukujesz schowki, przytrzymując je, a znalezione rzeczy wyskakują
-  po jednej, najpierw jako „?”. Pakujesz je sam do plecaka na 6 miejsc (duże zajmują 2; gdy
-  pełny, trzeba coś wyrzucić). Z komnaty można wyjść w każdej chwili, a z podsumowania wrócić
-  do niej albo wybrać inną. Nic z prototypu nie trafia do zapisu gry. Logika w
-  `src/domain/expedition`, a nowa komnata to jeden wpis w `ROOMS` (`TestRooms.tsx`).
-  - **Szlamowisko** (szybkie klikanie): przez 20 s klepiesz szlamy w dziewięciu dziurach (złoty
-    ×3, bomba −5). Obluzowaną cegłę trzeba najpierw wypatrzyć, a skrzynia otwiera się od
-    2 gwiazdek.
-  - **Zamek z zapadkami** (wyczucie chwili): igła jeździ po pasku tam i z powrotem, a „Teraz!”
-    (albo stuknięcie w pasek, spacja, Enter) ustawia zapadkę, gdy stoi na zielonym polu. W złotym
-    środku pola ustawienie jest idealne (+3 złota). Pudło łamie jeden z 3 wytrychów. Gwiazdki są
-    za zachowane wytrychy; gdy pękną wszystkie, drzwi zostają zamknięte. Rzadszy klucz daje 3–5
-    zapadek, szybszą igłę i węższe pole, a zwinność (na razie suwak 0–25) poszerza je o 2% za
-    punkt, najwyżej o połowę. Stuknięcie liczy się tam, gdzie igła była 40 ms wcześniej, bo tyle
-    mniej więcej spóźniają się ekran i palec. Za otwartymi drzwiami czeka skarbczyk (3 rzeczy, w
-    tym skrzynie), a worek i beczka przy wejściu są zawsze.
-  - **Komnata run** (pamięć): runy na kamiennej ścianie błyskają po kolei, a ty stukasz je w tej
-    samej kolejności (na komputerze także klawiszami z ich numerami). Są 3 rundy, każda o runę
-    dłuższa, a każda bez pomyłki to gwiazdka; pomyłka gasi rundę, a właściwa runa mruga. Rzadszy
-    klucz daje dłuższe ciągi i szybsze błyski, a od epickiego 6 run zamiast 4 i ostatnią rundę na
-    wspak. Od 2 gwiazdek otwiera się skrzynia, a za 3 nisza za runami z jedną rzeczą, nigdy
-    zwykłą. Runy są rysowane kreskami, więc wyglądają tak samo na każdym urządzeniu.
+- **Prototyp wypraw (komnaty testowe, tylko z panelu DEV)** — 13 pokoi do przetestowania osobno:
+  wybierasz pokój i klucz, którym go otwierasz (rzadszy: trudniej, ale lepszy łup), a tam, gdzie
+  to ma znaczenie, także zwinność i siłę (na razie suwakami, później dadzą je zwierzaki).
+  Przechodzisz go po swojemu i dostajesz 0–3 gwiazdki i złoto. Potem przeszukujesz schowki,
+  przytrzymując je, a znalezione rzeczy wyskakują po jednej, najpierw jako „?”. Pakujesz je sam do
+  plecaka na 6 miejsc (duże zajmują 2; gdy pełny, trzeba coś wyrzucić). Z pokoju można wyjść w
+  każdej chwili. Złoto trafia do sakiewki (na start 40), a efekty z kapliczki, od kupca i z
+  ogniska działają w kolejnych pokojach, dopóki komnaty testowe są otwarte, więc da się je
+  sprawdzić razem. Nic z prototypu nie trafia do zapisu gry. Logika w `src/domain/expedition`, a
+  nowy pokój to jeden wpis w `ROOMS` (`TestRooms.tsx`).
+  - **Wyzwania**:
+    - **Szlamowisko** (szybkość): 20 s klepania szlamów w dziewięciu dziurach (złoty ×3, bomba −5).
+    - **Zamek z zapadkami** (wyczucie chwili): igła na pasku, zielone pole i złoty środek (+3
+      złota), 3 wytrychy; za drzwiami skarbczyk. Stuknięcie liczy się tam, gdzie igła była 40 ms
+      wcześniej (spóźnienie ekranu i palca).
+    - **Komnata run** (pamięć): runy błyskają po kolei, powtarzasz je (także klawiszami 1–6); 3
+      rundy, od epickiego klucza 6 run i ostatnia runda na wspak; za 3 gwiazdki nisza z jedną
+      niezwykłą rzeczą.
+    - **Korytarz pułapek** (rytm): ostrza opadają w swoim rytmie, a Pufek przeskakuje je jedno po
+      drugim. Ostrze drży, zanim opadnie, i drży dłużej, niż trwa skok, więc skok przed drżeniem
+      zawsze się udaje. Masz 3 serca, a za ostrzami leży zgubiony plecak śmiałka.
+    - **Komnata luster** (logika): obracasz lustra, aż światło z latarni trafi w kryształ; promień
+      rysuje się na bieżąco. Gwiazdki są za czas, a podpowiedź (po 15 s) kosztuje gwiazdkę.
+      Podłoga ma od 3×3 do 5×5.
+    - **Sfinks** (wiedza): pyta z Twoich fiszek z Księgi Alchemika (przód to pytanie, tył –
+      odpowiedź, tyły innych fiszek to złe odpowiedzi), a gdy fiszek jest za mało, zadaje zagadki.
+      Od epickiego klucza liczy się czas. Za 3 gwiazdki otwiera się sarkofag.
+  - **Walki** (klikanie z combo do ×3, najwyżej 12 kliknięć na sekundę):
+    - **Elitarny strażnik**: 15 s, tarcza co kilka sekund (kliknięcie w nią odbija się i zrywa
+      combo).
+    - **Strażnik lochów** (boss), z każdym rzadszym kluczem mechanika więcej: normalny – samo
+      klikanie, rzadki – słabe punkty (×5) i umiejętność zwierzaka, epicki – kółka do trafiania w
+      rytm jak w osu! (idealnie ×8), legendarny – 3 fazy, tarcza, kontra ×2 i „Wykończ go!”.
+      Zwinność poszerza okna trafień. Za wygraną otwiera się skrzynia strażnika.
+  - **Wydarzenia i nagrody**:
+    - **Złota komnata**: 15 s łapania monet i klejnotów (bomba zdmuchuje złoto).
+    - **Skarbiec**: trzy skrzynie do wyboru, czasem w jednej mimik do pokonania (za wygraną lepszy
+      łup), a potem widać, co było w pozostałych.
+    - **Kapliczka** (jedno z trzech błogosławieństw), **Wędrowny kupiec** (towary za złoto z
+      sakiewki) i **Ognisko** (pochodnia albo ostrzejsza broń, potem worek do przeszukania).
 - **Zapis postępu** w przeglądarce — wersjonowany, odporny na uszkodzone dane
   i na dwie otwarte karty naraz.
 - **Panel DEV** (tylko w `npm run dev`) — +5 / +30 min do sesji, **komnaty testowe**
