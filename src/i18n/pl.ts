@@ -23,6 +23,7 @@ import {
 } from '../domain/level';
 import type { ItemId, StashKind } from '../domain/expedition/items';
 import { LOCKPICKS, PERFECT_GOLD } from '../domain/expedition/lockRoom';
+import { RUNE_ROUNDS } from '../domain/expedition/runeRoom';
 import type { KeyRarity } from '../domain/keys';
 import { KEY_EVERY, MIN_SAVED_SESSION } from '../domain/rewards';
 import type { Recall } from '../domain/flashcards';
@@ -635,6 +636,33 @@ const lab = {
       ],
       keyHint: 'Rzadszy klucz: więcej zapadek, szybsza igła i węższe pole, ale bogatszy skarbczyk.',
     },
+    runes: {
+      name: 'Komnata run',
+      short: 'Pamięć: powtórz kolejność, w jakiej błysnęły runy.',
+      flavor:
+        'Na kamiennej ścianie śpią runy. Gdy podchodzisz bliżej, zaczynają się żarzyć, jedna po drugiej…',
+      rules: [
+        'Patrz, w jakiej kolejności błyskają runy, a potem stuknij je w tej samej kolejności. Na komputerze działają też klawisze z ich numerami.',
+        `Są ${RUNE_ROUNDS} rundy, a w każdej kolejnej o jedną runę więcej. Każda powtórzona bez pomyłki to gwiazdka.`,
+        'Pomyłka gasi rundę: właściwa runa mignie, a potem zaczyna się następna.',
+        'Od 2 gwiazdek otwiera się skrzynia, a za 3 – nisza za runami z jedną cenną rzeczą (nigdy zwykłą).',
+      ],
+      keyHint:
+        'Rzadszy klucz: dłuższe ciągi i szybsze błyski, a od epickiego 6 run i ostatnia runda na wspak.',
+    },
+  },
+  runes: {
+    names: ['Runa ognia', 'Runa wody', 'Runa wiatru', 'Runa ziemi', 'Runa gwiazd', 'Runa księżyca'],
+    round: (round: number, of: number) => `Runda ${round} z ${of}`,
+    sealsLabel: (won: number, of: number) => `Zapłonęło kręgów: ${won} z ${of}`,
+    watch: 'Patrz uważnie…',
+    watchBackwards: 'Patrz uważnie… ta runda na wspak!',
+    repeat: 'Twoja kolej!',
+    repeatBackwards: 'Twoja kolej – od ostatniej do pierwszej!',
+    right: 'Dobrze! Krąg zapłonął.',
+    wrong: 'Pomyłka – runy gasną. Właściwa była ta, która mruga.',
+    allLit: 'Cała ściana płonie!',
+    summary: (won: number) => `Powtórzone rundy: ${won} z ${RUNE_ROUNDS}`,
   },
   lock: {
     now: 'Teraz!',
@@ -665,6 +693,7 @@ const lab = {
     chest: 'Skrzynia',
     brick: 'Obluzowana cegła',
     vault: 'Skarbczyk za drzwiami',
+    niche: 'Nisza za runami',
   } satisfies Readonly<Record<StashKind, string>>,
   hidden: 'Coś tu błyszczy…',
   needsStars: (stars: number) => `otworzy się od ${stars} gwiazdek`,

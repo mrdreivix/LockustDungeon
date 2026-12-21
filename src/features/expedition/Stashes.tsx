@@ -28,6 +28,7 @@ const STASH_EMOJI: Readonly<Record<StashKind, string>> = {
   chest: '🧰',
   brick: '🧱',
   vault: '🚪',
+  niche: '🕳️',
 };
 
 export interface Taking {

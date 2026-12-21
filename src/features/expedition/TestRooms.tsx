@@ -18,6 +18,7 @@ import {
   type Stars,
   type StashSpot,
 } from '../../domain/expedition/rooms';
+import { runeStashes } from '../../domain/expedition/runeRoom';
 import { slimeStashes } from '../../domain/expedition/slimeRoom';
 import { KEY_RARITIES, type KeyRarity } from '../../domain/keys';
 import { pl } from '../../i18n/pl';
@@ -25,6 +26,7 @@ import { cx } from '../../ui/cx';
 import styles from './Expedition.module.css';
 import { LockGame } from './LockGame';
 import { ItemCard, RARITY_CLASS } from './Loot';
+import { RuneGame } from './RuneGame';
 import { SlimesGame } from './SlimesGame';
 import { StashArea, type Taking } from './Stashes';
 
@@ -51,7 +53,7 @@ interface PlayProps {
   readonly onDone: (outcome: RoomOutcome) => void;
 }
 
-type RoomId = 'slimes' | 'lock';
+type RoomId = 'slimes' | 'lock' | 'runes';
 
 interface TestRoom {
   readonly id: RoomId;
@@ -94,6 +96,21 @@ const ROOMS: readonly TestRoom[] = [
             gold: lockGold(stars, perfects),
             summary: pl.lab.lock.summary(misses, perfects),
           })
+        }
+      />
+    ),
+  },
+  {
+    id: 'runes',
+    emoji: '🔮',
+    usesAgility: false,
+    stashes: runeStashes,
+    play: ({ seed, keyRarity, onDone }) => (
+      <RuneGame
+        seed={seed}
+        keyRarity={keyRarity}
+        onDone={({ stars, won }) =>
+          onDone({ stars, gold: roomGold(stars), summary: pl.lab.runes.summary(won) })
         }
       />
     ),

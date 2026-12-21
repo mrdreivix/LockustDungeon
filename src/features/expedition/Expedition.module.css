@@ -527,6 +527,172 @@
   }
 }
 
+/* ----- the rune wall ----- */
+
+.seals {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* a round: an empty ring, a golden seal when repeated, a dark one when lost */
+.seal {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+}
+
+.sealNow {
+  border-color: var(--ink);
+}
+
+.sealWon {
+  border-color: var(--gold);
+  background: radial-gradient(circle, #fff4c8, var(--gold) 65%);
+  box-shadow: 0 0 8px rgba(255, 201, 77, 0.7);
+}
+
+.sealLost {
+  border-color: #6d5f88;
+  background: #3a3150;
+}
+
+.runePhase {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.runePhaseBackwards {
+  color: #ff9b7d;
+}
+
+.runeDots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.runeDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.runeDotOn {
+  background: var(--rune, #fff);
+  box-shadow: 0 0 6px var(--rune, #fff);
+}
+
+.runeWall {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  width: min(100%, 340px);
+  margin: 0 auto;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 30% 15%, rgba(255, 255, 255, 0.07), transparent 55%),
+    linear-gradient(#3a3447, #24202d);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.runeWallSix {
+  grid-template-columns: repeat(3, 1fr);
+  width: min(100%, 420px);
+}
+
+/* a rune carved into a stone, glowing in its own colour when lit */
+.dialog .runeStone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #5b556b, #353043);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -5px 12px rgba(0, 0, 0, 0.45);
+  transition:
+    box-shadow 110ms,
+    background 110ms;
+}
+
+.dialog .runeStone[aria-disabled='true'] {
+  cursor: default;
+}
+
+.runeStone svg {
+  width: 46%;
+  height: 62%;
+  fill: none;
+  stroke: #1b1725;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.2));
+  transition: stroke 110ms;
+}
+
+.dialog .runeLit {
+  background: linear-gradient(145deg, #6c6582, #423b55);
+  box-shadow:
+    0 0 0 2px var(--rune),
+    0 0 24px var(--rune),
+    inset 0 0 14px rgba(255, 255, 255, 0.12);
+}
+
+.runeLit svg,
+.runeHint svg {
+  stroke: var(--rune);
+  filter: drop-shadow(0 0 6px var(--rune));
+}
+
+.dialog .runeHint {
+  box-shadow:
+    0 0 0 2px var(--rune),
+    0 0 16px var(--rune);
+  animation: hint-blink 280ms ease-in-out 4 alternate;
+}
+
+.dialog .runeWrong {
+  box-shadow:
+    0 0 0 2px #ff6a4d,
+    0 0 18px rgba(255, 106, 77, 0.75);
+  animation: shake 300ms ease-out;
+}
+
+/* its number, for the keyboard */
+.runeKey {
+  position: absolute;
+  top: 6px;
+  left: 9px;
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (hover: none) {
+  .runeKey {
+    display: none;
+  }
+}
+
+@keyframes hint-blink {
+  to {
+    opacity: 0.35;
+  }
+}
+
 /* ----- stashes and loot ----- */
 
 .stashes {
@@ -774,6 +940,8 @@
   .lockShut,
   .pinNow::before,
   .flashLine,
+  .dialog .runeHint,
+  .dialog .runeWrong,
   .stashSearching,
   .stashHidden,
   .item,

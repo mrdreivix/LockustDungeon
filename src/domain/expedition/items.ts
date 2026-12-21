@@ -105,9 +105,10 @@ export interface Item {
 
 /**
  * Where things are found in a room, each searched for a while (the brick is hidden first, the
- * vault is behind a door that has to be opened).
+ * vault is behind a door that has to be opened, the niche behind runes that all have to glow;
+ * it holds one precious thing, never a plain one).
  */
-export type StashKind = 'sack' | 'barrel' | 'cabinet' | 'chest' | 'brick' | 'vault';
+export type StashKind = 'sack' | 'barrel' | 'cabinet' | 'chest' | 'brick' | 'vault' | 'niche';
 
 interface StashRules {
   readonly searchMs: number;
@@ -153,6 +154,12 @@ export const STASHES: Readonly<Record<StashKind, StashRules>> = {
     count: [3, 3],
     weights: { common: 28, rare: 42, epic: 24, legendary: 6 },
     chests: true,
+  },
+  niche: {
+    searchMs: 2200,
+    count: [1, 1],
+    weights: { common: 0, rare: 50, epic: 38, legendary: 12 },
+    chests: false,
   },
 };
 

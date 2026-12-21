@@ -241,6 +241,12 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
     punkt, najwyżej o połowę. Stuknięcie liczy się tam, gdzie igła była 40 ms wcześniej, bo tyle
     mniej więcej spóźniają się ekran i palec. Za otwartymi drzwiami czeka skarbczyk (3 rzeczy, w
     tym skrzynie), a worek i beczka przy wejściu są zawsze.
+  - **Komnata run** (pamięć): runy na kamiennej ścianie błyskają po kolei, a ty stukasz je w tej
+    samej kolejności (na komputerze także klawiszami z ich numerami). Są 3 rundy, każda o runę
+    dłuższa, a każda bez pomyłki to gwiazdka; pomyłka gasi rundę, a właściwa runa mruga. Rzadszy
+    klucz daje dłuższe ciągi i szybsze błyski, a od epickiego 6 run zamiast 4 i ostatnią rundę na
+    wspak. Od 2 gwiazdek otwiera się skrzynia, a za 3 nisza za runami z jedną rzeczą, nigdy
+    zwykłą. Runy są rysowane kreskami, więc wyglądają tak samo na każdym urządzeniu.
 - **Zapis postępu** w przeglądarce — wersjonowany, odporny na uszkodzone dane
   i na dwie otwarte karty naraz.
 - **Panel DEV** (tylko w `npm run dev`) — +5 / +30 min do sesji, **komnaty testowe**
