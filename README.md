@@ -283,12 +283,15 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
       gracza, każdy do złotego kręgu na posadzce (lewy, środkowy albo prawy); stuknięcie w krąg, gdy
       kryształ do niego doleci, odbija go, a idealnie w czas odsyła go w strażnika (kontra);
       przepuszczony kryształ zabiera 2 s. **Mrok** – światło przygasa, latarnia i czary nie
-      działają, a słaby punkt jest ukryty; każde stuknięcie rozjaśnia kawałek ciemności, a gdzieś
-      czeka ukryte światło, które trzeba znaleźć. Gdy obronisz się w całości (runa narysowana,
-      wszystkie kule zbite, cała seria odbita, światło znalezione), ruch kończy się od razu, bez
-      osobnego komunikatu, i zaczyna się następna tura. Każdy strażnik ma swoje ruchy (golem:
-      turbo; troll: leczenie i turbo; żuk: seria i turbo; kuźnia: turbo i seria; smok: mrok, seria
-      i turbo), a od drugiej rundy dochodzą kolejne. Pod zegarem jest **pasek tur** (grafika gracza,
+      działają, a słaby punkt jest ukryty; każde stuknięcie rozjaśnia kawałek ciemności, a gdzieś w
+      odkrytej części lochu (nigdy pod paskami życia ani napisem) czeka ukryte światło, które trzeba
+      znaleźć; nieznalezione wraca samo po 10–12 s. Mrok przychodzi u Drzewnego smoka (od 5.
+      poziomu), a w drugiej rundzie też u Kuźnianego golema. Gdy obronisz się w całości (runa
+      narysowana, wszystkie kule zbite, cała seria odbita, światło znalezione), ruch kończy się od
+      razu, bez osobnego komunikatu, i zaczyna się następna tura. Każdy strażnik ma swoje ruchy
+      (golem: turbo; troll: leczenie i turbo; żuk: seria i turbo; kuźnia: turbo i seria; smok: mrok,
+      seria i turbo), a od drugiej rundy dochodzą kolejne.
+      Pod zegarem jest **pasek tur** (grafika gracza,
       `domain/expedition/guardianTurns.ts`, `features/expedition/TurnBar.tsx`): tury idą na
       przemian – Twój atak (miecz), ruch strażnika, Twój atak… W złotym medalionie TERAZ jest tura,
       która trwa, i ciemnieje jak zegar, gdy się kończy. Następne tury jadą w lewo: przez większość
