@@ -43,8 +43,9 @@ import {
 const TUNING = { strength: 10, agility: 0, comboMs: 0 };
 const T0 = 1000;
 
+/** A level without the guardian's moves: these tests are about everything else. */
 function fresh(level = 1, lantern = 0): GolemState {
-  return startGolemLevel(level, TUNING, 12345, T0, lantern);
+  return startGolemLevel(level, TUNING, 12345, T0, { lantern, calm: true });
 }
 
 /** Taps on the lit weak point until the shield breaks, one every 200 ms. */
@@ -207,7 +208,7 @@ describe('Mszysty Strażnik – combo and fair tapping', () => {
   });
 
   it('a campfire’s extra combo time keeps it going longer', () => {
-    let s = startGolemLevel(1, { ...TUNING, comboMs: 500 }, 1, T0);
+    let s = startGolemLevel(1, { ...TUNING, comboMs: 500 }, 1, T0, { calm: true });
     s = golemTap(s, T0 + 100).state;
     s = golemTap(s, T0 + 100 + GOLEM_COMBO_MS + 300).state;
     assert.equal(s.combo, 2);
@@ -321,15 +322,18 @@ describe('Mszysty Strażnik – the end of a level', () => {
     assert.equal(golemTap(s, at + 100).events.length, 0);
   });
 
-  it('is lost when the clock runs out', () => {
+  it('goes on when the clock runs out: the guardian goes into a fury instead', () => {
     const step = golemAdvance(fresh(), T0 + 30_001);
-    assert.deepEqual(kinds(step).at(-1), 'lost');
-    assert.equal(step.state.result?.won, false);
+    assert.ok(kinds(step).includes('enraged'));
+    assert.equal(step.state.result, null);
+    assert.equal(step.state.enraged, true);
     assert.equal(golemTimeLeft(step.state, T0 + 40_000), 0);
+    // only once
+    assert.ok(!kinds(golemAdvance(step.state, T0 + 31_000)).includes('enraged'));
   });
 
   it('carries the lantern into the next level', () => {
-    const next = startGolemLevel(2, TUNING, 7, T0, 55);
+    const next = startGolemLevel(2, TUNING, 7, T0, { lantern: 55, calm: true });
     assert.equal(next.lantern, 55);
     assert.equal(next.hp, golemLevel(2).maxHp);
   });
@@ -337,7 +341,7 @@ describe('Mszysty Strażnik – the end of a level', () => {
 
 describe('Mszysty Strażnik – the other guardians', () => {
   it('Grzybowy troll regrows when left alone, and poison stops it', () => {
-    const level = startGolemLevel(2, TUNING, 3, T0, 100);
+    const level = startGolemLevel(2, TUNING, 3, T0, { lantern: 100, calm: true });
     const hurt = { ...level, hp: level.plan.maxHp - 200, lastHitAt: T0 };
     // within the pause after a hit it does not regrow yet
     const early = golemAdvance(hurt, T0 + REGROW_IDLE_MS - 100);
@@ -355,7 +359,7 @@ describe('Mszysty Strażnik – the other guardians', () => {
   });
 
   it('a weakness doubles the spell: Eliksir against the troll', () => {
-    const troll = startGolemLevel(2, TUNING, 3, T0, 100);
+    const troll = startGolemLevel(2, TUNING, 3, T0, { lantern: 100, calm: true });
     const cast = golemCast(troll, 'elixir', T0 + 10);
     const event = cast.events.find((e) => e.kind === 'cast');
     assert.ok(event?.kind === 'cast' && event.weak);
@@ -370,7 +374,7 @@ describe('Mszysty Strażnik – the other guardians', () => {
   });
 
   it('Kryształowy żuk: a tougher shield, a tenth of a tap through it, Iskra twice as strong', () => {
-    const beetle = startGolemLevel(3, TUNING, 3, T0, 100);
+    const beetle = startGolemLevel(3, TUNING, 3, T0, { lantern: 100, calm: true });
     assert.equal(beetle.plan.guardian.id, 'beetle');
     const tap = golemTap(beetle, T0 + 100);
     const hit = tap.events[0];
@@ -382,7 +386,7 @@ describe('Mszysty Strażnik – the other guardians', () => {
   });
 
   it('Kuźniany golem: its shield is back sooner, Mróz cracks it four times as hard', () => {
-    const forge = startGolemLevel(4, TUNING, 3, T0, 100);
+    const forge = startGolemLevel(4, TUNING, 3, T0, { lantern: 100, calm: true });
     assert.ok(staggerMs(0, forge.plan.guardian) < staggerMs(0));
     const frozen = golemCast(forge, 'frost', T0 + 100).state;
     const at = T0 + 900;

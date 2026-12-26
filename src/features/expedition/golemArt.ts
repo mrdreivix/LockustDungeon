@@ -6,6 +6,10 @@ import chip2 from '../../assets/golem/fx-chip-2.webp';
 import chip3 from '../../assets/golem/fx-chip-3.webp';
 import chip4 from '../../assets/golem/fx-chip-4.webp';
 import mush0 from '../../assets/golem/fx-mush-0.webp';
+import orbBurstUrl from '../../assets/golem/fx-orb-burst.webp';
+import orbUrl from '../../assets/golem/fx-orb.webp';
+import runeNodeUrl from '../../assets/golem/fx-rune-node.webp';
+import shotUrl from '../../assets/golem/fx-shot.webp';
 import mush1 from '../../assets/golem/fx-mush-1.webp';
 import shard0 from '../../assets/golem/fx-shard-0.webp';
 import shard1 from '../../assets/golem/fx-shard-1.webp';
@@ -52,8 +56,9 @@ import { GUARDIAN_SHAPES } from './guardianShapes';
 /*
  * The pictures of the guardians' clicker and where things are on them: the screen's pieces cut
  * by art/v33/golem_assets.py from the player's mock-up, the guardians by
- * art/v34/guardians_assets.py (sources in docs/golem/). Sizes are in the pictures' own pixels;
- * places on a guardian are fractions of its picture.
+ * art/v34/guardians_assets.py, the pictures of their moves by art/v37/guardian_moves_assets.py
+ * (sources in docs/golem/). Sizes are in the pictures' own pixels; places on a guardian are
+ * fractions of its picture.
  */
 
 export const GOLEM_ART = {
@@ -102,6 +107,20 @@ export const GOLEM_ART = {
     { url: mush0, w: 95, h: 111 },
     { url: mush1, w: 74, h: 74 },
   ],
+  /** A healing orb in its ring, and the green burst of a popped one. */
+  orb: { url: orbUrl, w: 255, h: 256 },
+  orbBurst: { url: orbBurstUrl, w: 379, h: 384 },
+  /** A node of a rune: a cyan star in its ring. */
+  runeNode: { url: runeNodeUrl, w: 191, h: 192 },
+  /** An amethyst shard flying tip first: its tip, its trail's end and its middle (fractions). */
+  shot: {
+    url: shotUrl,
+    w: 320,
+    h: 315,
+    tip: [0.081, 0.914],
+    tail: [0.966, 0.032],
+    middle: [0.3, 0.7],
+  },
 } as const;
 
 export interface Point {
@@ -123,6 +142,9 @@ export interface GuardianArt {
   readonly fit: { readonly w: number; readonly h: number };
   /** The colour of its land: a tint over the dungeon and the motes floating in it. */
   readonly mood: string | null;
+  /** Where its shards fly from, and the filter that colours them (amethyst as drawn). */
+  readonly muzzle: Point;
+  readonly shot: string;
 }
 
 export const GUARDIAN_ART: Readonly<Record<GuardianId, GuardianArt>> = {
@@ -144,6 +166,8 @@ export const GUARDIAN_ART: Readonly<Record<GuardianId, GuardianArt>> = {
     chest: { x: 0.43, y: 0.42 },
     fit: { w: 0.9, h: 1 },
     mood: null,
+    muzzle: { x: 0.913, y: 0.6 },
+    shot: 'hue-rotate(175deg) saturate(0.75)',
   },
   mushroom: {
     url: mushroomUrl,
@@ -162,6 +186,8 @@ export const GUARDIAN_ART: Readonly<Record<GuardianId, GuardianArt>> = {
     chest: { x: 0.55, y: 0.66 },
     fit: { w: 0.7, h: 0.78 },
     mood: '#5ac8ff',
+    muzzle: { x: 0.62, y: 0.14 },
+    shot: 'hue-rotate(-60deg) saturate(1.2)',
   },
   beetle: {
     url: beetleUrl,
@@ -181,6 +207,8 @@ export const GUARDIAN_ART: Readonly<Record<GuardianId, GuardianArt>> = {
     chest: { x: 0.48, y: 0.48 },
     fit: { w: 0.98, h: 0.9 },
     mood: '#b77bff',
+    muzzle: { x: 0.55, y: 0.2 },
+    shot: 'none',
   },
   forge: {
     url: forgeUrl,
@@ -199,6 +227,8 @@ export const GUARDIAN_ART: Readonly<Record<GuardianId, GuardianArt>> = {
     chest: { x: 0.52, y: 0.62 },
     fit: { w: 0.88, h: 0.97 },
     mood: '#ff7a2e',
+    muzzle: { x: 0.517, y: 0.663 },
+    shot: 'hue-rotate(105deg) saturate(1.4)',
   },
   dragon: {
     url: dragonUrl,
@@ -218,6 +248,8 @@ export const GUARDIAN_ART: Readonly<Record<GuardianId, GuardianArt>> = {
     chest: { x: 0.42, y: 0.6 },
     fit: { w: 0.92, h: 1 },
     mood: '#f2c14e',
+    muzzle: { x: 0.295, y: 0.351 },
+    shot: 'hue-rotate(125deg) saturate(1.25)',
   },
 };
 

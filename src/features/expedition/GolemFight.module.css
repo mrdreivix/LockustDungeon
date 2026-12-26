@@ -46,6 +46,8 @@
   background-size: max(100%, 70cqh) auto;
   touch-action: none;
   cursor: pointer;
+  /* everything on the stage stays under the panel */
+  isolation: isolate;
 }
 
 .vault {
@@ -311,6 +313,7 @@
 
 .bars {
   position: absolute;
+  z-index: 5;
   display: grid;
   gap: 3px;
   pointer-events: none;
@@ -389,6 +392,7 @@
 .hud {
   position: absolute;
   inset: 0 0 auto;
+  z-index: 9;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -467,6 +471,16 @@
 .timerFrozen span {
   color: #cdf4ff;
   font-size: 22px;
+}
+
+.timerFury .timerArc {
+  stroke: #ff4d3a;
+}
+
+.timerFury span {
+  color: #ff8a74;
+  font-size: 26px;
+  animation: tick 0.6s ease-in-out infinite;
 }
 
 .screen .pill {
@@ -1445,6 +1459,648 @@
   animation: critPop 1300ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
+/* ---- the guardian's moves ------------------------------------------------------------------ */
+
+/* what is coming, under the bars */
+.moveChip {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px 7px;
+  overflow: hidden;
+  border: 1.5px solid;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 800;
+  font-size: clamp(11px, 3.2cqw, 14px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: chipIn 260ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+@keyframes chipIn {
+  from {
+    transform: translateX(-50%) scale(0.6);
+    opacity: 0;
+  }
+}
+
+.chipIcon {
+  font-size: 1.1em;
+}
+
+.chipTime {
+  position: absolute;
+  right: 12px;
+  bottom: 2px;
+  left: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.chipTime > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.chipTurbo {
+  border-color: #ff6b4a;
+  background: linear-gradient(#66201a, #2c0b0c);
+  color: #ffd9cf;
+}
+
+.chipHeal {
+  border-color: #73ff8f;
+  background: linear-gradient(#18512a, #0a2714);
+  color: #d9ffd9;
+}
+
+.chipVolley {
+  border-color: #c592ff;
+  background: linear-gradient(#41226a, #1c0f33);
+  color: #eedcff;
+}
+
+.chipDark {
+  border-color: #8c9ddb;
+  background: linear-gradient(#1d2446, #0a0d1e);
+  color: #dfe6ff;
+}
+
+.chipFury {
+  border-color: #ff4d3a;
+  background: linear-gradient(#781610, #320806);
+  color: #ffd2c8;
+  animation:
+    chipIn 260ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both,
+    furyChip 0.9s ease-in-out infinite;
+}
+
+@keyframes furyChip {
+  50% {
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.45),
+      0 0 18px rgba(255, 70, 40, 0.75);
+  }
+}
+
+/* a turbo blow: the guardian glows hotter as it charges */
+.chargeTint {
+  background: radial-gradient(circle at 50% 45%, #ffcf6b, #ff5a2a 55%, #b3150b);
+  mix-blend-mode: screen;
+}
+
+.chargeTint.tintOn {
+  opacity: calc(0.12 + var(--charge, 0) * 0.4);
+  animation: charge 0.5s ease-in-out infinite;
+}
+
+@keyframes charge {
+  50% {
+    filter: brightness(1.35);
+  }
+}
+
+/* the rune over it: a golden path to draw along, nodes to pass in order */
+.runeLayer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.runeUnder {
+  fill: none;
+  stroke: rgba(30, 12, 0, 0.55);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.runeGuide {
+  fill: none;
+  stroke: #ffd36b;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 10 12;
+  filter: drop-shadow(0 0 5px rgba(255, 200, 90, 0.9));
+  animation: runeFlow 0.9s linear infinite;
+}
+
+@keyframes runeFlow {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+
+.runeArrow {
+  fill: #ffd36b;
+}
+
+.runeDone,
+.runeLive {
+  fill: none;
+  stroke: #fff3c4;
+  stroke-width: 7;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 7px rgba(255, 220, 120, 1));
+}
+
+.runeLive {
+  opacity: 0.85;
+}
+
+.runeNode {
+  position: absolute;
+  z-index: 3;
+  opacity: 0.8;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 6px rgba(120, 230, 255, 0.8));
+  pointer-events: none;
+  transition:
+    transform 160ms ease-out,
+    filter 160ms;
+}
+
+.nodeNext {
+  opacity: 1;
+  animation: nodeNext 0.7s ease-in-out infinite;
+}
+
+@keyframes nodeNext {
+  50% {
+    transform: translate(-50%, -50%) scale(1.22);
+    filter: drop-shadow(0 0 12px rgba(140, 240, 255, 1));
+  }
+}
+
+.nodeNextRing {
+  position: absolute;
+  z-index: 3;
+  border: 3px solid rgba(255, 226, 140, 0.95);
+  border-radius: 50%;
+  box-shadow:
+    0 0 14px rgba(255, 210, 100, 0.9),
+    inset 0 0 10px rgba(255, 210, 100, 0.6);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: nextRing 0.9s ease-out infinite;
+}
+
+@keyframes nextRing {
+  from {
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.15);
+    opacity: 0.15;
+  }
+}
+
+.nodeReached {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.12);
+  filter: drop-shadow(0 0 10px rgba(255, 214, 110, 1)) brightness(1.3) saturate(0.6);
+}
+
+.nodeRing {
+  border: 3px solid rgba(255, 226, 140, 0.95);
+  box-shadow: 0 0 12px rgba(255, 210, 100, 0.8);
+}
+
+.runeHint {
+  position: absolute;
+  z-index: 7;
+  --ink: #3b1a05;
+  --paint: linear-gradient(#fffbe8, #ffd76a 60%, #ffab2e);
+  --glow: rgba(255, 190, 70, 0.9);
+  --stroke: 4px;
+
+  font-weight: 800;
+  font-size: clamp(17px, 5cqw, 22px);
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  animation: hint 0.9s ease-in-out infinite;
+}
+
+@keyframes hint {
+  50% {
+    transform: translate(-50%, -100%) scale(1.07);
+  }
+}
+
+/* healing orbs float around the guardian, quicker when time is short */
+.screen .orb {
+  position: absolute;
+  z-index: 3;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  cursor: pointer;
+  animation: orbFloat 2.2s ease-in-out infinite;
+}
+
+.orb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 8px rgba(120, 255, 140, 0.65));
+  pointer-events: none;
+}
+
+@keyframes orbFloat {
+  0%,
+  100% {
+    transform: translate(-50%, -50%);
+  }
+  50% {
+    transform: translate(-50%, -58%) scale(1.04);
+  }
+}
+
+.screen .orbLate {
+  animation: orbLate 0.35s ease-in-out infinite;
+}
+
+@keyframes orbLate {
+  50% {
+    transform: translate(-50%, -50%) scale(1.14);
+    filter: brightness(1.3);
+  }
+}
+
+/* Pufek, his golden ring and his hearts */
+.pufek {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.pufekCanvas {
+  width: 100%;
+  height: 100%;
+}
+
+.guardRing {
+  position: absolute;
+  z-index: 6;
+  border: 4px solid rgba(255, 220, 120, 0.8);
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 58%, rgba(255, 214, 110, 0.18));
+  box-shadow:
+    0 0 16px rgba(255, 200, 90, 0.55),
+    inset 0 0 16px rgba(255, 200, 90, 0.35);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: ringBreath 1.2s ease-in-out infinite;
+  transition:
+    border-color 80ms,
+    box-shadow 80ms;
+}
+
+@keyframes ringBreath {
+  50% {
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+}
+
+.guardHot {
+  border-color: #ffe9a6;
+  box-shadow:
+    0 0 26px rgba(255, 210, 100, 0.95),
+    inset 0 0 22px rgba(255, 210, 100, 0.6);
+}
+
+.guardPrompt {
+  position: absolute;
+  top: -6px;
+  left: 60%;
+  --ink: #3b1a05;
+  --paint: linear-gradient(#ffffff, #ffe27a 60%, #ffb02e);
+  --glow: rgba(255, 200, 80, 1);
+  --stroke: 4px;
+
+  font-weight: 800;
+  font-size: clamp(17px, 5cqw, 22px);
+  transform: translate(-50%, -100%);
+  animation: hint 0.3s ease-in-out infinite;
+}
+
+.screen .guardButton {
+  position: absolute;
+  z-index: 7;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.shot {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.hearts {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(20, 14, 36, 0.8);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.heart {
+  position: relative;
+  display: inline-block;
+  width: clamp(15px, 4.6cqw, 19px);
+  height: clamp(15px, 4.6cqw, 19px);
+}
+
+.heart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.heartEmpty path {
+  fill: #3b2e52;
+  stroke: #160d24;
+  stroke-width: 1.4;
+}
+
+.heartFull path {
+  fill: #ff4d6a;
+  stroke: #7d0f2c;
+  stroke-width: 1.4;
+}
+
+/* the dark: a canvas veil over the stage (the bars, the chip and Pufek stay above it) */
+.dark {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.skillsDark .skill {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.lanternDark {
+  filter: grayscale(0.9) brightness(0.6);
+}
+
+/* a fury reddens the edges; a hit flashes them */
+.furyEdge,
+.hurtEdge {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.furyEdge {
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    transparent 55%,
+    rgba(255, 60, 30, 0.28) 85%,
+    rgba(255, 70, 40, 0.5)
+  );
+  transition: opacity 500ms ease;
+}
+
+.furyEdgeOn {
+  opacity: 1;
+  animation: furyEdge 1.2s ease-in-out infinite;
+}
+
+@keyframes furyEdge {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.hurtEdge {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    transparent 42%,
+    rgba(220, 20, 40, 0.5) 82%,
+    rgba(255, 40, 60, 0.85)
+  );
+}
+
+/* effects of the moves */
+.orbBurst {
+  transform: translate(-50%, -50%) rotate(var(--rot)) scale(0.4);
+  animation: orbBurst 520ms ease-out both;
+}
+
+@keyframes orbBurst {
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(var(--rot)) scale(1.25);
+    opacity: 0;
+  }
+}
+
+.orbFly {
+  transform: translate(-50%, -50%);
+  animation: orbFly 430ms ease-in both;
+}
+
+@keyframes orbFly {
+  to {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.35);
+    opacity: 0.5;
+  }
+}
+
+.guardArc {
+  border: 6px solid transparent;
+  border-right-color: #ffe7a0;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 8px #ffcf5a);
+  transform: translate(-50%, -50%) rotate(var(--rot)) scale(0.7);
+  animation: guardArc 420ms ease-out both;
+}
+
+@keyframes guardArc {
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(var(--rot)) scale(1.2);
+    opacity: 0;
+  }
+}
+
+.shotBack,
+.shotAway {
+  transform-origin: 30% 70%;
+  translate: -30% -70%;
+  rotate: var(--rot);
+}
+
+.shotBack {
+  animation: shotBack 280ms ease-in both;
+}
+
+@keyframes shotBack {
+  to {
+    translate: calc(-30% + var(--dx)) calc(-70% + var(--dy));
+    scale: 0.6;
+    opacity: 0.6;
+  }
+}
+
+.shotAway {
+  animation: shotAway 520ms ease-out both;
+}
+
+@keyframes shotAway {
+  to {
+    translate: calc(-30% + var(--dx)) calc(-70% + var(--dy));
+    rotate: calc(var(--rot) + 220deg);
+    opacity: 0;
+  }
+}
+
+.lightBurst {
+  transform: translate(-50%, -50%) scale(0.3);
+  filter: drop-shadow(0 0 18px rgba(255, 240, 180, 1)) brightness(1.4);
+  animation: lightBurst 700ms ease-out both;
+}
+
+@keyframes lightBurst {
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(2.2) rotate(45deg);
+    opacity: 0;
+  }
+}
+
+/* numbers and words of the moves */
+.hurt {
+  --ink: #4a0612;
+  --paint: linear-gradient(#ffe1e6, #ff6a84 55%, #e0123a);
+  --glow: rgba(255, 60, 90, 0.9);
+  --size: calc(26px * var(--u));
+
+  animation: critPop 1100ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.broken,
+.light {
+  --ink: #3b1a05;
+  --paint: linear-gradient(#ffffff, #ffe27a 50%, #ffab2e);
+  --glow: rgba(255, 210, 110, 1);
+  --size: calc(36px * var(--u));
+  --stroke: calc(6px * var(--u));
+
+  animation: critPop 1100ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.stopped,
+.early {
+  --ink: #1c1632;
+  --paint: linear-gradient(#ffffff, #d9d2f2);
+  --size: calc(17px * var(--u));
+  --stroke: calc(4px * var(--u));
+}
+
+.popped {
+  --ink: #0f3b1c;
+  --paint: linear-gradient(#f2ffe6, #a6f08a 55%, #4fc35a);
+  --glow: rgba(120, 240, 130, 0.9);
+  --size: calc(20px * var(--u));
+}
+
+.blocked,
+.counter {
+  --ink: #3b1a05;
+  --paint: linear-gradient(#ffffff, #ffe9a6 55%, #ffc14a);
+  --glow: rgba(255, 214, 110, 1);
+  --size: calc(22px * var(--u));
+}
+
+.counter {
+  --size: calc(30px * var(--u));
+
+  animation: critPop 1100ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.fury {
+  --ink: #3b0703;
+  --paint: linear-gradient(#ffe3d6, #ff7a4a 50%, #e01d10);
+  --glow: rgba(255, 70, 40, 1);
+  --size: calc(48px * var(--u));
+  --stroke: calc(7px * var(--u));
+
+  animation: critPop 1300ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+/* the cards: the guardian's move, Pufek's hearts */
+.cardMove {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #f3ecff;
+  color: #3a2763;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.cardHearts {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  margin: 0;
+}
+
+.cardHearts .heart {
+  width: 22px;
+  height: 22px;
+}
+
+.cardRest {
+  margin: 0;
+  color: #c0294a;
+  font-weight: 700;
+  font-size: 14px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .golemBody,
   .open .golemBody,
@@ -1454,8 +2110,23 @@
   .mote,
   .lanternFill,
   .lanternLit .lanternIcon,
-  .lanternFull {
+  .lanternFull,
+  .chargeTint.tintOn,
+  .runeGuide,
+  .nodeNext,
+  .nodeNextRing,
+  .runeHint,
+  .screen .orb,
+  .screen .orbLate,
+  .guardRing,
+  .guardPrompt,
+  .furyEdgeOn,
+  .timerFury span {
     animation: none;
+  }
+
+  .chipFury {
+    animation: chipIn 260ms both;
   }
 
   .glowOn {
