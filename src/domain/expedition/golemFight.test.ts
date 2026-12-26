@@ -322,14 +322,11 @@ describe('Mszysty Strażnik – the end of a level', () => {
     assert.equal(golemTap(s, at + 100).events.length, 0);
   });
 
-  it('goes on when the clock runs out: the guardian goes into a fury instead', () => {
+  it('is lost when the clock runs out', () => {
     const step = golemAdvance(fresh(), T0 + 30_001);
-    assert.ok(kinds(step).includes('enraged'));
-    assert.equal(step.state.result, null);
-    assert.equal(step.state.enraged, true);
+    assert.deepEqual(kinds(step).at(-1), 'lost');
+    assert.equal(step.state.result?.won, false);
     assert.equal(golemTimeLeft(step.state, T0 + 40_000), 0);
-    // only once
-    assert.ok(!kinds(golemAdvance(step.state, T0 + 31_000)).includes('enraged'));
   });
 
   it('carries the lantern into the next level', () => {

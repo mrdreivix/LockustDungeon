@@ -10,6 +10,7 @@ import {
   golemLevel,
   golemPopOrb,
   golemTap,
+  golemTimeLeft,
   golemTrace,
   golemTraceLift,
   golemUnleash,
@@ -20,6 +21,7 @@ import {
   litWeakPoint,
   startGolemLevel,
   tapBase,
+  type GolemEvent,
   type GolemState,
   type GolemStep,
   type LevelStart,
@@ -27,24 +29,19 @@ import {
 import {
   COUNTER_TAPS,
   FIRST_MOVE_MS,
-  FURY_DAMAGE,
-  FURY_MOVE_GAP_MS,
   guardianMoves,
   HEAL_ORB_SHARE,
   HEAL_ORBS,
-  heartsAfterWin,
   makeMove,
-  MAX_HALVES,
   MOVE_GAP_MS,
   RUNES,
   runeSize,
-  SHOT_DAMAGE,
-  TURBO_DAMAGE,
+  SHOT_COST_MS,
+  TURBO_COST_MS,
   VOLLEY_SHOTS,
   WHIFF_MS,
   type GuardianMove,
   type HealMove,
-  type TurboMove,
   type VolleyMove,
 } from './guardianMoves';
 
@@ -52,6 +49,10 @@ const TUNING = { strength: 10, agility: 0, comboMs: 0 };
 const T0 = 1000;
 
 const kinds = (step: GolemStep) => step.events.map((event) => event.kind);
+const done = (step: GolemStep) =>
+  step.events.find(
+    (event): event is Extract<GolemEvent, { kind: 'moveDone' }> => event.kind === 'moveDone',
+  );
 
 function level(n: number, start: LevelStart = {}): GolemState {
   return startGolemLevel(n, TUNING, 99, T0, start);
@@ -76,15 +77,6 @@ function moveOf<K extends GuardianMove['kind']>(
   assert.equal(move?.kind, kind);
   return move as Extract<GuardianMove, { kind: K }>;
 }
-
-describe('Strażnicy – Pufek’s hearts', () => {
-  it('a run starts with five whole hearts, and a won level gives one back', () => {
-    assert.equal(level(1).hearts, MAX_HALVES);
-    assert.equal(level(3, { hearts: 3 }).hearts, 3);
-    assert.equal(heartsAfterWin(3), 5);
-    assert.equal(heartsAfterWin(MAX_HALVES - 1), MAX_HALVES);
-  });
-});
 
 describe('Strażnicy – the guardian’s moves', () => {
   it('come in each guardian’s order, the first some seconds into the level', () => {
@@ -128,13 +120,16 @@ describe('Strażnicy – the guardian’s moves', () => {
 });
 
 describe('Strażnicy – the turbo blow', () => {
-  it('lands on Pufek when nobody draws its rune', () => {
+  it('lands when nobody draws its rune, and takes seconds off the clock', () => {
     const { state } = untilMove(level(1));
     const turbo = moveOf(state, 'turbo');
     assert.equal(turbo.nodes.length, 3);
+    const before = golemTimeLeft(state, turbo.until);
     const step = golemAdvance(state, turbo.until);
     assert.ok(kinds(step).includes('turboHit'));
-    assert.equal(step.state.hearts, MAX_HALVES - TURBO_DAMAGE[0]);
+    assert.equal(step.state.penaltyMs, TURBO_COST_MS[0]);
+    assert.equal(golemTimeLeft(step.state, turbo.until), before - TURBO_COST_MS[0]);
+    assert.equal(done(step)?.clean, false);
     assert.equal(step.state.move, null);
   });
 
@@ -149,10 +144,10 @@ describe('Strażnicy – the turbo blow', () => {
     }
     assert.deepEqual(
       events.filter((kind) => kind !== 'shieldBack'),
-      ['runeNode', 'runeNode', 'runeNode', 'turboBroken', 'shieldBroken'],
+      ['runeNode', 'runeNode', 'runeNode', 'turboBroken', 'moveDone', 'shieldBroken'],
     );
     assert.equal(s.move, null);
-    assert.equal(s.hearts, MAX_HALVES);
+    assert.equal(s.penaltyMs, 0);
     assert.ok(isBroken(s, at + 800));
   });
 
@@ -175,8 +170,9 @@ describe('Strażnicy – the turbo blow', () => {
     const cast = golemCast(state, 'frost', at + 100);
     const step = golemAdvance(cast.state, at + 120);
     assert.ok(step.events.some((event) => event.kind === 'turboStopped' && event.by === 'frost'));
+    assert.equal(done(step)?.clean, true);
     assert.equal(step.state.move, null);
-    assert.equal(step.state.hearts, MAX_HALVES);
+    assert.equal(step.state.penaltyMs, 0);
   });
 
   it('has longer runes deeper down', () => {
@@ -190,8 +186,11 @@ describe('Strażnicy – the turbo blow', () => {
 describe('Strażnicy – healing orbs', () => {
   it('every orb left heals the guardian, popped ones do not', () => {
     let s = level(2);
-    // hurt it first
-    for (let i = 0; i < 30; i++) s = golemTap(s, T0 + 100 + i * 120, false).state;
+    // hurt it first (at its weak point, so that its shield breaks and the taps bite)
+    for (let i = 0; i < 30; i++) {
+      const at = T0 + 100 + i * 120;
+      s = golemTap(s, at, litWeakPoint(s, at) !== null).state;
+    }
     const hurt = s.hp;
     const { state, at } = untilMove(s, T0 + 3700);
     const heal = moveOf(state, 'heal');
@@ -217,6 +216,18 @@ describe('Strażnicy – healing orbs', () => {
     assert.equal(end.state.move, null);
   });
 
+  it('ends at once when every orb is popped', () => {
+    const { state, at } = untilMove(level(2));
+    const heal = moveOf(state, 'heal');
+    let step: GolemStep = { state, events: [] };
+    for (const orb of heal.orbs) step = golemPopOrb(step.state, orb.id, at + 200 + orb.id * 100);
+    assert.equal(done(step)?.clean, true);
+    assert.equal(step.state.move, null);
+    // nothing heals it at the time the orbs would have gone back
+    const later = golemAdvance(step.state, heal.until + 10);
+    assert.ok(!kinds(later).includes('orbHeal'));
+  });
+
   it('never heals past the guardian’s whole life', () => {
     const { state } = untilMove(level(2));
     const heal = moveOf(state, 'heal') as HealMove;
@@ -226,17 +237,31 @@ describe('Strażnicy – healing orbs', () => {
 });
 
 describe('Strażnicy – a volley of shards', () => {
-  it('shards nobody knocks away land on Pufek one by one', () => {
+  it('shards nobody knocks away get through one by one, each costing time', () => {
     const { state } = untilMove(level(3));
     const volley = moveOf(state, 'volley');
     assert.equal(volley.shots.length, VOLLEY_SHOTS[0]);
+    // to the three lanes, never the same one twice in a row
+    for (let i = 1; i < volley.shots.length; i++) {
+      assert.notEqual(volley.shots[i]?.lane, volley.shots[i - 1]?.lane);
+    }
     const last = volley.shots.at(-1);
     assert.ok(last);
     const end = golemAdvance(state, last.arriveAt + 1000);
     assert.equal(kinds(end).filter((kind) => kind === 'shotFired').length, VOLLEY_SHOTS[0]);
     assert.equal(kinds(end).filter((kind) => kind === 'shotHit').length, VOLLEY_SHOTS[0]);
-    assert.equal(end.state.hearts, MAX_HALVES - VOLLEY_SHOTS[0] * SHOT_DAMAGE);
+    assert.equal(end.state.penaltyMs, VOLLEY_SHOTS[0] * SHOT_COST_MS);
+    assert.equal(done(end)?.clean, false);
     assert.equal(end.state.move, null);
+  });
+
+  it('all shards knocked away: the volley ends clean with the last one', () => {
+    const { state } = untilMove(level(3));
+    const volley = moveOf(state, 'volley');
+    let step: GolemStep = { state, events: [] };
+    for (const shot of volley.shots) step = golemGuard(step.state, shot.arriveAt - 100, shot.id);
+    assert.equal(done(step)?.clean, true);
+    assert.equal(step.state.penaltyMs, 0);
   });
 
   it('a tap right on time sends a shard back, a bit early only knocks it away', () => {
@@ -253,7 +278,16 @@ describe('Strażnicy – a volley of shards', () => {
     step = golemGuard(step.state, second.arriveAt - volley.perfect - 40);
     assert.ok(step.events.some((event) => event.kind === 'shotDeflected' && !event.counter));
     assert.ok(!step.events.some((event) => event.kind === 'counter'));
-    assert.equal(step.state.hearts, MAX_HALVES);
+    assert.equal(step.state.penaltyMs, 0);
+  });
+
+  it('only the ring of the shard arriving counts', () => {
+    const { state } = untilMove(level(3));
+    const [first] = (moveOf(state, 'volley') as VolleyMove).shots;
+    assert.ok(first);
+    const wrong = golemGuard(state, first.arriveAt, first.id + 1);
+    assert.ok(kinds(wrong).includes('whiff'));
+    assert.ok(!kinds(wrong).includes('shotDeflected'));
   });
 
   it('a tap with no shard in reach leaves the guard open for a moment', () => {
@@ -284,7 +318,7 @@ describe('Strażnicy – a volley of shards', () => {
     assert.ok(!kinds(step).includes('shotFired'));
     assert.equal(step.state.move, null);
     const later = golemAdvance(step.state, (volley.shots.at(-1)?.arriveAt ?? at) + 500);
-    assert.equal(later.state.hearts, MAX_HALVES);
+    assert.equal(later.state.penaltyMs, 0);
   });
 });
 
@@ -315,31 +349,20 @@ describe('Strażnicy – darkness', () => {
   });
 });
 
-describe('Strażnicy – the fury and the end', () => {
-  it('in a fury the moves come quicker and hit harder', () => {
+describe('Strażnicy – the end of a level', () => {
+  it('blows that land bring the end of the clock sooner', () => {
     let s = level(1);
-    // land the moves until the clock is out
     let at = T0;
-    let enraged = false;
-    for (; at < T0 + 40_000 && !enraged; at += 50) {
+    let lost = false;
+    for (; at < T0 + 40_000 && !lost; at += 50) {
       const step = golemAdvance(s, at);
       s = step.state;
-      enraged = kinds(step).includes('enraged');
+      lost = kinds(step).includes('lost');
     }
-    assert.ok(enraged);
-    const next = untilMove(s);
-    const turbo = moveOf(next.state, 'turbo') as TurboMove;
-    assert.equal(turbo.damage, TURBO_DAMAGE[0] + FURY_DAMAGE);
-    assert.ok(next.state.nextMoveAt <= at + FURY_MOVE_GAP_MS);
-  });
-
-  it('is lost when Pufek’s hearts are gone', () => {
-    const { state } = untilMove(level(1, { hearts: 2 }));
-    const turbo = moveOf(state, 'turbo');
-    const step = golemAdvance(state, turbo.until);
-    assert.deepEqual(kinds(step).slice(-2), ['turboHit', 'lost']);
-    assert.equal(step.state.result?.won, false);
-    assert.equal(step.state.hearts, 0);
+    assert.ok(lost);
+    assert.ok(s.penaltyMs > 0);
+    assert.ok(at - T0 < 30_000);
+    assert.equal(s.result?.won, false);
   });
 });
 

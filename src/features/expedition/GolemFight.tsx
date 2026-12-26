@@ -42,25 +42,16 @@ import {
   type GolemStep,
 } from '../../domain/expedition/golemFight';
 import {
-  heartsAfterWin,
-  MAX_HALVES,
-  PUFEK_HEARTS,
   shotInReach,
+  type Lane,
+  type MoveKind,
   type Shot,
   type Spot,
   type VolleyMove,
 } from '../../domain/expedition/guardianMoves';
 import type { Stars } from '../../domain/expedition/rooms';
 import { pl } from '../../i18n/pl';
-import {
-  FIGHT_PUFEK_H,
-  FIGHT_PUFEK_W,
-  fightPufekScene,
-  type FightPufekProps,
-} from '../../render/scenes/fightPufek';
 import { cx } from '../../ui/cx';
-import { SceneCanvas } from '../../ui/SceneCanvas';
-import { usePufek } from '../creature/usePufek';
 import { MusicContext, useMusic } from '../music/musicContext';
 import type { GuardianSoundName } from '../sound/guardianSoundSheet';
 import { useSounds } from '../sound/soundContext';
@@ -77,10 +68,11 @@ import styles from './GolemFight.module.css';
  * Mszysty Strażnik on the whole screen, after the player's mock-up: the dungeon, the monster on
  * its floor, the life and shield bars over its head, the crosshair jumping between its runes,
  * and the cream panel below with the title, the combo, the three spells and the lantern's power.
- * Pufek stands in the corner with his hearts. The guardian's moves follow the player's mock-ups
- * too: a chip under the bars says what is coming; the turbo blow's rune glows over the guardian
- * (drawn with a finger), healing orbs float around it, shards fly at Pufek's golden ring, and the
- * dark is a canvas with holes of light where the player taps.
+ * The guardians stand deeper in the dungeon, on the rune circle of its floor. Their moves follow
+ * the player's mock-ups: a chip under the bars says what is coming (and turns green when the
+ * player has stopped all of it); the turbo blow's rune glows over the guardian (drawn with a
+ * finger), healing orbs float around it, shards fly at golden rings on the floor in front, and
+ * the dark is a canvas with holes of light where the player taps.
  * The fight itself is golemFight.ts; this file draws it and adds the juice: numbers, stone chips,
  * ice shards, the spark's flight, the "TARCZA ZŁAMANA!" banner, shakes and flashes.
  */
@@ -107,9 +99,9 @@ interface Layout {
   readonly bars: Box;
   /** 1 on a 390 px wide screen: sizes of numbers and bits follow it. */
   readonly unit: number;
-  /** Pufek in the corner, and his golden ring (the shards arrive at its edge). */
-  readonly pufek: Box;
-  readonly ring: { readonly x: number; readonly y: number; readonly r: number };
+  /** The golden rings on the floor in front, where the shards of a volley arrive. */
+  readonly lanes: readonly Point[];
+  readonly laneR: number;
   /** Where the moves' places (shares of these boxes) go: the rune, the orbs, the hidden light. */
   readonly rune: Box;
   readonly orbs: Box;
@@ -156,9 +148,16 @@ const FLIGHT_MS = 380;
 const WON_PAUSE_MS = 1300;
 const LOST_PAUSE_MS = 900;
 
-/** Pufek's box against the stage's width (at most this many px times the unit). */
-const PUFEK_SHARE = 0.29;
-const PUFEK_MAX = 130;
+/** The dungeon picture's size: the stage shows it as wide as `max(w, 0.7 h)`, at the bottom. */
+const DUNGEON_W = 1200;
+const DUNGEON_H = 1459;
+/** The guardians stand on the floor's rune circle (this far down the picture)… */
+const FLOOR_AT = 0.77;
+/** …as big as this share of what would fill the stage: deeper in the dungeon. */
+const DEEP = 0.74;
+/** How long the green "done" chip stays, and the clock flashes for time a hit took. */
+const DONE_MS = 1300;
+const TIME_HIT_MS = 600;
 /** A tap in the dark lights this much around it, for this long; this near the light finds it. */
 const LIGHT_PX = 90;
 const LIGHT_MS = 1400;
@@ -168,8 +167,6 @@ const NODE_PX = 60;
 const NODE_REACH_PX = 38;
 /** The rising notes of the rune's nodes, one after another. */
 const NODE_RATES = [1.25, 1.4, 1.6, 1.85, 2.1, 2.4] as const;
-/** How long Pufek shows what happened to him. */
-const MOOD_MS = 650;
 /** The dark falls and lifts this fast. */
 const DARK_IN_MS = 700;
 const DARK_OUT_MS = 500;
@@ -181,24 +178,23 @@ const SHOT_TIP = Math.atan2(
   (ART.shot.tip[1] - ART.shot.tail[1]) * ART.shot.h,
   (ART.shot.tip[0] - ART.shot.tail[0]) * ART.shot.w,
 );
-/** Pufek looks up at the guardian. */
-const PUFEK_LOOK = [0.7, -0.55] as const;
-
-type ChipKind = 'turbo' | 'heal' | 'volley' | 'dark' | 'fury';
+type ChipKind = MoveKind | 'done';
 const CHIP_ICON: Readonly<Record<ChipKind, string>> = {
   turbo: '⚠',
   heal: '✚',
   volley: '⚔',
   dark: '☾',
-  fury: '🔥',
+  done: '✓',
 };
 const CHIP_CLASS: Readonly<Record<ChipKind, string | undefined>> = {
   turbo: styles.chipTurbo,
   heal: styles.chipHeal,
   volley: styles.chipVolley,
   dark: styles.chipDark,
-  fury: styles.chipFury,
+  done: styles.chipDone,
 };
+/** Where the rings of the three lanes are, across the stage. */
+const LANE_X = [0.2, 0.5, 0.8] as const;
 
 /**
  * The plain tap's pop, by what the tap hit: volume and the range of its playback rate. Small and
@@ -221,44 +217,48 @@ function layoutFor(w: number, h: number, art: GuardianArt): Layout {
   const barsH =
     barsW * (ART.hpBar.h / ART.hpBar.w) + 3 + barsW * (ART.shieldBar.h / ART.shieldBar.w);
   const ratio = art.w / art.h;
-  const room = Math.max(160, h - OVERLAP - HUD_H - barsH - 10);
-  const gw = Math.min(w * art.fit.w, room * art.fit.h * ratio);
+  // the floor's rune circle, where the dungeon picture (drawn at the bottom) has it
+  const bgH = Math.max(w, h * 0.7) * (DUNGEON_H / DUNGEON_W);
+  const visible = h - OVERLAP;
+  const floorY = Math.min(visible - 70 * unit, h - bgH * (1 - FLOOR_AT));
+  // under the bars and the move's chip
+  const room = Math.max(160, floorY - HUD_H - barsH - 46 * unit);
+  const gw = Math.min(w * art.fit.w * DEEP, room * art.fit.h * ratio);
   const gh = gw / ratio;
   const gx = (w - gw) / 2;
-  const gy = h - OVERLAP + 6 - gh;
+  const gy = floorY - gh;
   const barsY = Math.max(HUD_H - 4, gy - barsH - 2);
-  const pw = Math.min(w * PUFEK_SHARE, PUFEK_MAX * unit);
-  const ph = pw * (FIGHT_PUFEK_H / FIGHT_PUFEK_W);
-  const pufek = { x: 2 * unit, y: h - OVERLAP - 22 * unit - ph, w: pw, h: ph };
-  // under the move's chip, which sits under the bars
   const top = barsY + barsH + 44 * unit;
   const chestX = gx + art.chest.x * gw;
   const chestY = gy + art.chest.y * gh;
-  const rw = Math.min(gw * 0.66, 270 * unit);
-  const rh = Math.min(gh * 0.46, 230 * unit);
+  // the rune may reach past a small guardian
+  const rw = Math.min(w * 0.66, 280 * unit);
+  const rh = Math.min((floorY - top) * 0.7, 230 * unit);
   const rune = {
     x: Math.min(Math.max(chestX - rw / 2, 14), w - rw - 14),
-    y: Math.max(top, Math.min(chestY - rh / 2, h - OVERLAP - rh - 30 * unit)),
+    y: Math.max(top, Math.min(chestY - rh / 2, floorY - rh)),
     w: rw,
     h: rh,
   };
-  const orbsY = top + 10 * unit;
+  // the shards' rings stand on the floor in front of the guardian
+  const laneR = Math.min(46 * unit, (visible - floorY) * 0.42, w * 0.13);
+  const laneY = Math.min(visible - laneR - 6 * unit, floorY + (visible - floorY) * 0.55);
   return {
     w,
     h,
     unit,
     golem: { x: gx, y: gy, w: gw, h: gh },
     bars: { x: (w - barsW) / 2, y: barsY, w: barsW, h: barsH },
-    pufek,
-    ring: { x: pufek.x + pw * 0.5, y: pufek.y + ph * 0.52, r: pw * 0.6 },
+    lanes: LANE_X.map((x) => ({ x: x * w, y: laneY })),
+    laneR,
     rune,
     orbs: {
-      x: w * 0.12,
-      y: orbsY,
-      w: w * 0.76,
-      h: Math.max(110 * unit, Math.min(gy + gh * 0.8, pufek.y) - orbsY),
+      x: w * 0.1,
+      y: top + 10 * unit,
+      w: w * 0.8,
+      h: Math.max(110 * unit, floorY - top - 20 * unit),
     },
-    search: { x: w * 0.07, y: HUD_H + 10, w: w * 0.86, h: h - OVERLAP - 40 * unit - HUD_H - 10 },
+    search: { x: w * 0.07, y: HUD_H + 10, w: w * 0.86, h: visible - 30 * unit - HUD_H - 10 },
   };
 }
 
@@ -290,9 +290,6 @@ function smoothPath(points: readonly Point[]): string {
   return d;
 }
 
-const HEART =
-  'M12 21.2C5.4 16.4 1.6 12.6 1.6 8.2 1.6 5 4 2.8 6.9 2.8c2.1 0 4 1.2 5.1 3 1.1-1.8 3-3 5.1-3 2.9 0 5.3 2.2 5.3 5.4 0 4.4-3.8 8.2-10.4 13Z';
-
 /** The points of a path, the last one pulled back by `gap` (so an arrow there shows). */
 function guideTo(points: readonly Point[], gap: number): Point[] {
   const last = points.at(-1);
@@ -304,37 +301,6 @@ function guideTo(points: readonly Point[], gap: number): Point[] {
     ...points.slice(0, -1),
     { x: last.x + (before.x - last.x) * k, y: last.y + (before.y - last.y) * k },
   ];
-}
-
-/** One of Pufek's hearts: whole, half or empty. */
-function Heart({ fill }: { readonly fill: number }) {
-  return (
-    <span className={styles.heart} aria-hidden="true">
-      <svg viewBox="0 0 24 24" className={styles.heartEmpty}>
-        <path d={HEART} />
-      </svg>
-      <svg
-        viewBox="0 0 24 24"
-        className={styles.heartFull}
-        style={{
-          clipPath: `inset(0 ${(100 - Math.max(0, Math.min(1, fill)) * 100).toFixed(1)}% 0 0)`,
-        }}
-      >
-        <path d={HEART} />
-      </svg>
-    </span>
-  );
-}
-
-/** Pufek's hearts, from halves. */
-function Hearts({ halves }: { readonly halves: number }) {
-  return (
-    <>
-      {Array.from({ length: PUFEK_HEARTS }, (_, i) => (
-        <Heart key={i} fill={Math.max(0, Math.min(2, halves - i * 2)) / 2} />
-      ))}
-    </>
-  );
 }
 
 function randomIn(min: number, max: number): number {
@@ -427,9 +393,6 @@ export function GolemFight({
     lantern: 0,
     lastStars: 0 as Stars,
     lastGold: 0,
-    /** Pufek's hearts in halves, for the whole run; whether the last won level gave one back. */
-    hearts: MAX_HALVES as number,
-    rested: false,
   });
   const fxList = useRef<Fx[]>([]);
   const nextFx = useRef(1);
@@ -440,9 +403,7 @@ export function GolemFight({
   const endAt = useRef<number | null>(null);
   const brokenFrom = useRef(0);
   const finished = useRef(false);
-  const creature = usePufek();
-  const pufekRef = useRef<HTMLDivElement>(null);
-  const hurtRef = useRef<HTMLDivElement>(null);
+  const hitRef = useRef<HTMLDivElement>(null);
   const darkRef = useRef<HTMLCanvasElement>(null);
   /** The finger drawing the rune: which pointer, and where it is now. */
   const trace = useRef<{ readonly pointerId: number; finger: Point } | null>(null);
@@ -452,11 +413,10 @@ export function GolemFight({
   const dark = useRef<{ readonly from: number; readonly light: number | null } | null>(null);
   /** The last heal and volley seen: where their orbs and shards were when they end. */
   const lastMove = useRef<GolemState['move']>(null);
-  /** Pufek's face for a moment after something happened to him. */
-  const mood = useRef<{ eyes: FightPufekProps['eyes']; until: number }>({
-    eyes: 'open',
-    until: 0,
-  });
+  /** The green chip after a move the player stopped all of (game time). */
+  const done = useRef<{ readonly text: string; readonly until: number } | null>(null);
+  /** Until when the clock flashes for the time a blow or a shard took (game time). */
+  const timeHit = useRef(0);
   const nodeImage = useMemo(() => {
     if (typeof Image === 'undefined') return null;
     const image = new Image();
@@ -521,47 +481,37 @@ export function GolemFight({
   const lightPoint = (spot: Spot) => inBox(layoutRef.current?.search, spot);
   const muzzlePoint = () => golemPoint(artRef.current.muzzle);
 
-  /** Where shards meet Pufek's ring: on the ring, facing the guardian they come from. */
-  const meetPoint = (): Point => {
-    const L = layoutRef.current;
-    if (!L) return { x: 0, y: 0 };
-    const from = muzzlePoint();
-    const dx = from.x - L.ring.x;
-    const dy = from.y - L.ring.y;
-    const d = Math.hypot(dx, dy) || 1;
-    return { x: L.ring.x + (dx / d) * L.ring.r, y: L.ring.y + (dy / d) * L.ring.r };
+  /** The golden ring of a lane, on the floor in front of the guardian. */
+  const lanePoint = (lane: Lane): Point => layoutRef.current?.lanes[lane] ?? { x: 0, y: 0 };
+
+  /** The lane of a shard of the volley going on (or the last one). */
+  const laneOf = (id: number): Lane => {
+    const move = game.current?.move?.kind === 'volley' ? game.current.move : lastMove.current;
+    return move?.kind === 'volley' ? (move.shots.find((shot) => shot.id === id)?.lane ?? 1) : 1;
   };
 
-  /** Where a shard is: on an arc from the guardian to Pufek's ring, then on towards him. */
+  /**
+   * Where a shard is: on an arc from the guardian to its ring, growing as it comes closer (it
+   * flies at the player); past the ring it keeps growing until it lands.
+   */
   const shotAt = (shot: Shot, move: VolleyMove, now: number) => {
-    const L = layoutRef.current;
     const a = muzzlePoint();
-    const b = meetPoint();
-    const lift = Math.hypot(b.x - a.x, b.y - a.y) * 0.22;
+    const b = lanePoint(shot.lane);
+    const lift = Math.hypot(b.x - a.x, b.y - a.y) * 0.18;
     const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - lift };
     const p = (now - shot.firedAt) / Math.max(1, shot.arriveAt - shot.firedAt);
-    if (p <= 1 || !L) {
+    if (p <= 1) {
       const q = Math.max(0, Math.min(1, p));
       const r = 1 - q;
       return {
         x: r * r * a.x + 2 * r * q * c.x + q * q * b.x,
         y: r * r * a.y + 2 * r * q * c.y + q * q * b.y,
         angle: Math.atan2(r * (c.y - a.y) + q * (b.y - c.y), r * (c.x - a.x) + q * (b.x - c.x)),
-        scale: 0.55 + 0.45 * q,
+        scale: 0.45 + 0.7 * q * q,
       };
     }
-    const k = Math.min(1, ((now - shot.arriveAt) / Math.max(1, move.late)) * 0.6);
-    return {
-      x: b.x + (L.ring.x - b.x) * k,
-      y: b.y + (L.ring.y - b.y) * k,
-      angle: Math.atan2(b.y - c.y, b.x - c.x),
-      scale: 1,
-    };
-  };
-
-  /** Pufek's face for a moment: eyes shut when he is hit, a smile when he knocks a shard away. */
-  const pufekFace = (eyes: FightPufekProps['eyes'], delay = 0) => {
-    mood.current = { eyes, until: performance.now() + delay + MOOD_MS };
+    const k = Math.min(1, (now - shot.arriveAt) / Math.max(1, move.late));
+    return { x: b.x, y: b.y, angle: Math.atan2(b.y - c.y, b.x - c.x), scale: 1.15 + 0.35 * k };
   };
 
   const number = (at: Point, text: string, variant: string, delay = 0, sub?: string) => {
@@ -675,35 +625,31 @@ export function GolemFight({
 
   const say = (text: string) => setAnnouncement(text);
 
-  /** A blow or a shard lands on Pufek: he winces, the edges flash red, a heart goes. */
-  const hurtPufek = (halves: number, delay = 0) => {
+  /** A blow or a shard gets through: the edges flash red and the clock loses `cost` ms. */
+  const timeTaken = (cost: number, delay = 0) => {
     const L = layoutRef.current;
     if (!L) return;
-    pufekFace('closed', delay);
+    const seconds = cost / 1000;
     number(
-      { x: L.ring.x + 14 * unit(), y: L.pufek.y + 6 * unit() },
-      pl.lab.golem.fx.hurt(halves),
-      'hurt',
+      { x: 92 * unit(), y: 34 * unit() },
+      pl.lab.golem.fx.timeLost(seconds),
+      'timeLost',
       delay,
     );
-    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      pufekRef.current?.animate(
-        [
-          { transform: 'translateX(0) rotate(0deg)' },
-          { transform: 'translateX(-6px) rotate(-5deg)' },
-          { transform: 'translateX(5px) rotate(4deg)' },
-          { transform: 'translateX(-3px) rotate(-2deg)' },
-          { transform: 'translateX(0) rotate(0deg)' },
-        ],
-        { duration: 380, delay, easing: 'ease-out' },
-      );
-    }
-    hurtRef.current?.animate([{ opacity: 0.9 }, { opacity: 0 }], {
+    timeHit.current = gameNow() + delay + TIME_HIT_MS;
+    hitRef.current?.animate([{ opacity: 0.9 }, { opacity: 0 }], {
       duration: 600,
       delay,
       easing: 'ease-out',
     });
-    say(pl.lab.golem.announce.hurt);
+    say(pl.lab.golem.announce.timeLost(seconds));
+  };
+
+  /** The player stopped all of a move: a green chip says so, with a bright note. */
+  const moveDone = (move: MoveKind, delay = 0) => {
+    done.current = { text: pl.lab.golem.done[move], until: gameNow() + delay + DONE_MS };
+    sound('spark', { volume: 0.5, rate: 1.9, delay });
+    say(pl.lab.golem.done[move]);
   };
 
   // ---- sounds ------------------------------------------------------------------------------
@@ -833,8 +779,8 @@ export function GolemFight({
                 L.golem.y +
                 L.golem.h *
                   (events.some((other) => other.kind === 'unleash' || other.kind === 'turboBroken')
-                    ? 0.66
-                    : 0.3),
+                    ? 0.7
+                    : 0.5),
               width: Math.min(L.w * 0.66, 330),
             },
           });
@@ -974,14 +920,7 @@ export function GolemFight({
         case 'turboBroken':
           sound('ice', { volume: 0.8, rate: 1.25, at: chest, delay });
           sound('crit', { volume: 0.5, rate: 1.1, at: chest, delay });
-          number(
-            { x: chest.x, y: Math.max(L.rune.y, L.bars.y + L.bars.h + 64 * unit()) },
-            pl.lab.golem.fx.broken,
-            'broken',
-            delay,
-          );
           burst(where, 200, delay);
-          pufekFace('happy', delay);
           break;
         case 'turboStopped':
           sound('ice', { volume: 0.4, rate: 1.4, at: chest, delay });
@@ -993,10 +932,11 @@ export function GolemFight({
           );
           break;
         case 'turboHit':
+          // the blow comes at the player: a burst in front, the screen shakes
           sound('crit', { volume: 0.9, rate: 0.62, delay });
-          burst({ x: L.ring.x, y: L.ring.y }, 170, delay);
+          burst({ x: L.w / 2, y: L.lanes[1]?.y ?? L.h * 0.8 }, 260, delay);
           shake('big', delay);
-          hurtPufek(event.damage, delay);
+          timeTaken(event.cost, delay);
           break;
         case 'orbPopped':
           sound('tap', { volume: 0.65, rate: randomIn(1.55, 1.75), at: where, delay, gap: 30 });
@@ -1042,8 +982,9 @@ export function GolemFight({
           sound('spark', { volume: 0.3, rate: 0.7, at: muzzlePoint(), delay, gap: 120 });
           break;
         case 'shotDeflected': {
-          const meet = meetPoint();
-          const facing = Math.atan2(meet.y - L.ring.y, meet.x - L.ring.x);
+          const meet = lanePoint(laneOf(event.id));
+          const from = muzzlePoint();
+          const facing = Math.atan2(from.y - meet.y, from.x - meet.x);
           spawn({
             kind: 'guardArc',
             ttl: 420,
@@ -1083,7 +1024,6 @@ export function GolemFight({
           );
           if (event.counter)
             sound('crit', { volume: 0.55, rate: 1.15, at: chest, delay: delay + 240 });
-          pufekFace('happy', delay);
           break;
         }
         case 'counter':
@@ -1092,13 +1032,23 @@ export function GolemFight({
           break;
         case 'whiff':
           sound('tap', { volume: 0.25, rate: 0.75, delay });
-          number({ x: L.ring.x, y: L.pufek.y - 6 * unit() }, pl.lab.golem.fx.early, 'early', delay);
+          number(
+            { x: where.x, y: where.y - L.laneR - 10 * unit() },
+            pl.lab.golem.fx.early,
+            'early',
+            delay,
+          );
           break;
-        case 'shotHit':
-          sound('crit', { volume: 0.7, rate: 0.72, at: { x: L.ring.x, y: L.ring.y }, delay });
-          burst({ x: L.ring.x, y: L.ring.y }, 120, delay);
+        case 'shotHit': {
+          const at = lanePoint(laneOf(event.id));
+          sound('crit', { volume: 0.7, rate: 0.72, at, delay });
+          burst(at, 150, delay);
           shake('medium', delay);
-          hurtPufek(event.damage, delay);
+          timeTaken(event.cost, delay);
+          break;
+        }
+        case 'moveDone':
+          if (event.clean) moveDone(event.move, delay);
           break;
         case 'light':
           if (dark.current) dark.current = { ...dark.current, light: gameNow() + delay };
@@ -1121,17 +1071,6 @@ export function GolemFight({
             );
           }
           say(pl.lab.golem.announce.light);
-          break;
-        case 'enraged':
-          sound('crit', { volume: 0.8, rate: 0.55, delay });
-          shake('big', delay);
-          number(
-            { x: chest.x, y: L.bars.y + L.bars.h + 74 * unit() },
-            pl.lab.golem.fx.fury,
-            'fury',
-            delay,
-          );
-          say(pl.lab.golem.announce.fury);
           break;
         case 'won':
           sound('victory', { volume: 0.85, delay });
@@ -1182,19 +1121,15 @@ export function GolemFight({
     if (g.result.won) {
       const stars = golemLevelStars(g.result, g.plan);
       const gold = golemLevelGold(g.plan.level, stars);
-      const hearts = heartsAfterWin(g.hearts);
       run.current = {
         levelsWon: run.current.levelsWon + 1,
         gold: run.current.gold + gold,
         lantern: g.lantern,
         lastStars: stars,
         lastGold: gold,
-        hearts,
-        rested: hearts > g.hearts,
       };
       changePhase('won');
     } else {
-      run.current = { ...run.current, hearts: 0, rested: false };
       changePhase('lost');
     }
   };
@@ -1216,9 +1151,10 @@ export function GolemFight({
     lights.current = [];
     dark.current = null;
     lastMove.current = null;
+    done.current = null;
+    timeHit.current = 0;
     game.current = startGolemLevel(level, tuning.current, (seed + level * 7919) >>> 0, gameNow(), {
       lantern: run.current.lantern,
-      hearts: run.current.hearts,
     });
     changePhase('fight');
   };
@@ -1267,7 +1203,7 @@ export function GolemFight({
     if (phase !== 'fight' || paused) primaryRef.current?.focus({ preventScroll: true });
   }, [phase, paused]);
 
-  // the dark: a veil over the stage with holes of light where the player tapped, and around Pufek
+  // the dark: a veil over the stage with holes of light where the player tapped
   useLayoutEffect(() => {
     const canvas = darkRef.current;
     const L = layoutRef.current;
@@ -1313,8 +1249,6 @@ export function GolemFight({
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     };
-    // Pufek keeps a little light about him
-    hole(L.ring.x, L.ring.y, L.pufek.w * 0.95, 0.8);
     for (const light of lights.current) {
       const k = 1 - (now - light.at) / LIGHT_MS;
       if (k > 0) hole(light.x, light.y, LIGHT_PX * L.unit, Math.min(1, k * 1.4));
@@ -1370,11 +1304,15 @@ export function GolemFight({
     }
   };
 
-  /** Pufek's guard: a tap by him knocks away the shard in reach. */
-  const guard = () => {
+  /**
+   * The guard: a tap on a shard's ring knocks it away (with `shot` only that shard counts; the
+   * F key guards against whichever shard is arriving).
+   */
+  const guard = (shot?: Shot) => {
     const g = game.current;
     if (!g || !canAct() || g.move?.kind !== 'volley') return;
-    act(golemGuard(g, gameNow()), meetPoint());
+    const at = lanePoint(shot?.lane ?? shotInReach(g.move, gameNow())?.lane ?? 1);
+    act(golemGuard(g, gameNow(), shot?.id), at);
   };
 
   const popOrb = (id: number, at: Point) => {
@@ -1589,9 +1527,9 @@ export function GolemFight({
   const heal = move?.kind === 'heal' ? move : null;
   const volley = move?.kind === 'volley' ? move : null;
   const darkened = g !== null && phase === 'fight' && isDark(g);
-  const enraged = g?.enraged === true && phase === 'fight' && !g.result;
-  const hearts = g?.hearts ?? run.current.hearts;
-  const guardHot = volley !== null && now >= volley.guardFrom && shotInReach(volley, now) !== null;
+  const reach = volley !== null && now >= volley.guardFrom ? shotInReach(volley, now) : null;
+  const shownDone =
+    phase === 'fight' && done.current && now < done.current.until ? done.current : null;
   const moveShare = (from: number, until: number) =>
     Math.max(0, Math.min(1, (until - now) / Math.max(1, until - from)));
   const chip: { kind: ChipKind; text: string; share?: number } | null = turbo
@@ -1618,14 +1556,9 @@ export function GolemFight({
           }
         : darkened
           ? { kind: 'dark', text: pl.lab.golem.moves.dark }
-          : enraged
-            ? { kind: 'fury', text: pl.lab.golem.moves.fury }
+          : shownDone
+            ? { kind: 'done', text: shownDone.text }
             : null;
-  const pufekProps: FightPufekProps = {
-    creature,
-    eyes: performance.now() < mood.current.until ? mood.current.eyes : 'open',
-    look: PUFEK_LOOK,
-  };
   const lanternText = darkened
     ? pl.lab.golem.lanternOut
     : full
@@ -1943,45 +1876,46 @@ export function GolemFight({
               </div>
             )}
 
-            <div
-              ref={pufekRef}
-              className={styles.pufek}
-              style={{ left: L.pufek.x, top: L.pufek.y, width: L.pufek.w, height: L.pufek.h }}
-            >
-              <SceneCanvas
-                scene={fightPufekScene}
-                sceneProps={pufekProps}
-                label={pl.lab.golem.pufek}
-                fit="contain"
-                maxFps={30}
-                className={styles.pufekCanvas}
-              />
-            </div>
-
             {volley && (
               <>
-                <div
-                  className={cx(styles.guardRing, guardHot && styles.guardHot)}
-                  style={{
-                    left: L.ring.x,
-                    top: L.ring.y,
-                    width: L.ring.r * 2,
-                    height: L.ring.r * 2,
-                  }}
-                  aria-hidden="true"
-                >
-                  {guardHot && (
-                    <span className={styles.guardPrompt}>
-                      <Outlined text={pl.lab.golem.fx.guard} />
-                    </span>
-                  )}
-                </div>
+                {volley.shots.map((shot) => {
+                  // a ring shows where a shard will land from the moment it is thrown
+                  const coming =
+                    shot.state === 'flying' || (shot.state === 'waiting' && now >= shot.firedAt);
+                  if (!coming) return null;
+                  const ring = lanePoint(shot.lane);
+                  const hot = reach?.id === shot.id;
+                  const size = L.laneR * 2;
+                  return (
+                    <button
+                      key={`ring-${volley.from}-${shot.id}`}
+                      type="button"
+                      className={cx(styles.laneRing, hot && styles.laneHot)}
+                      aria-label={pl.lab.golem.guardHelp}
+                      style={{ left: ring.x, top: ring.y, width: size, height: size }}
+                      onPointerDown={(event) => {
+                        event.stopPropagation();
+                        event.preventDefault();
+                        guard(shot);
+                      }}
+                      onClick={(event) => {
+                        if (event.detail === 0) guard(shot);
+                      }}
+                    >
+                      {hot && (
+                        <span className={styles.guardPrompt}>
+                          <Outlined text={pl.lab.golem.fx.guard} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
                 {volley.shots.map((shot) => {
                   const flying =
                     shot.state === 'flying' || (shot.state === 'waiting' && now >= shot.firedAt);
                   if (!flying) return null;
                   const at = shotAt(shot, volley, now);
-                  const width = 100 * L.unit * at.scale;
+                  const width = 92 * L.unit * at.scale;
                   const height = width * (ART.shot.h / ART.shot.w);
                   const [mx, my] = ART.shot.middle;
                   return (
@@ -2003,39 +1937,8 @@ export function GolemFight({
                     />
                   );
                 })}
-                <button
-                  type="button"
-                  className={styles.guardButton}
-                  aria-label={pl.lab.golem.guardHelp}
-                  style={{
-                    left: L.ring.x - L.ring.r * 1.35,
-                    top: L.ring.y - L.ring.r * 1.35,
-                    width: L.ring.r * 2.7,
-                    height: L.ring.r * 2.7,
-                  }}
-                  onPointerDown={(event) => {
-                    event.stopPropagation();
-                    event.preventDefault();
-                    guard();
-                  }}
-                  onClick={(event) => {
-                    if (event.detail === 0) guard();
-                  }}
-                />
               </>
             )}
-
-            <div
-              className={styles.hearts}
-              style={{ left: 8 * L.unit, top: L.pufek.y + L.pufek.h - 2 * L.unit }}
-              role="meter"
-              aria-valuemin={0}
-              aria-valuemax={MAX_HALVES}
-              aria-valuenow={hearts}
-              aria-label={pl.lab.golem.hearts(hearts, MAX_HALVES)}
-            >
-              <Hearts halves={hearts} />
-            </div>
           </>
         )}
 
@@ -2045,15 +1948,11 @@ export function GolemFight({
               styles.timer,
               lowTime && styles.timerLow,
               frozen && styles.timerFrozen,
-              enraged && styles.timerFury,
+              now < timeHit.current && styles.timerHit,
             )}
             role="timer"
             aria-label={
-              enraged
-                ? pl.lab.golem.furyLabel
-                : frozen
-                  ? pl.lab.golem.frozenLabel(seconds)
-                  : pl.lab.golem.timeLabel(seconds)
+              frozen ? pl.lab.golem.frozenLabel(seconds) : pl.lab.golem.timeLabel(seconds)
             }
           >
             <svg viewBox="0 0 56 56" aria-hidden="true">
@@ -2067,7 +1966,7 @@ export function GolemFight({
                 strokeDashoffset={ringC * (1 - timeLeft / plan.durationMs)}
               />
             </svg>
-            <span>{frozen ? '❄' : enraged ? '!' : seconds}</span>
+            <span>{frozen ? '❄' : seconds}</span>
           </div>
           <button
             type="button"
@@ -2087,8 +1986,7 @@ export function GolemFight({
           </div>
         </div>
         <div className={cx(styles.frostEdge, frozen && styles.frostEdgeOn)} aria-hidden="true" />
-        <div className={cx(styles.furyEdge, enraged && styles.furyEdgeOn)} aria-hidden="true" />
-        <div ref={hurtRef} className={styles.hurtEdge} aria-hidden="true" />
+        <div ref={hitRef} className={styles.hitEdge} aria-hidden="true" />
       </div>
 
       <div className={styles.panel}>
@@ -2294,12 +2192,6 @@ export function GolemFight({
                 {pl.lab.golem.weakness(pl.lab.golem.skills[plan.guardian.weakness])}
               </p>
             )}
-            <p
-              className={styles.cardHearts}
-              aria-label={pl.lab.golem.hearts(run.current.hearts, MAX_HALVES)}
-            >
-              <Hearts halves={run.current.hearts} />
-            </p>
             <button ref={primaryRef} type="button" className={styles.primary} onClick={begin}>
               {pl.lab.golem.intro.go}
             </button>
@@ -2318,7 +2210,6 @@ export function GolemFight({
               ))}
             </p>
             <p className={styles.cardGold}>{pl.lab.golem.won.gold(run.current.lastGold)}</p>
-            {run.current.rested && <p className={styles.cardRest}>{pl.lab.golem.won.rest}</p>}
             <button ref={primaryRef} type="button" className={styles.primary} onClick={nextLevel}>
               {pl.lab.golem.won.next(level + 1)}
             </button>

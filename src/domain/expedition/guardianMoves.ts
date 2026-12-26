@@ -8,10 +8,12 @@ import { agilityBonus } from './rooms';
  *
  * - turbo: it charges a big blow, and a rune lights up over it. Drawing the rune (its glowing
  *   nodes, one after another) breaks the blow, and the guardian reels: its shield breaks. Too
- *   slow, and the blow lands on Pufek.
- * - heal: orbs of life float around it; every orb not popped in time heals it.
- * - volley: shards fly at Pufek one after another. A tap by him as a shard reaches his golden
- *   ring knocks it away; a tap right on time sends it back at the guardian.
+ *   slow, and the blow lands: it costs seconds of the level's clock.
+ * - heal: orbs of life float around it; every orb not popped in time heals it. Popping them all
+ *   ends the move at once.
+ * - volley: shards fly at the player one after another, each to a golden ring on the floor (one
+ *   of three lanes). A tap on the ring as the shard reaches it knocks it away; a tap right on
+ *   time sends it back at the guardian. A shard that gets through costs a second or two.
  * - dark: the light goes out. The lantern and the spells are dead and the weak point is hidden
  *   until a tap in the dark finds the light hiding somewhere on the screen.
  *
@@ -35,8 +37,8 @@ export interface TurboMove {
   readonly nodes: readonly Spot[];
   /** How many nodes the player has drawn through so far, in order. */
   readonly reached: number;
-  /** Hearts it takes if it lands (in halves). */
-  readonly damage: number;
+  /** The time it takes off the level's clock if it lands (ms). */
+  readonly cost: number;
 }
 
 export interface Orb extends Spot {
@@ -54,10 +56,14 @@ export interface HealMove {
 
 export type ShotState = 'waiting' | 'flying' | 'blocked' | 'countered' | 'hit' | 'dropped';
 
+/** The golden rings a shard can fly to: left, middle, right. */
+export type Lane = 0 | 1 | 2;
+
 export interface Shot {
   readonly id: number;
+  readonly lane: Lane;
   readonly firedAt: number;
-  /** When it reaches Pufek's ring. */
+  /** When it reaches its ring. */
   readonly arriveAt: number;
   readonly state: ShotState;
   /** When it was knocked away, sent back, landed or dropped. */
@@ -68,9 +74,9 @@ export interface VolleyMove {
   readonly kind: 'volley';
   readonly from: number;
   readonly shots: readonly Shot[];
-  /** Hearts a shard takes when it lands (in halves). */
-  readonly damage: number;
-  /** A tap too early leaves Pufek's guard open until then. */
+  /** The time a shard that gets through takes off the clock (ms). */
+  readonly cost: number;
+  /** A tap too early leaves the guard open until then. */
   readonly guardFrom: number;
   /** A tap from `early` before a shard arrives until `late` after it knocks it away… */
   readonly early: number;
@@ -89,15 +95,6 @@ export interface DarkMove {
 }
 
 export type GuardianMove = TurboMove | HealMove | VolleyMove | DarkMove;
-
-/** Pufek's hearts for a whole run, kept in halves; a won level gives one heart back. */
-export const PUFEK_HEARTS = 5;
-export const MAX_HALVES = PUFEK_HEARTS * 2;
-export const HALVES_BACK_AFTER_WIN = 2;
-
-export function heartsAfterWin(halves: number): number {
-  return Math.min(MAX_HALVES, Math.max(0, halves) + HALVES_BACK_AFTER_WIN);
-}
 
 /** The moves of each guardian, in the order it makes them (then from the first again). */
 export const GUARDIAN_MOVES: Readonly<Record<GuardianId, readonly MoveKind[]>> = {
@@ -130,27 +127,24 @@ export function guardianMoves(id: GuardianId, level: number): readonly MoveKind[
 /** The first move comes this long into a level; the next ones this long after the last ended. */
 export const FIRST_MOVE_MS = 6000;
 export const MOVE_GAP_MS = [9000, 7500, 6500] as const;
-/** In a fury the moves come quicker… */
-export const FURY_MOVE_GAP_MS = 3500;
-/** …take this share of the time, and hit harder by this many halves of a heart. */
-export const FURY_TIME = 0.85;
-export const FURY_DAMAGE = 1;
 
 /** A turbo blow gives this long, and as much again for every node of its rune. */
 export const TURBO_BASE_MS = 1200;
 export const TURBO_NODE_MS = [700, 600, 520] as const;
-export const TURBO_DAMAGE = [2, 3, 4] as const;
+/** What a blow that lands takes off the clock. */
+export const TURBO_COST_MS = [5000, 6000, 7000] as const;
 
 export const HEAL_MS = [3400, 3000, 2700] as const;
 export const HEAL_ORBS = [4, 5, 6] as const;
 /** Every orb left heals this share of the guardian's life. */
-export const HEAL_ORB_SHARE = 0.05;
+export const HEAL_ORB_SHARE = 0.07;
 
 export const VOLLEY_SHOTS = [3, 4, 5] as const;
 /** Between two shards, and how long one flies. */
 export const VOLLEY_GAP_MS = [950, 820, 700] as const;
 export const VOLLEY_FLIGHT_MS = [1350, 1150, 1000] as const;
-export const SHOT_DAMAGE = 1;
+/** What a shard that gets through takes off the clock. */
+export const SHOT_COST_MS = 2000;
 export const GUARD_EARLY_MS = 240;
 export const GUARD_LATE_MS = 90;
 export const GUARD_PERFECT_MS = 70;
@@ -293,7 +287,6 @@ export interface MoveContext {
   readonly level: number;
   readonly now: number;
   readonly agility: number;
-  readonly enraged: boolean;
   /** The fight's random generator; the move comes back with the next state of it. */
   readonly rng: number;
 }
@@ -301,10 +294,8 @@ export interface MoveContext {
 /** A new move, and the generator's next state. */
 export function makeMove(kind: MoveKind, context: MoveContext): readonly [GuardianMove, number] {
   const round = roundOf(context.level);
-  // the player's own windows widen with agility; a fury shortens the guardian's time
+  // the player's own windows widen with agility
   const wider = 1 + agilityBonus(context.agility);
-  const pace = context.enraged ? FURY_TIME : 1;
-  const extra = context.enraged ? FURY_DAMAGE : 0;
   let rng = context.rng;
   const draw = (): number => {
     const [value, next] = rollFrom(rng);
@@ -319,7 +310,7 @@ export function makeMove(kind: MoveKind, context: MoveContext): readonly [Guardi
       let nodes = shapes[Math.floor(draw() * shapes.length)] ?? shapes[0] ?? [];
       if (draw() < 0.5) nodes = nodes.map((node) => ({ x: 1 - node.x, y: node.y }));
       if (draw() < 0.5) nodes = [...nodes].reverse();
-      const ms = (TURBO_BASE_MS + TURBO_NODE_MS[round] * nodes.length) * wider * pace;
+      const ms = (TURBO_BASE_MS + TURBO_NODE_MS[round] * nodes.length) * wider;
       return [
         {
           kind,
@@ -327,7 +318,7 @@ export function makeMove(kind: MoveKind, context: MoveContext): readonly [Guardi
           until: now + Math.round(ms),
           nodes,
           reached: 0,
-          damage: TURBO_DAMAGE[round] + extra,
+          cost: TURBO_COST_MS[round],
         },
         rng,
       ];
@@ -338,19 +329,23 @@ export function makeMove(kind: MoveKind, context: MoveContext): readonly [Guardi
         {
           kind,
           from: now,
-          until: now + Math.round(HEAL_MS[round] * wider * pace),
+          until: now + Math.round(HEAL_MS[round] * wider),
           orbs: spots.map((spot, id) => ({ ...spot, id, popped: false })),
         },
         rng,
       ];
     }
     case 'volley': {
-      const gap = VOLLEY_GAP_MS[round] * pace;
-      const flight = VOLLEY_FLIGHT_MS[round] * pace;
+      const gap = VOLLEY_GAP_MS[round];
+      const flight = VOLLEY_FLIGHT_MS[round];
+      // each shard to a lane, never the same one twice in a row
+      let lane: Lane = Math.floor(draw() * 3) as Lane;
       const shots: Shot[] = Array.from({ length: VOLLEY_SHOTS[round] }, (_, id) => {
+        if (id > 0) lane = ((lane + 1 + Math.floor(draw() * 2)) % 3) as Lane;
         const firedAt = now + 450 + Math.round(id * gap);
         return {
           id,
+          lane,
           firedAt,
           arriveAt: firedAt + Math.round(flight),
           state: 'waiting',
@@ -362,7 +357,7 @@ export function makeMove(kind: MoveKind, context: MoveContext): readonly [Guardi
           kind,
           from: now,
           shots,
-          damage: SHOT_DAMAGE + extra,
+          cost: SHOT_COST_MS,
           guardFrom: now,
           early: Math.round(GUARD_EARLY_MS * wider),
           late: Math.round(GUARD_LATE_MS * wider),

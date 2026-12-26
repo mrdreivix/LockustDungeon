@@ -473,14 +473,14 @@
   font-size: 22px;
 }
 
-.timerFury .timerArc {
+/* a hit took time: the clock flashes red */
+.timerHit .timerArc {
   stroke: #ff4d3a;
 }
 
-.timerFury span {
+.timerHit span {
   color: #ff8a74;
-  font-size: 26px;
-  animation: tick 0.6s ease-in-out infinite;
+  animation: tick 0.6s ease-out;
 }
 
 .screen .pill {
@@ -1537,21 +1537,12 @@
   color: #dfe6ff;
 }
 
-.chipFury {
-  border-color: #ff4d3a;
-  background: linear-gradient(#781610, #320806);
-  color: #ffd2c8;
-  animation:
-    chipIn 260ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both,
-    furyChip 0.9s ease-in-out infinite;
-}
-
-@keyframes furyChip {
-  50% {
-    box-shadow:
-      0 4px 12px rgba(0, 0, 0, 0.45),
-      0 0 18px rgba(255, 70, 40, 0.75);
-  }
+/* the player stopped all of a move */
+.chipDone {
+  border-color: #7dff9a;
+  background: linear-gradient(#1e7a3a, #0d4420);
+  color: #eaffef;
+  animation: chipIn 300ms cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
 }
 
 /* a turbo blow: the guardian glows hotter as it charges */
@@ -1745,117 +1736,72 @@
   }
 }
 
-/* Pufek, his golden ring and his hearts */
-.pufek {
+/* the shards' golden rings on the floor: tap one as its shard gets there */
+.screen .laneRing {
   position: absolute;
   z-index: 6;
-  pointer-events: none;
-}
-
-.pufekCanvas {
-  width: 100%;
-  height: 100%;
-}
-
-.guardRing {
-  position: absolute;
-  z-index: 6;
-  border: 4px solid rgba(255, 220, 120, 0.8);
+  min-height: 0;
+  padding: 0;
+  border: 5px solid rgba(255, 226, 130, 0.9);
   border-radius: 50%;
-  background: radial-gradient(circle, transparent 58%, rgba(255, 214, 110, 0.18));
+  background: radial-gradient(circle, rgba(255, 214, 110, 0.1) 40%, rgba(255, 214, 110, 0.28));
   box-shadow:
     0 0 16px rgba(255, 200, 90, 0.55),
     inset 0 0 16px rgba(255, 200, 90, 0.35);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  animation: ringBreath 1.2s ease-in-out infinite;
+  transform: translate(-50%, -50%) scaleY(0.55);
+  touch-action: none;
+  cursor: pointer;
+  animation:
+    laneIn 220ms ease-out both,
+    laneWait 0.8s ease-in-out 220ms infinite;
   transition:
     border-color 80ms,
     box-shadow 80ms;
 }
 
-@keyframes ringBreath {
-  50% {
-    transform: translate(-50%, -50%) scale(1.04);
+@keyframes laneIn {
+  from {
+    transform: translate(-50%, -50%) scaleY(0.55) scale(0.4);
+    opacity: 0;
   }
 }
 
-.guardHot {
-  border-color: #ffe9a6;
+@keyframes laneWait {
+  50% {
+    box-shadow:
+      0 0 24px rgba(255, 210, 100, 0.85),
+      inset 0 0 18px rgba(255, 210, 100, 0.5);
+  }
+}
+
+.screen .laneHot {
+  border-color: #fff0b8;
+  background: radial-gradient(circle, rgba(255, 230, 150, 0.35) 40%, rgba(255, 214, 110, 0.6));
   box-shadow:
-    0 0 26px rgba(255, 210, 100, 0.95),
-    inset 0 0 22px rgba(255, 210, 100, 0.6);
+    0 0 30px rgba(255, 214, 110, 1),
+    inset 0 0 22px rgba(255, 214, 110, 0.7);
 }
 
 .guardPrompt {
   position: absolute;
-  top: -6px;
-  left: 60%;
+  bottom: 100%;
+  left: 50%;
   --ink: #3b1a05;
-  --paint: linear-gradient(#ffffff, #ffe27a 60%, #ffb02e);
+  --paint: linear-gradient(#ffffff, #ffe27a 60%, #ffab2e);
   --glow: rgba(255, 200, 80, 1);
   --stroke: 4px;
 
   font-weight: 800;
   font-size: clamp(17px, 5cqw, 22px);
-  transform: translate(-50%, -100%);
-  animation: hint 0.3s ease-in-out infinite;
-}
-
-.screen .guardButton {
-  position: absolute;
-  z-index: 7;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  touch-action: none;
-  cursor: pointer;
+  /* the ring is squashed into the floor; the word is not */
+  transform: translate(-50%, -4px) scaleY(1.82);
+  pointer-events: none;
 }
 
 .shot {
   position: absolute;
   z-index: 6;
   pointer-events: none;
-}
-
-.hearts {
-  position: absolute;
-  z-index: 7;
-  display: flex;
-  gap: 2px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: rgba(20, 14, 36, 0.8);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
-  pointer-events: none;
-}
-
-.heart {
-  position: relative;
-  display: inline-block;
-  width: clamp(15px, 4.6cqw, 19px);
-  height: clamp(15px, 4.6cqw, 19px);
-}
-
-.heart svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.heartEmpty path {
-  fill: #3b2e52;
-  stroke: #160d24;
-  stroke-width: 1.4;
-}
-
-.heartFull path {
-  fill: #ff4d6a;
-  stroke: #7d0f2c;
-  stroke-width: 1.4;
 }
 
 /* the dark: a canvas veil over the stage (the bars, the chip and Pufek stay above it) */
@@ -1876,9 +1822,8 @@
   filter: grayscale(0.9) brightness(0.6);
 }
 
-/* a fury reddens the edges; a hit flashes them */
-.furyEdge,
-.hurtEdge {
+/* a hit flashes the edges red */
+.hitEdge {
   position: absolute;
   inset: 0;
   z-index: 8;
@@ -1886,28 +1831,7 @@
   pointer-events: none;
 }
 
-.furyEdge {
-  background: radial-gradient(
-    ellipse at 50% 55%,
-    transparent 55%,
-    rgba(255, 60, 30, 0.28) 85%,
-    rgba(255, 70, 40, 0.5)
-  );
-  transition: opacity 500ms ease;
-}
-
-.furyEdgeOn {
-  opacity: 1;
-  animation: furyEdge 1.2s ease-in-out infinite;
-}
-
-@keyframes furyEdge {
-  50% {
-    opacity: 0.6;
-  }
-}
-
-.hurtEdge {
+.hitEdge {
   background: radial-gradient(
     ellipse at 50% 50%,
     transparent 42%,
@@ -2011,7 +1935,7 @@
 }
 
 /* numbers and words of the moves */
-.hurt {
+.timeLost {
   --ink: #4a0612;
   --paint: linear-gradient(#ffe1e6, #ff6a84 55%, #e0123a);
   --glow: rgba(255, 60, 90, 0.9);
@@ -2020,7 +1944,6 @@
   animation: critPop 1100ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
-.broken,
 .light {
   --ink: #3b1a05;
   --paint: linear-gradient(#ffffff, #ffe27a 50%, #ffab2e);
@@ -2060,17 +1983,7 @@
   animation: critPop 1100ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
-.fury {
-  --ink: #3b0703;
-  --paint: linear-gradient(#ffe3d6, #ff7a4a 50%, #e01d10);
-  --glow: rgba(255, 70, 40, 1);
-  --size: calc(48px * var(--u));
-  --stroke: calc(7px * var(--u));
-
-  animation: critPop 1300ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
-}
-
-/* the cards: the guardian's move, Pufek's hearts */
+/* the cards: the guardian's move */
 .cardMove {
   margin: 0;
   padding: 8px 12px;
@@ -2080,25 +1993,6 @@
   font-weight: 600;
   font-size: 14px;
   line-height: 1.4;
-}
-
-.cardHearts {
-  display: flex;
-  justify-content: center;
-  gap: 3px;
-  margin: 0;
-}
-
-.cardHearts .heart {
-  width: 22px;
-  height: 22px;
-}
-
-.cardRest {
-  margin: 0;
-  color: #c0294a;
-  font-weight: 700;
-  font-size: 14px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2118,15 +2012,9 @@
   .runeHint,
   .screen .orb,
   .screen .orbLate,
-  .guardRing,
-  .guardPrompt,
-  .furyEdgeOn,
-  .timerFury span {
+  .screen .laneRing,
+  .timerHit span {
     animation: none;
-  }
-
-  .chipFury {
-    animation: chipIn 260ms both;
   }
 
   .glowOn {
