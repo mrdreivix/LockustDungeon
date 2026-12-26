@@ -1538,13 +1538,6 @@
 }
 
 /* the player stopped all of a move */
-.chipDone {
-  border-color: #7dff9a;
-  background: linear-gradient(#1e7a3a, #0d4420);
-  color: #eaffef;
-  animation: chipIn 300ms cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
-}
-
 /* a turbo blow: the guardian glows hotter as it charges */
 .chargeTint {
   background: radial-gradient(circle at 50% 45%, #ffcf6b, #ff5a2a 55%, #b3150b);
