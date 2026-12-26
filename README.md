@@ -223,7 +223,7 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   jest ukryta, cichnie i pauzuje. Okrągły przycisk z nutką w górnym pasku ją wyłącza i włącza;
   wybór zostaje zapamiętany (osobno od zapisu gry). Plik jest przycięty z ciszy na końcu
   i zmniejszony (MP3 ok. 128 kb/s, 2,5 MB); przy wyłączonej muzyce się nie pobiera.
-- **Prototyp wypraw (komnaty testowe, tylko z panelu DEV)** — 13 pokoi do przetestowania osobno:
+- **Prototyp wypraw (komnaty testowe, tylko z panelu DEV)** — 14 pokoi do przetestowania osobno:
   wybierasz pokój i klucz, którym go otwierasz (rzadszy: trudniej, ale lepszy łup), a tam, gdzie
   to ma znaczenie, także zwinność i siłę (na razie suwakami, później dadzą je zwierzaki).
   Przechodzisz go po swojemu i dostajesz 0–3 gwiazdki i złoto. Potem przeszukujesz schowki,
@@ -257,6 +257,17 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
       klikanie, rzadki – słabe punkty (×5) i umiejętność zwierzaka, epicki – kółka do trafiania w
       rytm jak w osu! (idealnie ×8), legendarny – 3 fazy, tarcza, kontra ×2 i „Wykończ go!”.
       Zwinność poszerza okna trafień. Za wygraną otwiera się skrzynia strażnika.
+    - **Mszysty Strażnik** (clicker na cały ekran, z grafik gracza): omszały golem stoi za
+      runiczną tarczą. Kliknięcia w ciało przebijają się słabo, a złoty celownik skacze po
+      runach na jego piersi, barkach i pięściach – trafienia w niego kruszą tarczę. Złamana
+      tarcza („TARCZA ZŁAMANA!”, odłamki lodu) odsłania golema na ~3 s: każde kliknięcie bije w
+      pełni, wpadają krytyki ×3, combo rośnie do ×1,5. Trafienia ładują Moc Latarni, która płaci
+      za czary: Iskra (35%) leci z różdżki i kruszy tarczę albo trafia krytycznie, Eliksir (40%)
+      truje przez tarczę przez 6 s, a Mróz (50%, raz na poziom) zatrzymuje czas na 5 s i podwaja
+      obrażenia tarczy. Poziom trwa 30 s; z każdym golem ma ×1,5 życia i ×1,35 tarczy, a po
+      wygranej idziesz dalej albo zabierasz łup. Gwiazdki za 1, 3 i 5 poziomów, potem skrzynia
+      strażnika. Pauza przyciskiem albo Esc, na komputerze spacja bije, a 1–3 rzucają czary.
+      Logika w `domain/expedition/golemFight.ts`, ekran w `features/expedition/GolemFight.tsx`.
   - **Wydarzenia i nagrody**:
     - **Złota komnata**: 15 s łapania monet i klejnotów (bomba zdmuchuje złoto).
     - **Skarbiec**: trzy skrzynie do wyboru, czasem w jednej mimik do pokonania (za wygraną lepszy
@@ -552,3 +563,7 @@ Malowane obrazki pokoi, domu i Pufka (`src/assets/rooms/`, `src/assets/house/`,
 `src/assets/pufek/` oraz ich źródła w `docs/`) — wygenerowane dla projektu w Gemini.
 Okno skrzyni (`src/assets/sheet/`, `src/assets/chest/`) — wycięte z projektu gracza
 `docs/skrzynia-okno.jpg`, też z Gemini (skrypt: `art/v23/chest_window_assets.py`).
+Mszysty Strażnik (`src/assets/golem/`) — pocięty z makiety gracza w pięciu warstwach
+(`docs/golem/`: loch, golem, paski z celownikiem, panel, efekty; złożone w `makieta.jpg`), też z
+Gemini. Skrypt `art/v33/golem_assets.py` usuwa z lochu wrysowany HUD, zdejmuje z pasków liczby,
+odcina latarnię od jej paska i dzieli efekty na osobne obrazki.

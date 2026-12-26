@@ -25,6 +25,7 @@ import type { ItemId, StashKind } from '../domain/expedition/items';
 import type { BlessingId, WareId } from '../domain/expedition/events';
 import { TEST_PURSE } from '../domain/expedition/events';
 import { GOLD_POINTS } from '../domain/expedition/goldRoom';
+import { SKILL_COST, type GolemSkill } from '../domain/expedition/golemFight';
 import { LOCKPICKS, PERFECT_GOLD } from '../domain/expedition/lockRoom';
 import { RUNE_ROUNDS } from '../domain/expedition/runeRoom';
 import type { Riddle } from '../domain/expedition/sphinxRoom';
@@ -737,6 +738,20 @@ const lab = {
       ],
       keyHint: 'Klucz wybiera strażnika: od szlamu do smoka.',
     },
+    golem: {
+      name: 'Mszysty Strażnik',
+      short: 'Clicker: skrusz tarczę i bij – poziom po poziomie.',
+      flavor:
+        'Z kamiennej posadzki wstaje omszały golem. Runy na jego piersi świecą, a wokół lśni niebieska tarcza.',
+      rules: [
+        'Klikaj golema. Dopóki trzyma tarczę, niewiele się przebija – celuj w złoty celownik na jego runach, to słaby punkt.',
+        'Gdy tarcza pęknie, golem jest odsłonięty przez kilka sekund: każde kliknięcie bije w pełni, wpadają krytyki ×3, a combo rośnie.',
+        `Trafienia ładują Moc Latarni. Iskra (${SKILL_COST.spark}%) kruszy tarczę albo trafia krytycznie, Eliksir (${SKILL_COST.elixir}%) truje przez tarczę, a Mróz (${SKILL_COST.frost}%, raz na poziom) zatrzymuje czas na 5 s i podwaja obrażenia tarczy.`,
+        'Każdy poziom trwa 30 sekund, a golem ma coraz więcej życia i mocniejszą tarczę. Po wygranej idziesz dalej albo zabierasz łup. Gwiazdki są za 1, 3 i 5 poziomów.',
+        'Siła to obrażenia kliknięcia, zwinność wydłuża słaby punkt i odsłonięcie. Na komputerze spacja bije, klawisze 1–3 rzucają czary, a Esc to pauza.',
+      ],
+      keyHint: 'Klucz nie zmienia walki – rzadszy daje lepszą skrzynię strażnika.',
+    },
     goldRush: {
       name: 'Złota komnata',
       short: 'Nagroda: zgarnij jak najwięcej monet.',
@@ -891,6 +906,70 @@ const lab = {
       epic: 'Upiorny Rycerz',
       legendary: 'Smok Pieczary',
     } satisfies Readonly<Record<KeyRarity, string>>,
+  },
+  golem: {
+    kicker: (level: number) => `Lochy · poziom ${level}`,
+    name: 'Mszysty Strażnik',
+    monster: 'Mszysty Strażnik – klikaj, żeby go bić',
+    life: (hp: number, max: number) => `${hp} / ${max}`,
+    lifeLabel: (hp: number, max: number) => `Życie strażnika: ${hp} z ${max}`,
+    shieldLabel: (shield: number, max: number) =>
+      shield > 0 ? `Tarcza: ${shield} z ${max}` : 'Tarcza złamana',
+    timeLabel: (seconds: number) => `Zostało ${seconds} s`,
+    frozenLabel: (seconds: number) => `Czas zamrożony, zostało ${seconds} s`,
+    goldLabel: (gold: number) => `Złoto z tej walki: ${gold}`,
+    pause: 'Pauza',
+    combo: (combo: number) => `COMBO x${combo}`,
+    crit: 'KRYT!',
+    weakPoint: 'Słaby punkt – uderz!',
+    lantern: (percent: number) => `Moc Latarni ${percent}%`,
+    skills: { spark: 'Iskra', elixir: 'Eliksir', frost: 'Mróz' } satisfies Readonly<
+      Record<GolemSkill, string>
+    >,
+    skillHelp: {
+      spark: `Iskra (${SKILL_COST.spark}% mocy): kruszy tarczę, a gdy tarczy nie ma, trafia krytycznie`,
+      elixir: `Eliksir (${SKILL_COST.elixir}% mocy): trucizna przez tarczę przez 6 sekund`,
+      frost: `Mróz (${SKILL_COST.frost}% mocy, raz na poziom): zatrzymuje czas na 5 sekund`,
+    } satisfies Readonly<Record<GolemSkill, string>>,
+    cost: (cost: number) => `${cost}%`,
+    used: 'zużyty',
+    announce: {
+      shieldBroken: 'Tarcza złamana! Bij, póki jest odsłonięty!',
+      shieldBack: 'Tarcza wróciła.',
+      frozen: 'Mróz! Czas stanął.',
+      poisoned: 'Trucizna działa.',
+    },
+    intro: {
+      title: (level: number) => `Poziom ${level}`,
+      tips: [
+        'Złoty celownik na runie to słaby punkt. Trafiaj w niego, żeby skruszyć tarczę.',
+        'Kiedy tarcza pęknie, golem jest odsłonięty – klikaj szybko, wpadają krytyki.',
+        'Mróz działa raz na poziom: zatrzymuje czas i podwaja obrażenia tarczy.',
+        'Eliksir sączy truciznę nawet przez tarczę, a Iskra bez tarczy trafia krytycznie.',
+      ],
+      stats: (hp: number, seconds: number) => `${hp} życia · ${seconds} sekund`,
+      go: 'Do walki!',
+    },
+    won: {
+      title: 'Strażnik pokruszony!',
+      gold: (gold: number) => `+${gold} złota`,
+      next: (level: number) => `Poziom ${level} ›`,
+      take: (gold: number) => `Zabierz łup (${gold} złota)`,
+    },
+    lost: {
+      title: 'Czas minął!',
+      text: 'Strażnik poskładał się z kamieni.',
+      summary: (levels: number, gold: number) =>
+        levels === 0 ? 'Tym razem bez łupu.' : `Pokonane poziomy: ${levels} · złoto: ${gold}`,
+      end: 'Zakończ walkę',
+    },
+    paused: {
+      title: 'Walka wstrzymana',
+      resume: 'Wracam do walki',
+      flee: 'Uciekam z lochu',
+    },
+    summary: (levels: number) =>
+      levels === 0 ? 'Strażnik został w lochu…' : `Pokonane poziomy: ${levels}`,
   },
   goldRush: {
     things: { coin: 'Moneta', gem: 'Klejnot', bomb: 'Bomba' },
