@@ -273,12 +273,14 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
       tarcza wraca szybciej (Mróz), a smok ma więcej życia i szybszy słaby punkt (Iskra). Każdy ma
       swój kolor krainy nad lochem. Poziom trwa 30 s; po wygranej idziesz dalej albo zabierasz łup.
       Gwiazdki za 1, 3 i 5 poziomów, potem skrzynia strażnika. Pauza przyciskiem albo Esc, na
-      komputerze spacja bije, 1–3 rzucają czary, a 4 uwalnia Blask. Dźwięki gracza: dźwięczne
-      trafienie w słaby punkt (dźwięk Iskry wyżej), cios krytyczny, uderzenie Iskry, bulgot Eliksiru
-      (cichszy przy każdym ukłuciu trucizny), trzask lodu przy Mrozie (niżej) i przy złamanej
-      tarczy, Blask Latarni i fanfara zwycięstwa – lekko zmieniane w tonie i rozłożone w stereo po
-      miejscu trafienia. Gdy muzyka jest włączona, pod walką szumi pętla lochu, a muzyka gry na ten
-      czas się ścisza. Pliki walki wczytują się dopiero przy wejściu do niej.
+      komputerze spacja bije, 1–3 rzucają czary, a 4 uwalnia Blask. Dźwięki gracza: miękki „pop”
+      przy każdym stuknięciu (mały i wyższy na tarczy, pełny na odsłoniętym strażniku, głębszy pod
+      ciosem krytycznym; z combo lekko rośnie), dźwięczne trafienie w słaby punkt (dźwięk Iskry
+      wyżej, z popem pod spodem), cios krytyczny, uderzenie Iskry, bulgot Eliksiru (cichszy przy
+      każdym ukłuciu trucizny), trzask lodu przy Mrozie (niżej) i przy złamanej tarczy, Blask
+      Latarni i fanfara zwycięstwa – lekko zmieniane w tonie i rozłożone w stereo po miejscu
+      trafienia. Gdy muzyka jest włączona, pod walką szumi pętla lochu, a muzyka gry na ten czas się
+      ścisza. Pliki walki wczytują się dopiero przy wejściu do niej.
       Logika w `domain/expedition/golemFight.ts`, ekran w `features/expedition/GolemFight.tsx`.
   - **Wydarzenia i nagrody**:
     - **Złota komnata**: 15 s łapania monet i klejnotów (bomba zdmuchuje złoto).
@@ -582,4 +584,5 @@ wrysowany HUD, zdejmuje z pasków liczby, odcina latarnię od jej paska i dzieli
 obrazki, a `art/v34/guardians_assets.py` wycina strażników z poświatą tarczy i mapą trafień.
 Dźwięki walki ze strażnikami (`src/assets/sounds/guardian-sounds.wav`, `dungeon-loop.wav`) —
 od gracza (`docs/golem/dzwieki/`); skrypt `art/v35/guardian_sounds.py` składa krótkie w jeden
-arkusz i zmniejsza pętlę lochu do 22 kHz tak, że dalej zapętla się bez szwu.
+arkusz (z trzech dźwięków podstawowego ataku wybrany „kremowy pop”, z wygładzonymi dwoma
+trzaskami w ogonie) i zmniejsza pętlę lochu do 22 kHz tak, że dalej zapętla się bez szwu.
