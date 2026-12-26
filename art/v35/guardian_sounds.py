@@ -1,9 +1,12 @@
 """The guardians' fight sounds, from the player's files in docs/golem/dzwieki/.
 
-* src/assets/sounds/guardian-sounds.wav — the six short sounds one after another (a sound sheet),
+* src/assets/sounds/guardian-sounds.wav — the short sounds one after another (a sound sheet),
   each with its silence trimmed to a short tail: the spark's hit, a critical hit, the elixir's
-  bubbling, ice breaking (Mróz and a broken shield), the lantern's light unleashed, and victory.
-  44.1 kHz stereo; the places of the sounds are printed for guardianSoundSheet.ts.
+  bubbling, ice breaking (Mróz and a broken shield), the lantern's light unleashed, victory, and
+  the plain tap (the creamy pop, the best of the player's three: instant, short and warm, so it
+  stays pleasant at ten taps a second and leaves the brighter sounds on top). New sounds go at
+  the end, so the places of the earlier ones stay. 44.1 kHz stereo; the places are printed for
+  guardianSoundSheet.ts.
 * src/assets/sounds/dungeon-loop.wav — the dungeon's hum and drips, an 8 s loop. It has nothing
   above 8 kHz worth keeping, so it is resampled to 22.05 kHz in the frequency domain: that treats
   it as periodic, so the loop stays seamless (and half the size).
@@ -23,7 +26,12 @@ SHEET = [
     ('ice', '04_mroz_zlamanie_tarczy.wav'),
     ('lantern', '05_moc_latarni_ultimate.wav'),
     ('victory', '06_zwyciestwo_skrzynia.wav'),
+    ('tap', '08_podstawowy_atak_kremowy_pop.wav'),
 ]
+# splices in a sound (the first sample after each): the waveform jumps there, which clicks. The
+# creamy pop has two in its tail, at 65 and 75 ms, where its generator joined pieces.
+SPLICES = {'tap': (2866, 3307)}
+SPLICE_RELEASE = 0.006
 LOOP = '07_tlo_lochu_petla.wav'
 RATE = 44100
 GAP = 0.06
@@ -49,6 +57,20 @@ def write(path, samples, rate):
         w.writeframes(data.tobytes())
 
 
+def mended(samples, rate, splices):
+    """The sound without the jumps at `splices`: past each, the jump is taken back and then let
+    go over SPLICE_RELEASE with a smooth curve, a slow swell that sinks into the low thump."""
+    out = samples.copy()
+    n = int(SPLICE_RELEASE * rate)
+    release = (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, n, dtype=np.float32)))[:, None]
+    for at in splices:
+        # the jump beyond the waveform's own slope, per channel
+        jump = (out[at] - out[at - 1]) - (out[at - 1] - out[at - 2])
+        assert np.abs(jump).max() > 0.005, f'no splice at {at}'
+        out[at : at + n] -= jump * release[: len(out) - at]
+    return out
+
+
 def trimmed(samples, rate):
     """Without the silence after the sound (a short tail kept), faded out at the very end."""
     loud = np.nonzero(np.abs(samples).max(1) > QUIET)[0]
@@ -65,6 +87,8 @@ def main():
     for name, file in SHEET:
         samples, rate = read(SRC + file)
         assert rate == RATE, file
+        if name in SPLICES:
+            samples = mended(samples, rate, SPLICES[name])
         sound = trimmed(samples, rate)
         cuts[name] = (round(at / RATE, 5), round(len(sound) / RATE, 5))
         parts += [sound, gap]

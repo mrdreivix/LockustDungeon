@@ -114,6 +114,21 @@ const FLIGHT_MS = 380;
 const WON_PAUSE_MS = 1300;
 const LOST_PAUSE_MS = 900;
 
+/**
+ * The plain tap's pop, by what the tap hit: volume and the range of its playback rate. Small and
+ * high on the shield, so that the weak point (the pop under the spark's ring) sounds like the
+ * right target; full on the open guardian; deeper under a crit.
+ */
+const POP = {
+  shield: [0.28, 1.18, 1.26],
+  weakPoint: [0.4, 1.0, 1.06],
+  open: [0.5, 0.95, 1.03],
+  crit: [0.45, 0.86, 0.9],
+} as const;
+/** The pop climbs this much with each tap of a combo, up to POP_LIFT_TAPS taps. */
+const POP_LIFT = 0.004;
+const POP_LIFT_TAPS = 20;
+
 function layoutFor(w: number, h: number, art: GuardianArt): Layout {
   const unit = Math.min(1.3, Math.max(0.8, w / 390));
   const barsW = Math.min(w * 0.62, 300);
@@ -424,6 +439,14 @@ export function GolemFight({
     else play();
   };
 
+  /** The tap's own sound (see POP); it rises a little as the combo grows. */
+  const pop = (kind: keyof typeof POP, at: Point, delay: number) => {
+    const [volume, low, high] = POP[kind];
+    const combo = game.current?.combo ?? 1;
+    const lift = 1 + Math.min(Math.max(combo - 1, 0), POP_LIFT_TAPS) * POP_LIFT;
+    sound('tap', { volume, rate: randomIn(low, high) * lift, at, delay, gap: 40 });
+  };
+
   // the sound files start loading as soon as the fight opens
   useEffect(() => {
     sounds.guardians();
@@ -453,6 +476,7 @@ export function GolemFight({
     for (const event of events) {
       switch (event.kind) {
         case 'hit':
+          pop(event.shielded ? 'shield' : event.crit ? 'crit' : 'open', where, delay);
           if (event.shielded) {
             number(where, `-${event.amount}`, 'steel', delay);
             ring(where, 54, styles.shieldRing ?? '', delay);
@@ -483,6 +507,7 @@ export function GolemFight({
           break;
         case 'shieldHit':
           if (event.weakPoint) {
+            pop('weakPoint', where, delay);
             number(where, `-${event.amount}`, 'shield', delay);
             sound('spark', { volume: 0.45, rate: randomIn(1.3, 1.45), at: where, delay, gap: 60 });
             burst(where, 150, delay);
