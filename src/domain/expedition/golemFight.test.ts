@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   canCast,
+  canUnleash,
   CRIT_TIMES,
   FROST_MS,
   GOLEM_COMBO_MS,
@@ -14,6 +15,7 @@ import {
   golemRunStars,
   golemTap,
   golemTimeLeft,
+  golemUnleash,
   guardianFor,
   GUARDIANS,
   isBroken,
@@ -27,6 +29,8 @@ import {
   poisonTick,
   SKILL_COST,
   staggerMs,
+  UNLEASH_OPEN_TIMES,
+  UNLEASH_TAPS,
   startGolemLevel,
   tapBase,
   WEAK_POINT_GAP_MS,
@@ -394,5 +398,38 @@ describe('Mszysty Strażnik – the other guardians', () => {
     assert.equal(dragon.guardian.id, 'dragon');
     assert.equal(dragon.maxHp, Math.round(450 * 1.5 ** 4 * 1.2));
     assert.ok(weakPointMs(0, dragon.guardian) < weakPointMs(0));
+  });
+});
+
+describe('Mszysty Strażnik – Blask Latarni', () => {
+  it('needs a full lantern', () => {
+    const half = fresh(1, 99);
+    assert.equal(canUnleash(half), false);
+    assert.equal(golemUnleash(half, T0 + 100).events.length, 0);
+    assert.ok(canUnleash(fresh(1, 100)));
+  });
+
+  it('spends the whole lantern, shatters the shield and strikes hard', () => {
+    const s = fresh(1, 100);
+    const step = golemUnleash(s, T0 + 100);
+    assert.deepEqual(
+      step.events.map((e) => e.kind),
+      ['unleash', 'shieldBroken'],
+    );
+    const hit = step.events[0];
+    assert.ok(hit?.kind === 'unleash');
+    assert.equal(hit.amount, Math.round(tapBase(10) * UNLEASH_TAPS));
+    assert.equal(step.state.hp, 450 - hit.amount);
+    assert.ok(isBroken(step.state, T0 + 200));
+    assert.ok(step.state.lantern < 10, 'only what the broken shield gives back');
+  });
+
+  it('strikes half as hard again when the guardian is already open', () => {
+    const { state, at } = breakShield(fresh(1, 0), T0 + 600);
+    const step = golemUnleash({ ...state, lantern: 100, combo: 1 }, at + 10);
+    const hit = step.events.find((e) => e.kind === 'unleash');
+    assert.ok(hit?.kind === 'unleash');
+    assert.equal(hit.amount, Math.round(tapBase(10) * UNLEASH_TAPS * UNLEASH_OPEN_TIMES));
+    assert.equal(step.events.filter((e) => e.kind === 'shieldBroken').length, 0);
   });
 });

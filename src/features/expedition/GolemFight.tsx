@@ -1,4 +1,5 @@
 import {
+  useContext,
   useEffect,
   useLayoutEffect,
   useReducer,
@@ -10,6 +11,7 @@ import {
 } from 'react';
 import {
   canCast,
+  canUnleash,
   GOLEM_SKILLS,
   golemAdvance,
   golemCast,
@@ -19,6 +21,7 @@ import {
   golemRunStars,
   golemTap,
   golemTimeLeft,
+  golemUnleash,
   isBroken,
   isFrozen,
   isPoisoned,
@@ -33,6 +36,9 @@ import {
 import type { Stars } from '../../domain/expedition/rooms';
 import { pl } from '../../i18n/pl';
 import { cx } from '../../ui/cx';
+import { MusicContext, useMusic } from '../music/musicContext';
+import type { GuardianSoundName } from '../sound/guardianSoundSheet';
+import { useSounds } from '../sound/soundContext';
 import {
   GOLEM_ART as ART,
   GUARDIAN_ART,
@@ -75,7 +81,17 @@ interface Layout {
 }
 
 type FxKind =
-  'num' | 'chip' | 'shard' | 'burst' | 'banner' | 'slime' | 'ring' | 'bubble' | 'spark' | 'twinkle';
+  | 'num'
+  | 'chip'
+  | 'shard'
+  | 'burst'
+  | 'banner'
+  | 'slime'
+  | 'ring'
+  | 'bubble'
+  | 'spark'
+  | 'twinkle'
+  | 'glare';
 
 interface Fx {
   readonly id: number;
@@ -375,6 +391,59 @@ export function GolemFight({
 
   const say = (text: string) => setAnnouncement(text);
 
+  // ---- sounds ------------------------------------------------------------------------------
+  const sounds = useSounds();
+  const lastSound = useRef<Partial<Record<GuardianSoundName, number>>>({});
+
+  /** A sound of the fight, panned to where it happened; the busy ones no more often than `gap`. */
+  const sound = (
+    name: GuardianSoundName,
+    {
+      volume = 1,
+      rate = 1,
+      at,
+      delay = 0,
+      gap = 0,
+    }: {
+      readonly volume?: number;
+      readonly rate?: number;
+      readonly at?: Point;
+      readonly delay?: number;
+      readonly gap?: number;
+    } = {},
+  ) => {
+    const sheet = sounds.guardians();
+    if (!sheet) return;
+    const now = performance.now() + delay;
+    if (now - (lastSound.current[name] ?? -Infinity) < gap) return;
+    lastSound.current[name] = now;
+    const L = layoutRef.current;
+    const pan = at && L ? Math.max(-0.8, Math.min(0.8, (at.x / L.w - 0.5) * 1.1)) : 0;
+    const play = () => sheet.play(name, { volume, rate, pan });
+    if (delay > 0) window.setTimeout(play, delay);
+    else play();
+  };
+
+  // the sound files start loading as soon as the fight opens
+  useEffect(() => {
+    sounds.guardians();
+    sounds.dungeon();
+  }, [sounds]);
+
+  // the dungeon hums under the fight while the music is on; the music steps back meanwhile
+  const music = useContext(MusicContext);
+  const { enabled: musicOn } = useMusic();
+  useEffect(() => {
+    const hum = sounds.dungeon();
+    if (!hum || !musicOn) return;
+    hum.start();
+    const release = music?.duck() ?? null;
+    return () => {
+      hum.stop();
+      release?.();
+    };
+  }, [sounds, music, musicOn]);
+
   /** What the fight did, drawn. `at` is where it happened (the tap, the weak point). */
   const show = (events: readonly GolemEvent[], at: Point | null, delay: number) => {
     const L = layoutRef.current;
@@ -390,6 +459,7 @@ export function GolemFight({
             bits(where, 1, 'chip', 50, delay);
           } else if (event.crit) {
             number(where, `-${event.amount}`, 'crit', delay, pl.lab.golem.crit);
+            sound('crit', { volume: 0.55, rate: randomIn(0.94, 1.08), at: where, delay, gap: 80 });
             burst(where, 120, delay);
             bits(where, 3, 'chip', 80, delay);
             spawn({
@@ -414,6 +484,7 @@ export function GolemFight({
         case 'shieldHit':
           if (event.weakPoint) {
             number(where, `-${event.amount}`, 'shield', delay);
+            sound('spark', { volume: 0.45, rate: randomIn(1.3, 1.45), at: where, delay, gap: 60 });
             burst(where, 150, delay);
             bits(where, 3, 'shard', 70, delay);
             hitGolem(delay, true);
@@ -421,6 +492,10 @@ export function GolemFight({
           break;
         case 'shieldBroken':
           brokenFrom.current = gameNow() + delay;
+          // the lantern's own sound covers a shield it shatters
+          if (!events.some((other) => other.kind === 'unleash')) {
+            sound('ice', { volume: 0.85, at: chest, delay, gap: 200 });
+          }
           spawn({
             kind: 'banner',
             ttl: 1500,
@@ -428,7 +503,10 @@ export function GolemFight({
             url: ART.banner.url,
             style: {
               left: L.golem.x + L.golem.w * 0.5,
-              top: L.golem.y + L.golem.h * 0.3,
+              // below the lantern's big number when the light shattered the shield
+              top:
+                L.golem.y +
+                L.golem.h * (events.some((other) => other.kind === 'unleash') ? 0.66 : 0.3),
               width: Math.min(L.w * 0.66, 330),
             },
           });
@@ -443,6 +521,7 @@ export function GolemFight({
           break;
         case 'poison': {
           const spot = golemPoint({ x: randomIn(0.3, 0.68), y: randomIn(0.25, 0.55) });
+          sound('elixir', { volume: 0.2, rate: randomIn(1.1, 1.25), at: spot, delay, gap: 350 });
           number(spot, `-${event.amount}`, 'poison', delay);
           for (let i = 0; i < 3; i++) {
             spawn({
@@ -469,6 +548,8 @@ export function GolemFight({
           break;
         }
         case 'spark':
+          sound('spark', { volume: 0.9, at: where, delay });
+          if (!event.onShield) sound('crit', { volume: 0.45, at: where, delay });
           if (event.onShield) number(where, `-${event.amount}`, 'sparkShield', delay);
           else number(where, `-${event.amount}`, 'sparkCrit', delay, pl.lab.golem.crit);
           bits(where, 5, event.onShield ? 'shard' : 'chip', 110, delay);
@@ -485,6 +566,7 @@ export function GolemFight({
             );
           }
           if (event.skill === 'elixir') {
+            sound('elixir', { volume: 0.75, at: chest, delay });
             spawn({
               kind: 'slime',
               ttl: 1300,
@@ -498,12 +580,43 @@ export function GolemFight({
             });
             say(pl.lab.golem.announce.poisoned);
           } else if (event.skill === 'frost') {
+            sound('ice', { volume: 0.7, rate: 0.82, at: chest, delay });
             bits(chest, 12, 'shard', 170, delay);
             ring(chest, L.golem.w * 1.1, styles.frostRing ?? '', delay);
             say(pl.lab.golem.announce.frozen);
           }
           break;
+        case 'unleash':
+          sound('lantern', { volume: 0.9, delay });
+          spawn({
+            kind: 'glare',
+            ttl: 800,
+            delay,
+            style: {
+              ['--x' as string]: `${chest.x}px`,
+              ['--y' as string]: `${chest.y}px`,
+            },
+          });
+          number(
+            {
+              x: chest.x,
+              y: Math.max(L.golem.y + L.golem.h * 0.22, L.bars.y + L.bars.h + 40 * unit()),
+            },
+            `-${event.amount}`,
+            'unleash',
+            delay,
+            pl.lab.golem.unleashSub,
+          );
+          burst(chest, 260, delay);
+          burst(golemPoint({ x: 0.25, y: 0.3 }), 160, delay + 90);
+          burst(golemPoint({ x: 0.75, y: 0.55 }), 160, delay + 170);
+          bits(chest, 10, 'chip', 170, delay);
+          shake('big', delay);
+          hitGolem(delay, true);
+          say(pl.lab.golem.announce.unleash);
+          break;
         case 'won':
+          sound('victory', { volume: 0.85, delay });
           bits(chest, 18, 'chip', 200, delay);
           bits(golemPoint({ x: 0.5, y: 0.7 }), 10, 'chip', 160, delay + 200);
           shake('big', delay);
@@ -696,7 +809,17 @@ export function GolemFight({
     render();
   };
 
-  // keys: space hits, 1–3 cast, Escape pauses
+  /** Blask Latarni: the whole lantern at once, when it is full. */
+  const unleash = () => {
+    const g = game.current;
+    if (!g || !canAct() || !canUnleash(g)) return;
+    const step = golemUnleash(g, gameNow());
+    game.current = step.state;
+    show(step.events, null, 0);
+    render();
+  };
+
+  // keys: space hits, 1–3 cast, 4 unleashes the lantern, Escape pauses
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' || event.key === 'p' || event.key === 'P') {
@@ -711,6 +834,9 @@ export function GolemFight({
       if (skill) {
         event.preventDefault();
         cast(skill);
+      } else if (event.key === '4') {
+        event.preventDefault();
+        unleash();
       } else if (event.key === ' ' && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault();
         const g = game.current;
@@ -775,7 +901,8 @@ export function GolemFight({
     };
   };
 
-  const lanternText = pl.lab.golem.lantern(Math.floor(lantern));
+  const full = g !== null && phase === 'fight' && canUnleash(g);
+  const lanternText = full ? pl.lab.golem.unleash : pl.lab.golem.lantern(Math.floor(lantern));
   const shareForText = Math.max(0.001, lanternShare);
 
   const card = (children: ReactNode) => (
@@ -1034,12 +1161,16 @@ export function GolemFight({
         </div>
 
         <div
-          className={cx(styles.lantern, lantern >= SKILL_COST.spark && styles.lanternLit)}
+          className={cx(
+            styles.lantern,
+            lantern >= SKILL_COST.spark && styles.lanternLit,
+            full && styles.lanternFull,
+          )}
           role="meter"
           aria-valuemin={0}
           aria-valuemax={LANTERN_MAX}
           aria-valuenow={Math.floor(lantern)}
-          aria-label={lanternText}
+          aria-label={pl.lab.golem.lantern(Math.floor(lantern))}
         >
           <img className={styles.lanternTrack} src={ART.lantern.bar.url} alt="" draggable={false} />
           <span
@@ -1064,6 +1195,20 @@ export function GolemFight({
               {lanternText}
             </span>
           </div>
+          {full && (
+            <button
+              type="button"
+              className={styles.unleashButton}
+              aria-label={pl.lab.golem.unleashHelp}
+              onPointerDown={(event) => {
+                event.preventDefault();
+                unleash();
+              }}
+              onClick={(event) => {
+                if (event.detail === 0) unleash();
+              }}
+            />
+          )}
           <img
             className={styles.lanternIcon}
             src={ART.lantern.icon.url}
@@ -1092,6 +1237,7 @@ export function GolemFight({
               );
             case 'ring':
             case 'bubble':
+            case 'glare':
               return (
                 <div key={fx.id} className={cx(styles[fx.kind], fx.className)} style={style} />
               );

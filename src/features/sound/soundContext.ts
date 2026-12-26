@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { AudioOutput } from './audioOutput';
+import type { GuardianSoundName } from './guardianSoundSheet';
 import type { SalonSoundName } from './salonSoundSheet';
 import type { SoundLoop } from './soundLoop';
 import type { SoundShots } from './soundShots';
@@ -14,9 +15,23 @@ export interface GameSounds {
   readonly mouse: SoundShots | null;
   /** Everything else in the salon, and the calendar's pages. */
   readonly salon: SoundSprite<SalonSoundName> | null;
+  /**
+   * The guardians' fight: hits, spells, the shield breaking, victory. Made (and its file
+   * fetched) the first time it is asked for, so the game does not load it before a fight.
+   */
+  readonly guardians: () => SoundSprite<GuardianSoundName> | null;
+  /** The dungeon's hum under the guardians' fight; made when first asked for, too. */
+  readonly dungeon: () => SoundLoop | null;
 }
 
-const NO_SOUNDS: GameSounds = { output: null, fire: null, mouse: null, salon: null };
+const NO_SOUNDS: GameSounds = {
+  output: null,
+  fire: null,
+  mouse: null,
+  salon: null,
+  guardians: () => null,
+  dungeon: () => null,
+};
 
 export const SoundContext = createContext<GameSounds>(NO_SOUNDS);
 

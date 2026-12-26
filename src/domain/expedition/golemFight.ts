@@ -5,15 +5,20 @@ import { agilityBonus, type Stars } from './rooms';
  * The guardians' clicker: a fight level after level, against a new guardian on every level
  * (Mszysty Strażnik, Grzybowy troll, Kryształowy żuk, Kuźniany golem, Drzewny smok, then again,
  * stronger). A guardian stands behind a runic shield: while it holds, taps on the body barely
- * scratch it, but the weak point (a crosshair on one of its glowing spots) cracks the shield fast. A broken shield staggers the guardian for a few
- * seconds: then every tap hits in full, crits come, and the combo grows. Then the shield is back.
- * Hits fill the lantern, whose power pays for three spells: Iskra (a spark that cracks the shield,
- * or a sure crit while it is down), Eliksir (poison that seeps through the shield) and Mróz (the
- * clock and the guardian freeze, the shield turns brittle; once a level). Every level has more life and a
- * stronger shield in the same time, so a run ends when the time runs out — or when the player
- * takes the loot and goes. Each guardian but the first has a quirk (it regrows, it is armoured,
- * its shield is back sooner, it is old and quick) and a weakness: one spell hurts it twice as
- * much. Pure functions: the state carries its own random generator.
+ * scratch it, but the weak point (a crosshair on one of its glowing spots) cracks the shield
+ * fast. A broken shield staggers the guardian for a few seconds: then every tap hits in full,
+ * crits come, and the combo grows. Then the shield is back.
+ *
+ * Hits fill the lantern, whose power pays for three spells: Iskra (a spark that cracks the
+ * shield, or a sure crit while it is down), Eliksir (poison that seeps through the shield) and
+ * Mróz (the clock and the guardian freeze and the shield turns brittle; once a level). A full
+ * lantern can instead be unleashed whole: Blask Latarni shatters the shield at once and strikes
+ * hard. Each guardian but the first has a quirk (it regrows, it is armoured, its shield is back
+ * sooner, it is old and quick) and a weakness: one spell hurts it twice as much.
+ *
+ * Every level has more life and a stronger shield in the same time, so a run ends when the time
+ * runs out — or when the player takes the loot and goes. Pure functions: the state carries its
+ * own random generator.
  */
 
 export type GolemSkill = 'spark' | 'elixir' | 'frost';
@@ -29,7 +34,7 @@ export interface Guardian {
   readonly shield: number;
   /** How much of a tap gets through its shield. */
   readonly through: number;
-  /** How long its weak point stays, and how long a broken shield leaves it open, against the usual. */
+  /** How long its weak point stays, and how long a broken shield leaves it open (×usual). */
   readonly weakTime: number;
   readonly staggerTime: number;
   /** The share of its life it regrows every second when nobody hits it (poison stops that). */
@@ -134,10 +139,17 @@ export const SKILL_COST: Readonly<Record<GolemSkill, number>> = {
   frost: 50,
 };
 
+/**
+ * Blask Latarni, the lantern's whole power at once: it shatters the shield and strikes for this
+ * many taps (half as much again if the guardian is already open).
+ */
+export const UNLEASH_TAPS = 12;
+export const UNLEASH_OPEN_TIMES = 1.5;
+
 /** What fills the lantern. */
 export const LANTERN_GAIN = { tap: 0.6, weakPoint: 3, shieldBroken: 6 } as const;
 
-/** Damage, in taps: what cracks the shield, what the spells do (what gets through is the guardian's). */
+/** Damage in taps: what cracks the shield, what spells do (what gets through is `through`). */
 export const TAP_ON_SHIELD = 0.3;
 export const WEAK_POINT_TAPS = 3;
 export const SPARK_ON_SHIELD_TAPS = 8;
@@ -245,6 +257,8 @@ export type GolemEvent =
     }
   /** `weak`: the guardian is weak to it, so it does twice as much. */
   | { readonly kind: 'cast'; readonly skill: GolemSkill; readonly weak: boolean }
+  /** Blask Latarni: the lantern's whole power at once. */
+  | { readonly kind: 'unleash'; readonly amount: number }
   | { readonly kind: 'won' }
   | { readonly kind: 'lost' };
 
@@ -539,6 +553,30 @@ export function golemCast(state: GolemState, skill: GolemSkill, now: number): Go
       s = { ...s, weak: { ...s.weak, until: Math.max(s.weak.until, frost.until + 300) } };
     }
   }
+  return { state: finishIfDead(s, now, events), events };
+}
+
+/** Whether the lantern is full, so its light can be unleashed. */
+export function canUnleash(state: GolemState): boolean {
+  return state.result === null && state.lantern >= LANTERN_MAX;
+}
+
+/** Blask Latarni: all of the lantern's power; the shield shatters, the guardian takes a big hit. */
+export function golemUnleash(state: GolemState, now: number): GolemStep {
+  const advanced = golemAdvance(state, now);
+  let s = advanced.state;
+  const events: GolemEvent[] = [...advanced.events];
+  if (!canUnleash(s)) return { state: s, events };
+  const open = isBroken(s, now);
+  const amount = Math.round(
+    tapBase(s.tuning.strength) *
+      UNLEASH_TAPS *
+      golemComboBonus(s.combo) *
+      (open ? UNLEASH_OPEN_TIMES : 1),
+  );
+  events.push({ kind: 'unleash', amount });
+  s = { ...s, lantern: 0, hp: s.hp - amount };
+  if (!open && s.hp > 0) s = breakShield(s, now, events);
   return { state: finishIfDead(s, now, events), events };
 }
 

@@ -258,20 +258,27 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
       rytm jak w osu! (idealnie ×8), legendarny – 3 fazy, tarcza, kontra ×2 i „Wykończ go!”.
       Zwinność poszerza okna trafień. Za wygraną otwiera się skrzynia strażnika.
     - **Strażnicy krain** (clicker na cały ekran, z grafik gracza): co poziom inny strażnik za
-      runiczną tarczą – Mszysty Strażnik, Grzybowy troll, Kryształowy żuk, Kuźniany golem i
-      Drzewny smok, potem znowu, silniejsi. Kliknięcia w ciało przebijają się słabo, a złoty
-      celownik skacze po świecących miejscach strażnika (runy, pęknięcia, oczy, kraty paleniska)
-      – trafienia w niego kruszą tarczę. Złamana tarcza („TARCZA ZŁAMANA!”, odłamki lodu)
-      odsłania strażnika na ~3 s: każde kliknięcie bije w pełni, wpadają krytyki ×3, combo rośnie
-      do ×1,5. Trafienia ładują Moc Latarni, która płaci za czary: Iskra (35%) leci z różdżki i
-      kruszy tarczę albo trafia krytycznie, Eliksir (40%) truje przez tarczę przez 6 s, a Mróz
-      (50%, raz na poziom) zatrzymuje czas na 5 s i podwaja obrażenia tarczy. Każdy strażnik poza
-      pierwszym ma swoją sztuczkę i słabość (czar ×2): troll odrasta, gdy go nie bijesz (trucizna
-      to zatrzymuje; słabość: Eliksir), żuk ma kryształowy pancerz (przez tarczę przebija się
-      10%; Iskra), golemowi z kuźni tarcza wraca szybciej (Mróz), a smok ma więcej życia i
-      szybszy słaby punkt (Iskra). Każdy ma swój kolor krainy nad lochem. Poziom trwa 30 s; po
-      wygranej idziesz dalej albo zabierasz łup. Gwiazdki za 1, 3 i 5 poziomów, potem skrzynia
-      strażnika. Pauza przyciskiem albo Esc, na komputerze spacja bije, a 1–3 rzucają czary.
+      runiczną tarczą – Mszysty Strażnik, Grzybowy troll, Kryształowy żuk, Kuźniany golem i Drzewny
+      smok, potem znowu, silniejsi. Kliknięcia w ciało przebijają się słabo, a złoty celownik skacze
+      po świecących miejscach strażnika (runy, pęknięcia, oczy, kraty paleniska) – trafienia w niego
+      kruszą tarczę. Złamana tarcza („TARCZA ZŁAMANA!”, odłamki lodu) odsłania strażnika na ~3 s:
+      każde kliknięcie bije w pełni, wpadają krytyki ×3, combo rośnie do ×1,5. Trafienia ładują Moc
+      Latarni, która płaci za czary: Iskra (35%) leci z różdżki i kruszy tarczę albo trafia
+      krytycznie, Eliksir (40%) truje przez tarczę przez 6 s, a Mróz (50%, raz na poziom) zatrzymuje
+      czas na 5 s i podwaja obrażenia tarczy. Pełna Moc Latarni (100%) to Blask Latarni: stuknięcie
+      w latarnię zużywa całą moc, tarcza pęka od razu, a strażnik dostaje potężny cios (półtora raza
+      mocniejszy, gdy już jest odsłonięty). Każdy strażnik poza pierwszym ma swoją sztuczkę i
+      słabość (czar ×2): troll odrasta, gdy go nie bijesz (trucizna to zatrzymuje; słabość:
+      Eliksir), żuk ma kryształowy pancerz (przez tarczę przebija się 10%; Iskra), golemowi z kuźni
+      tarcza wraca szybciej (Mróz), a smok ma więcej życia i szybszy słaby punkt (Iskra). Każdy ma
+      swój kolor krainy nad lochem. Poziom trwa 30 s; po wygranej idziesz dalej albo zabierasz łup.
+      Gwiazdki za 1, 3 i 5 poziomów, potem skrzynia strażnika. Pauza przyciskiem albo Esc, na
+      komputerze spacja bije, 1–3 rzucają czary, a 4 uwalnia Blask. Dźwięki gracza: dźwięczne
+      trafienie w słaby punkt (dźwięk Iskry wyżej), cios krytyczny, uderzenie Iskry, bulgot Eliksiru
+      (cichszy przy każdym ukłuciu trucizny), trzask lodu przy Mrozie (niżej) i przy złamanej
+      tarczy, Blask Latarni i fanfara zwycięstwa – lekko zmieniane w tonie i rozłożone w stereo po
+      miejscu trafienia. Gdy muzyka jest włączona, pod walką szumi pętla lochu, a muzyka gry na ten
+      czas się ścisza. Pliki walki wczytują się dopiero przy wejściu do niej.
       Logika w `domain/expedition/golemFight.ts`, ekran w `features/expedition/GolemFight.tsx`.
   - **Wydarzenia i nagrody**:
     - **Złota komnata**: 15 s łapania monet i klejnotów (bomba zdmuchuje złoto).
@@ -573,3 +580,6 @@ Strażnicy krain (`src/assets/golem/`, `src/assets/guardians/`) — z makiety gr
 grzyb, żuk, kuźnia i smok), też z Gemini. Skrypt `art/v33/golem_assets.py` usuwa z lochu
 wrysowany HUD, zdejmuje z pasków liczby, odcina latarnię od jej paska i dzieli efekty na osobne
 obrazki, a `art/v34/guardians_assets.py` wycina strażników z poświatą tarczy i mapą trafień.
+Dźwięki walki ze strażnikami (`src/assets/sounds/guardian-sounds.wav`, `dungeon-loop.wav`) —
+od gracza (`docs/golem/dzwieki/`); skrypt `art/v35/guardian_sounds.py` składa krótkie w jeden
+arkusz i zmniejsza pętlę lochu do 22 kHz tak, że dalej zapętla się bez szwu.
