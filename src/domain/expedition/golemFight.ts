@@ -1,4 +1,21 @@
 import { countsClick, fightStars } from './fight';
+import {
+  COUNTER_TAPS,
+  FIRST_MOVE_MS,
+  FURY_MOVE_GAP_MS,
+  guardianMoves,
+  HEAL_ORB_SHARE,
+  makeMove,
+  MAX_HALVES,
+  MOVE_GAP_MS,
+  roundOf,
+  shotInReach,
+  WHIFF_MS,
+  type GuardianMove,
+  type MoveKind,
+  type Shot,
+} from './guardianMoves';
+import { rollFrom } from './random';
 import { agilityBonus, type Stars } from './rooms';
 
 /*
@@ -16,9 +33,15 @@ import { agilityBonus, type Stars } from './rooms';
  * hard. Each guardian but the first has a quirk (it regrows, it is armoured, its shield is back
  * sooner, it is old and quick) and a weakness: one spell hurts it twice as much.
  *
- * Every level has more life and a stronger shield in the same time, so a run ends when the time
- * runs out — or when the player takes the loot and goes. Pure functions: the state carries its
- * own random generator.
+ * The guardian fights back (guardianMoves.ts): every few seconds, while its shield holds, it
+ * charges a turbo blow (broken by drawing a rune), heals with orbs (popped by taps), throws a
+ * volley of shards at Pufek (knocked away by taps on time) or puts out the light (found by taps
+ * in the dark). Blows and shards that land cost Pufek hearts, which last a whole run. When the
+ * level's clock runs out the guardian goes into a fury: it moves more often and hits harder.
+ *
+ * Every level has more life and a stronger shield, so a run ends when Pufek's hearts run out —
+ * or when the player takes the loot and goes. Pure functions: the state carries its own random
+ * generator.
  */
 
 export type GolemSkill = 'spark' | 'elixir' | 'frost';
@@ -125,6 +148,8 @@ export const WEAK_POINT_MS = 1600;
 export const WEAK_POINT_GAP_MS = 260;
 /** The pause between the shield coming back and the first weak point. */
 export const SHIELD_BACK_GAP_MS = 400;
+/** …and before the guardian's next move. */
+export const MOVE_AFTER_STAGGER_MS = 1200;
 export const POISON_MS = 6000;
 export const POISON_TICK_MS = 600;
 export const FROST_MS = 5000;
@@ -146,8 +171,8 @@ export const SKILL_COST: Readonly<Record<GolemSkill, number>> = {
 export const UNLEASH_TAPS = 12;
 export const UNLEASH_OPEN_TIMES = 1.5;
 
-/** What fills the lantern. */
-export const LANTERN_GAIN = { tap: 0.6, weakPoint: 3, shieldBroken: 6 } as const;
+/** What fills the lantern (nothing does while it is dark). */
+export const LANTERN_GAIN = { tap: 0.6, weakPoint: 3, shieldBroken: 6, orb: 2, light: 8 } as const;
 
 /** Damage in taps: what cracks the shield, what spells do (what gets through is `through`). */
 export const TAP_ON_SHIELD = 0.3;
@@ -234,6 +259,18 @@ export interface GolemState {
   /** Mróz works once a level. */
   readonly frostUsed: boolean;
   readonly sparkReadyAt: number;
+  /** Pufek's hearts, in halves. */
+  readonly hearts: number;
+  /** The guardian's move going on. */
+  readonly move: GuardianMove | null;
+  /** When it may make its next move (if its shield holds and it is not frozen). */
+  readonly nextMoveAt: number;
+  /** How many moves it has made in this level (they come in its own order). */
+  readonly movesMade: number;
+  /** The clock is out: the guardian is in a fury. */
+  readonly enraged: boolean;
+  /** A level without the guardian's moves (the tests of everything else use it). */
+  readonly calm: boolean;
   readonly result: GolemResult | null;
 }
 
@@ -259,7 +296,34 @@ export type GolemEvent =
   | { readonly kind: 'cast'; readonly skill: GolemSkill; readonly weak: boolean }
   /** Blask Latarni: the lantern's whole power at once. */
   | { readonly kind: 'unleash'; readonly amount: number }
+  /** The guardian begins a move. */
+  | { readonly kind: 'move'; readonly move: MoveKind }
+  /** A node of the rune drawn through (in order). */
+  | { readonly kind: 'runeNode'; readonly index: number }
+  /** The finger left the rune before it was done: it starts from the first node again. */
+  | { readonly kind: 'runeFizzle' }
+  /** The rune is drawn: the turbo blow is broken (and the shield with it). */
+  | { readonly kind: 'turboBroken' }
+  /** A stunned or frozen guardian lets its blow go. */
+  | { readonly kind: 'turboStopped'; readonly by: 'stagger' | 'frost' }
+  | { readonly kind: 'turboHit'; readonly damage: number }
+  | { readonly kind: 'orbPopped'; readonly id: number }
+  /** An orb left goes back into the guardian (`amount` 0 when it is whole already). */
+  | { readonly kind: 'orbHeal'; readonly id: number; readonly amount: number }
+  | { readonly kind: 'shotFired'; readonly id: number }
+  /** Pufek knocks a shard away, or sends it back (`counter`). */
+  | { readonly kind: 'shotDeflected'; readonly id: number; readonly counter: boolean }
+  /** What a shard sent back does to the guardian. */
+  | { readonly kind: 'counter'; readonly amount: number; readonly onShield: boolean }
+  /** A tap with no shard in reach: the guard stays open for a moment. */
+  | { readonly kind: 'whiff' }
+  | { readonly kind: 'shotHit'; readonly id: number; readonly damage: number }
+  /** The light is back: found in the dark, or by itself. */
+  | { readonly kind: 'light'; readonly found: boolean }
+  /** The clock is out: the guardian goes into a fury. */
+  | { readonly kind: 'enraged' }
   | { readonly kind: 'won' }
+  /** Pufek's hearts are gone. */
   | { readonly kind: 'lost' };
 
 export interface GolemStep {
@@ -268,13 +332,7 @@ export interface GolemStep {
 }
 
 /** One step of mulberry32 (the same generator as random.ts, kept in the state). */
-function roll(rng: number): readonly [number, number] {
-  const state = (rng + 0x6d2b79f5) >>> 0;
-  let t = state;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return [((t ^ (t >>> 14)) >>> 0) / 4294967296, state];
-}
+const roll = rollFrom;
 
 export function tapBase(strength: number): number {
   return strength * 1.2;
@@ -310,12 +368,21 @@ function nextWeakPoint(state: GolemState, from: number): GolemState {
   return { ...state, rng, weak: { rune, from, until } };
 }
 
+/** What a level starts with, carried over from the last one. */
+export interface LevelStart {
+  readonly lantern?: number;
+  /** Pufek's hearts, in halves (all of them at the start of a run). */
+  readonly hearts?: number;
+  /** Without the guardian's moves. */
+  readonly calm?: boolean;
+}
+
 export function startGolemLevel(
   level: number,
   tuning: GolemTuning,
   seed: number,
   now: number,
-  lantern = 0,
+  { lantern = 0, hearts = MAX_HALVES, calm = false }: LevelStart = {},
 ): GolemState {
   const plan = golemLevel(level);
   const state: GolemState = {
@@ -337,6 +404,12 @@ export function startGolemLevel(
     frozenBankMs: 0,
     frostUsed: false,
     sparkReadyAt: 0,
+    hearts: Math.min(MAX_HALVES, Math.max(1, hearts)),
+    move: null,
+    nextMoveAt: calm ? Infinity : now + FIRST_MOVE_MS,
+    movesMade: 0,
+    enraged: false,
+    calm,
     result: null,
   };
   return nextWeakPoint(state, now + 600);
@@ -361,6 +434,11 @@ export function isPoisoned(state: GolemState, now: number): boolean {
   return state.poison !== null && now < state.poison.until;
 }
 
+/** The light is out: no lantern, no spells, no weak point to be seen. */
+export function isDark(state: GolemState): boolean {
+  return state.move?.kind === 'dark';
+}
+
 /** The time left on the clock, which stands still while the guardian is frozen. */
 export function golemTimeLeft(state: GolemState, now: number): number {
   if (state.result) return state.result.timeLeftMs;
@@ -368,21 +446,26 @@ export function golemTimeLeft(state: GolemState, now: number): number {
   return Math.max(0, state.plan.durationMs - active);
 }
 
-/** The weak point, if it is lit right now. */
+/**
+ * The weak point, if it is lit right now. It hides in the dark, and while the guardian charges a
+ * turbo blow (its runes glow for the blow then, and the rune is the way to stop it).
+ */
 export function litWeakPoint(state: GolemState, now: number): WeakPoint | null {
   const weak = state.weak;
   if (!weak || state.brokenUntil !== null || state.result) return null;
+  if (isDark(state) || state.move?.kind === 'turbo') return null;
   return now >= weak.from && now < weak.until ? weak : null;
 }
 
 export function canCast(state: GolemState, skill: GolemSkill, now: number): boolean {
-  if (state.result || state.lantern < SKILL_COST[skill]) return false;
+  if (state.result || isDark(state) || state.lantern < SKILL_COST[skill]) return false;
   if (skill === 'frost') return !state.frostUsed && !isFrozen(state, now);
   if (skill === 'spark') return now >= state.sparkReadyAt;
   return true;
 }
 
 function withLantern(state: GolemState, gain: number): GolemState {
+  if (isDark(state)) return state;
   return { ...state, lantern: Math.min(LANTERN_MAX, state.lantern + gain) };
 }
 
@@ -458,6 +541,8 @@ export function golemAdvance(state: GolemState, now: number): GolemStep {
     events.push({ kind: 'shieldBack' });
     s = { ...s, shield: s.plan.maxShield, brokenUntil: null, weak: null };
     s = nextWeakPoint(s, back + SHIELD_BACK_GAP_MS);
+    // a guardian back on its feet gathers itself a moment before its next move
+    s = { ...s, nextMoveAt: Math.max(s.nextMoveAt, back + MOVE_AFTER_STAGGER_MS) };
   }
 
   // the weak point jumps to another rune when its time is up
@@ -469,11 +554,105 @@ export function golemAdvance(state: GolemState, now: number): GolemStep {
     s = nextWeakPoint(s, s.weak.until + WEAK_POINT_GAP_MS);
   }
 
-  if (golemTimeLeft(s, now) <= 0) {
+  // the guardian's move: what time alone settles (a blow or a shard may land on Pufek)
+  s = settleMove(s, now, events);
+  if (s.hearts <= 0) {
     events.push({ kind: 'lost' });
-    s = { ...s, result: { won: false, at: now, timeLeftMs: 0 } };
+    s = { ...s, hearts: 0, result: { won: false, at: now, timeLeftMs: golemTimeLeft(s, now) } };
+    return { state: s, events };
   }
-  return { state: s, events };
+
+  // the clock out: a fury, and its first move soon
+  if (!s.enraged && golemTimeLeft(s, now) <= 0) {
+    events.push({ kind: 'enraged' });
+    s = { ...s, enraged: true };
+    if (!s.calm) s = { ...s, nextMoveAt: Math.min(s.nextMoveAt, now + FURY_MOVE_GAP_MS) };
+  }
+
+  return { state: startMove(s, now, events), events };
+}
+
+/** Moves come in the guardian's order, one at a time, never while it is stunned or frozen. */
+function startMove(state: GolemState, now: number, events: GolemEvent[]): GolemState {
+  if (state.move || state.calm || state.result || now < state.nextMoveAt) return state;
+  if (isBroken(state, now) || isFrozen(state, now)) return state;
+  const kinds = guardianMoves(state.plan.guardian.id, state.plan.level);
+  const kind = kinds[state.movesMade % kinds.length] ?? 'turbo';
+  const [move, rng] = makeMove(kind, {
+    level: state.plan.level,
+    now,
+    agility: state.tuning.agility,
+    enraged: state.enraged,
+    rng: state.rng,
+  });
+  events.push({ kind: 'move', move: kind });
+  return { ...state, rng, move, movesMade: state.movesMade + 1 };
+}
+
+/** The move is over; the next one waits its gap (shorter in a fury). */
+function endMove(state: GolemState, now: number): GolemState {
+  const gap = state.enraged ? FURY_MOVE_GAP_MS : MOVE_GAP_MS[roundOf(state.plan.level)];
+  return { ...state, move: null, nextMoveAt: now + gap };
+}
+
+/** What time alone does to the move going on. */
+function settleMove(state: GolemState, now: number, events: GolemEvent[]): GolemState {
+  const move = state.move;
+  if (!move) return state;
+  const stopped = isBroken(state, now) || isFrozen(state, now);
+  switch (move.kind) {
+    case 'turbo':
+      if (stopped) {
+        events.push({ kind: 'turboStopped', by: isFrozen(state, now) ? 'frost' : 'stagger' });
+        return endMove(state, now);
+      }
+      if (now < move.until) return state;
+      events.push({ kind: 'turboHit', damage: move.damage });
+      return endMove({ ...state, hearts: state.hearts - move.damage }, now);
+    case 'heal': {
+      if (now < move.until) return state;
+      let hp = state.hp;
+      for (const orb of move.orbs) {
+        if (orb.popped) continue;
+        const amount = Math.max(
+          0,
+          Math.min(state.plan.maxHp - hp, Math.round(state.plan.maxHp * HEAL_ORB_SHARE)),
+        );
+        events.push({ kind: 'orbHeal', id: orb.id, amount });
+        hp += amount;
+      }
+      return endMove({ ...state, hp }, now);
+    }
+    case 'volley': {
+      let hearts = state.hearts;
+      const shots = move.shots.map((shot): Shot => {
+        let next = shot;
+        if (next.state === 'waiting') {
+          // a stunned or frozen guardian throws no more
+          if (stopped) return { ...next, state: 'dropped', endedAt: now };
+          if (now < next.firedAt) return next;
+          events.push({ kind: 'shotFired', id: next.id });
+          next = { ...next, state: 'flying' };
+        }
+        if (next.state === 'flying' && now > next.arriveAt + move.late) {
+          events.push({ kind: 'shotHit', id: next.id, damage: move.damage });
+          hearts -= move.damage;
+          return { ...next, state: 'hit', endedAt: next.arriveAt + move.late };
+        }
+        return next;
+      });
+      const next = { ...state, hearts, move: { ...move, shots } };
+      return volleyOver(shots) ? endMove(next, now) : next;
+    }
+    case 'dark':
+      if (now < move.until) return state;
+      events.push({ kind: 'light', found: false });
+      return endMove(state, now);
+  }
+}
+
+function volleyOver(shots: readonly Shot[]): boolean {
+  return shots.every((shot) => shot.state !== 'waiting' && shot.state !== 'flying');
 }
 
 /** A tap on the guardian's body, or on its weak point (if it is lit). */
@@ -558,7 +737,7 @@ export function golemCast(state: GolemState, skill: GolemSkill, now: number): Go
 
 /** Whether the lantern is full, so its light can be unleashed. */
 export function canUnleash(state: GolemState): boolean {
-  return state.result === null && state.lantern >= LANTERN_MAX;
+  return state.result === null && !isDark(state) && state.lantern >= LANTERN_MAX;
 }
 
 /** Blask Latarni: all of the lantern's power; the shield shatters, the guardian takes a big hit. */
@@ -578,6 +757,99 @@ export function golemUnleash(state: GolemState, now: number): GolemStep {
   s = { ...s, lantern: 0, hp: s.hp - amount };
   if (!open && s.hp > 0) s = breakShield(s, now, events);
   return { state: finishIfDead(s, now, events), events };
+}
+
+/**
+ * The finger reaches a node of the turbo rune. Only the next node in order counts; the last one
+ * breaks the blow, and the guardian reels: its shield breaks.
+ */
+export function golemTrace(state: GolemState, node: number, now: number): GolemStep {
+  const advanced = golemAdvance(state, now);
+  let s = advanced.state;
+  const events: GolemEvent[] = [...advanced.events];
+  const move = s.move;
+  if (s.result || move?.kind !== 'turbo' || node !== move.reached) return { state: s, events };
+  events.push({ kind: 'runeNode', index: node });
+  const reached = move.reached + 1;
+  if (reached < move.nodes.length) return { state: { ...s, move: { ...move, reached } }, events };
+  events.push({ kind: 'turboBroken' });
+  s = endMove(s, now);
+  if (!isBroken(s, now)) s = breakShield(s, now, events);
+  return { state: s, events };
+}
+
+/** The finger lifts before the rune is done: it has to be drawn from its first node again. */
+export function golemTraceLift(state: GolemState, now: number): GolemStep {
+  const advanced = golemAdvance(state, now);
+  const s = advanced.state;
+  const events: GolemEvent[] = [...advanced.events];
+  if (s.move?.kind !== 'turbo' || s.move.reached === 0) return { state: s, events };
+  events.push({ kind: 'runeFizzle' });
+  return { state: { ...s, move: { ...s.move, reached: 0 } }, events };
+}
+
+/** A tap on a healing orb pops it (and its light goes into the lantern). */
+export function golemPopOrb(state: GolemState, id: number, now: number): GolemStep {
+  const advanced = golemAdvance(state, now);
+  let s = advanced.state;
+  const events: GolemEvent[] = [...advanced.events];
+  const move = s.move;
+  if (s.result || move?.kind !== 'heal') return { state: s, events };
+  const orb = move.orbs.find((one) => one.id === id);
+  if (!orb || orb.popped) return { state: s, events };
+  events.push({ kind: 'orbPopped', id });
+  const orbs = move.orbs.map((one) => (one.id === id ? { ...one, popped: true } : one));
+  s = withLantern({ ...s, move: { ...move, orbs } }, LANTERN_GAIN.orb);
+  return { state: s, events };
+}
+
+/**
+ * Pufek's guard against a volley: a tap as a shard reaches his ring knocks it away, one right on
+ * time sends it back at the guardian. A tap with no shard in reach leaves the guard open a moment.
+ */
+export function golemGuard(state: GolemState, now: number): GolemStep {
+  const advanced = golemAdvance(state, now);
+  let s = advanced.state;
+  const events: GolemEvent[] = [...advanced.events];
+  const move = s.move;
+  if (s.result || move?.kind !== 'volley' || now < move.guardFrom) return { state: s, events };
+  const shot = shotInReach(move, now);
+  if (!shot) {
+    events.push({ kind: 'whiff' });
+    return { state: { ...s, move: { ...move, guardFrom: now + WHIFF_MS } }, events };
+  }
+  const counter = Math.abs(now - shot.arriveAt) <= move.perfect;
+  events.push({ kind: 'shotDeflected', id: shot.id, counter });
+  const shots = move.shots.map((one): Shot =>
+    one.id === shot.id ? { ...one, state: counter ? 'countered' : 'blocked', endedAt: now } : one,
+  );
+  s = { ...s, move: { ...move, shots } };
+  if (counter) s = counterHit(s, now, events);
+  if (s.move?.kind === 'volley' && volleyOver(s.move.shots)) s = endMove(s, now);
+  return { state: finishIfDead(s, now, events), events };
+}
+
+/** A shard sent back: it cracks the shield, or strikes an open guardian. */
+function counterHit(state: GolemState, now: number, events: GolemEvent[]): GolemState {
+  const amount = Math.max(1, Math.round(tapBase(state.tuning.strength) * COUNTER_TAPS));
+  if (isBroken(state, now)) {
+    events.push({ kind: 'counter', amount, onShield: false });
+    return { ...state, hp: state.hp - amount };
+  }
+  events.push({ kind: 'counter', amount, onShield: true });
+  const next = { ...state, shield: state.shield - amount };
+  return next.shield <= 0 ? breakShield(next, now, events) : next;
+}
+
+/** A tap in the dark that finds the hidden light: it is bright again, and the lantern glows. */
+export function golemFindLight(state: GolemState, now: number): GolemStep {
+  const advanced = golemAdvance(state, now);
+  let s = advanced.state;
+  const events: GolemEvent[] = [...advanced.events];
+  if (s.result || !isDark(s)) return { state: s, events };
+  events.push({ kind: 'light', found: true });
+  s = withLantern(endMove(s, now), LANTERN_GAIN.light);
+  return { state: s, events };
 }
 
 /** Stars of one level, by the time left (as in the other fights). */

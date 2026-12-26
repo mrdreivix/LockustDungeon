@@ -740,7 +740,7 @@ const lab = {
     },
     golem: {
       name: 'Strażnicy krain',
-      short: 'Clicker: skrusz tarczę i bij – co poziom inny strażnik.',
+      short: 'Clicker: skrusz tarczę, bij i przerywaj ataki strażników.',
       flavor:
         'Z kamiennej posadzki wstaje omszały golem, a za nim czekają kolejni strażnicy krain. Każdego chroni niebieska tarcza.',
       rules: [
@@ -748,9 +748,11 @@ const lab = {
         'Gdy tarcza pęknie, strażnik jest odsłonięty przez kilka sekund: każde kliknięcie bije w pełni, wpadają krytyki ×3, a combo rośnie.',
         'Co poziom inny strażnik: Mszysty Strażnik, Grzybowy troll (odrasta, słabość: Eliksir), Kryształowy żuk (pancerz, słabość: Iskra), Kuźniany golem (tarcza wraca szybciej, słabość: Mróz) i Drzewny smok (prastary, słabość: Iskra). Potem wracają, silniejsi. Czar, na który strażnik jest słaby, działa podwójnie.',
         `Trafienia ładują Moc Latarni. Iskra (${SKILL_COST.spark}%) kruszy tarczę albo trafia krytycznie, Eliksir (${SKILL_COST.elixir}%) truje przez tarczę, a Mróz (${SKILL_COST.frost}%, raz na poziom) zatrzymuje czas na 5 s i podwaja obrażenia tarczy.`,
-        'Każdy poziom trwa 30 sekund, a strażnicy mają coraz więcej życia i mocniejszą tarczę. Po wygranej idziesz dalej albo zabierasz łup. Gwiazdki są za 1, 3 i 5 poziomów.',
+        'Strażnicy oddają. Turbo atak przerwiesz, rysując palcem runę po świecących punktach (albo Mrozem). Leczenie zatrzymasz, zbijając kule, zanim do niego wrócą. Serię kryształów odbijasz stuknięciem przy Pufku, gdy kryształ wpada w złoty krąg (idealnie w czas to kontra). W mroku latarnia i czary gasną, a słaby punkt się chowa: stukaj po ekranie, aż znajdziesz ukryte światło.',
+        'Pufek ma 5 serduszek na całą wyprawę strażników: turbo atak zabiera co najmniej jedno, a kryształ pół. Po wygranym poziomie Pufek odzyskuje jedno serduszko, a gdy skończą się wszystkie, walka przegrana.',
+        'Po 30 sekundach strażnik wpada w szał: atakuje częściej i mocniej, więc opłaca się wygrywać szybko. Po wygranej idziesz dalej albo zabierasz łup. Gwiazdki są za 1, 3 i 5 poziomów.',
         'Pełna Moc Latarni (100%) to Blask Latarni: stuknij latarnię, a tarcza pęknie od razu i strażnik dostanie potężny cios. Zużywa całą moc.',
-        'Siła to obrażenia kliknięcia, zwinność wydłuża słaby punkt i odsłonięcie. Na komputerze spacja bije, klawisze 1–3 rzucają czary, 4 uwalnia Blask, a Esc to pauza.',
+        'Siła to obrażenia kliknięcia, zwinność wydłuża słaby punkt, odsłonięcie i czas na obronę. Na komputerze spacja bije, klawisze 1–3 rzucają czary, 4 uwalnia Blask, F odbija kryształ, a Esc to pauza.',
       ],
       keyHint: 'Klucz nie zmienia walki – rzadszy daje lepszą skrzynię strażnika.',
     },
@@ -912,26 +914,37 @@ const lab = {
   golem: {
     kicker: (level: number) => `Lochy · poziom ${level}`,
     guardians: {
-      golem: { name: 'Mszysty Strażnik', quirk: null },
+      golem: {
+        name: 'Mszysty Strażnik',
+        quirk: null,
+        move: 'Ładuje turbo atak: przerwij go, rysując palcem runę po świecących punktach, od pierwszego do ostatniego.',
+      },
       mushroom: {
         name: 'Grzybowy troll',
         quirk: 'Odrasta, gdy przestajesz go bić – trucizna to zatrzymuje.',
+        move: 'Leczy się kulami życia: zbij je, zanim do niego wrócą.',
       },
       beetle: {
         name: 'Kryształowy żuk',
         quirk:
           'Kryształowy pancerz: mocniejsza tarcza, a przez nią przebija się tylko dziesiąta część kliknięcia.',
+        move: 'Strzela seriami kryształów w Pufka: stuknij przy nim, gdy kryształ wpada w złoty krąg. Idealnie w czas – kontra!',
       },
       forge: {
         name: 'Kuźniany golem',
         quirk: 'Żar z paleniska: po złamaniu tarcza wraca szybciej.',
+        move: 'Rozgrzewa turbo atak z kuźni: przerwij go runą albo Mrozem.',
       },
       dragon: {
         name: 'Drzewny smok',
         quirk: 'Prastary: więcej życia, a słaby punkt przeskakuje szybciej.',
+        move: 'Gasi światło: latarnia i czary milkną, dopóki nie znajdziesz w ciemności ukrytego światła.',
       },
     } satisfies Readonly<
-      Record<GuardianId, { readonly name: string; readonly quirk: string | null }>
+      Record<
+        GuardianId,
+        { readonly name: string; readonly quirk: string | null; readonly move: string }
+      >
     >,
     weakness: (skill: string) => `Słabość: ${skill} ×2`,
     weakBadge: '×2',
@@ -947,6 +960,7 @@ const lab = {
     shieldLabel: (shield: number, max: number) =>
       shield > 0 ? `Tarcza: ${shield} z ${max}` : 'Tarcza złamana',
     timeLabel: (seconds: number) => `Zostało ${seconds} s`,
+    furyLabel: 'Czas minął: strażnik w szale',
     frozenLabel: (seconds: number) => `Czas zamrożony, zostało ${seconds} s`,
     goldLabel: (gold: number) => `Złoto z tej walki: ${gold}`,
     pause: 'Pauza',
@@ -964,7 +978,41 @@ const lab = {
     } satisfies Readonly<Record<GolemSkill, string>>,
     cost: (cost: number) => `${cost}%`,
     used: 'zużyty',
+    moves: {
+      turbo: (seconds: string) => `TURBO ATAK! ${seconds} s`,
+      turboHint: 'PRZERWIJ RUNĄ!',
+      heal: (left: number) => `LECZENIE! ZBIJ KULE · ${left}`,
+      volley: (shot: number, total: number) => `SERIA ATAKÓW ${shot}/${total}`,
+      dark: 'MROK! SZUKAJ ŚWIATŁA',
+      fury: 'SZAŁ STRAŻNIKA!',
+    },
+    fx: {
+      broken: 'PRZERWANE!',
+      stopped: 'Atak przerwany',
+      popped: 'ZBITE!',
+      guard: 'ODBIJ!',
+      blocked: 'ODBITE!',
+      counter: 'KONTRA!',
+      early: 'Za wcześnie',
+      light: 'ŚWIATŁO!',
+      lightBack: 'Światło wróciło',
+      fury: 'SZAŁ!',
+      hurt: (halves: number) => `−${heartsText(halves)} ♥`,
+    },
+    orb: 'Kula leczenia – zbij ją',
+    guardHelp: 'Odbij kryształ (klawisz F)',
+    pufek: 'Pufek',
+    lanternOut: 'Latarnia zgasła',
+    hearts: (halves: number, max: number) =>
+      `Serduszka Pufka: ${heartsText(halves)} z ${heartsText(max)}`,
     announce: {
+      turbo: 'Turbo atak! Narysuj runę po świecących punktach.',
+      heal: 'Strażnik się leczy! Zbij kule.',
+      volley: 'Seria kryształów! Odbijaj je przy Pufku.',
+      dark: 'Zgasło światło! Szukaj go w ciemności.',
+      light: 'Światło wróciło.',
+      fury: 'Szał strażnika!',
+      hurt: 'Pufek oberwał!',
       shieldBroken: 'Tarcza złamana! Bij, póki jest odsłonięty!',
       shieldBack: 'Tarcza wróciła.',
       frozen: 'Mróz! Czas stanął.',
@@ -979,7 +1027,7 @@ const lab = {
         'Mróz działa raz na poziom: zatrzymuje czas i podwaja obrażenia tarczy.',
         'Eliksir sączy truciznę nawet przez tarczę, a Iskra bez tarczy trafia krytycznie.',
       ],
-      stats: (hp: number, seconds: number) => `${hp} życia · ${seconds} sekund`,
+      stats: (hp: number, seconds: number) => `${hp} życia · szał po ${seconds} s`,
       go: 'Do walki!',
     },
     won: {
@@ -987,10 +1035,11 @@ const lab = {
       gold: (gold: number) => `+${gold} złota`,
       next: (level: number) => `Poziom ${level} ›`,
       take: (gold: number) => `Zabierz łup (${gold} złota)`,
+      rest: 'Pufek odpoczął: +1 ♥',
     },
     lost: {
-      title: 'Czas minął!',
-      text: 'Strażnik poskładał się z kamieni.',
+      title: 'Pufek musi uciekać!',
+      text: 'Skończyły się serduszka. Strażnik został w lochu.',
       summary: (levels: number, gold: number) =>
         levels === 0 ? 'Tym razem bez łupu.' : `Pokonane poziomy: ${levels} · złoto: ${gold}`,
       end: 'Zakończ walkę',
@@ -1749,6 +1798,13 @@ const book = {
     project: 'projekt',
   },
 } as const;
+
+/** Halves of hearts as text: 3 → "1,5", 4 → "2", 1 → "½". */
+function heartsText(halves: number): string {
+  const whole = Math.floor(halves / 2);
+  if (halves % 2 === 0) return `${whole}`;
+  return whole === 0 ? '½' : `${whole},5`;
+}
 
 export const pl = {
   appName: 'Skupiaki',

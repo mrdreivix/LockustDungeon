@@ -271,16 +271,32 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
       słabość (czar ×2): troll odrasta, gdy go nie bijesz (trucizna to zatrzymuje; słabość:
       Eliksir), żuk ma kryształowy pancerz (przez tarczę przebija się 10%; Iskra), golemowi z kuźni
       tarcza wraca szybciej (Mróz), a smok ma więcej życia i szybszy słaby punkt (Iskra). Każdy ma
-      swój kolor krainy nad lochem. Poziom trwa 30 s; po wygranej idziesz dalej albo zabierasz łup.
+      swój kolor krainy nad lochem.
+      Strażnicy oddają (makiety gracza, `domain/expedition/guardianMoves.ts`): co kilka sekund, póki
+      trzymają tarczę, robią swój ruch, a napis pod paskiem życia mówi, co nadchodzi. **Turbo atak**
+      – nad strażnikiem świeci runa ze złotą ścieżką; przeciągnięcie palcem przez jej punkty po
+      kolei przerywa cios i łamie tarczę (Mróz też go przerywa), a gdy nie zdążysz, cios trafia
+      Pufka. W czasie ładowania słaby punkt się chowa. Runy mają 3 punkty na 1. poziomie, 4 do 5.,
+      potem 5 i 6. **Leczenie** – wokół strażnika unoszą się kule życia; każda niezbita na czas
+      wraca do niego i leczy 5% życia (zbite ładują latarnię). **Seria ataków** – kryształy lecą w
+      Pufka; stuknięcie przy nim, gdy kryształ wpada w złoty krąg, odbija go, a idealnie w czas
+      odsyła go w strażnika (kontra). **Mrok** – światło gaśnie, latarnia i czary nie działają, a
+      słaby punkt jest ukryty; każde stuknięcie rozjaśnia kawałek ciemności, a gdzieś czeka ukryte
+      światło, które trzeba znaleźć. Każdy strażnik ma swoje ruchy (golem: turbo; troll: leczenie i
+      turbo; żuk: seria i turbo; kuźnia: turbo i seria; smok: mrok, seria i turbo), a od drugiej
+      rundy dochodzą kolejne. Pufek stoi w rogu z 5 serduszkami na całą wyprawę strażników: turbo
+      atak zabiera serduszko (później więcej), kryształ pół; po wygranym poziomie wraca jedno, a gdy
+      skończą się wszystkie, walka jest przegrana. Po 30 s strażnik wpada w szał zamiast kończyć
+      walkę: ruchy przychodzą częściej i bolą mocniej. Po wygranej idziesz dalej albo zabierasz łup.
       Gwiazdki za 1, 3 i 5 poziomów, potem skrzynia strażnika. Pauza przyciskiem albo Esc, na
-      komputerze spacja bije, 1–3 rzucają czary, a 4 uwalnia Blask. Dźwięki gracza: miękki „pop”
-      przy każdym stuknięciu (mały i wyższy na tarczy, pełny na odsłoniętym strażniku, głębszy pod
-      ciosem krytycznym; z combo lekko rośnie), dźwięczne trafienie w słaby punkt (dźwięk Iskry
-      wyżej, z popem pod spodem), cios krytyczny, uderzenie Iskry, bulgot Eliksiru (cichszy przy
-      każdym ukłuciu trucizny), trzask lodu przy Mrozie (niżej) i przy złamanej tarczy, Blask
-      Latarni i fanfara zwycięstwa – lekko zmieniane w tonie i rozłożone w stereo po miejscu
-      trafienia. Gdy muzyka jest włączona, pod walką szumi pętla lochu, a muzyka gry na ten czas się
-      ścisza. Pliki walki wczytują się dopiero przy wejściu do niej.
+      komputerze spacja bije, 1–3 rzucają czary, 4 uwalnia Blask, a F odbija kryształ. Dźwięki
+      gracza: miękki „pop” przy każdym stuknięciu (mały i wyższy na tarczy, pełny na odsłoniętym
+      strażniku, głębszy pod ciosem krytycznym; z combo lekko rośnie), dźwięczne trafienie w słaby
+      punkt (dźwięk Iskry wyżej, z popem pod spodem), cios krytyczny, uderzenie Iskry, bulgot
+      Eliksiru (cichszy przy każdym ukłuciu trucizny), trzask lodu przy Mrozie (niżej) i przy
+      złamanej tarczy, Blask Latarni i fanfara zwycięstwa – lekko zmieniane w tonie i rozłożone w
+      stereo po miejscu trafienia. Gdy muzyka jest włączona, pod walką szumi pętla lochu, a muzyka
+      gry na ten czas się ścisza. Pliki walki wczytują się dopiero przy wejściu do niej.
       Logika w `domain/expedition/golemFight.ts`, ekran w `features/expedition/GolemFight.tsx`.
   - **Wydarzenia i nagrody**:
     - **Złota komnata**: 15 s łapania monet i klejnotów (bomba zdmuchuje złoto).
@@ -582,6 +598,9 @@ Strażnicy krain (`src/assets/golem/`, `src/assets/guardians/`) — z makiety gr
 grzyb, żuk, kuźnia i smok), też z Gemini. Skrypt `art/v33/golem_assets.py` usuwa z lochu
 wrysowany HUD, zdejmuje z pasków liczby, odcina latarnię od jej paska i dzieli efekty na osobne
 obrazki, a `art/v34/guardians_assets.py` wycina strażników z poświatą tarczy i mapą trafień.
+Grafiki ruchów strażników (kula leczenia, węzeł runy, wybuch kuli, kryształowy pocisk) i makiety
+czterech ruchów — od gracza (`docs/golem/ataki/`); `art/v37/guardian_moves_assets.py` przycina je
+i zmniejsza do rozmiarów gry. Pufek w rogu walki to ten sam malowany Pufek co w pokojach.
 Dźwięki walki ze strażnikami (`src/assets/sounds/guardian-sounds.wav`, `dungeon-loop.wav`) —
 od gracza (`docs/golem/dzwieki/`); skrypt `art/v35/guardian_sounds.py` składa krótkie w jeden
 arkusz (z trzech dźwięków podstawowego ataku wybrany „kremowy pop”, z wygładzonymi dwoma
