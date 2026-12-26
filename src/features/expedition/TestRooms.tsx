@@ -302,7 +302,7 @@ const ROOMS: readonly TestRoom[] = [
   {
     id: 'golem',
     group: 'fight',
-    emoji: '🗿',
+    emoji: '🛡️',
     usesKey: true,
     usesAgility: true,
     usesStrength: true,

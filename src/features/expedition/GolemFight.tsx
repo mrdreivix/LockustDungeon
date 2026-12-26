@@ -33,7 +33,13 @@ import {
 import type { Stars } from '../../domain/expedition/rooms';
 import { pl } from '../../i18n/pl';
 import { cx } from '../../ui/cx';
-import { CHEST, GOLEM_ART as ART, onGolem, RUNES } from './golemArt';
+import {
+  GOLEM_ART as ART,
+  GUARDIAN_ART,
+  onGuardian,
+  type GuardianArt,
+  type Point,
+} from './golemArt';
 import styles from './GolemFight.module.css';
 
 /*
@@ -68,11 +74,6 @@ interface Layout {
   readonly unit: number;
 }
 
-interface Point {
-  readonly x: number;
-  readonly y: number;
-}
-
 type FxKind =
   'num' | 'chip' | 'shard' | 'burst' | 'banner' | 'slime' | 'ring' | 'bubble' | 'spark' | 'twinkle';
 
@@ -97,14 +98,14 @@ const FLIGHT_MS = 380;
 const WON_PAUSE_MS = 1300;
 const LOST_PAUSE_MS = 900;
 
-function layoutFor(w: number, h: number): Layout {
+function layoutFor(w: number, h: number, art: GuardianArt): Layout {
   const unit = Math.min(1.3, Math.max(0.8, w / 390));
   const barsW = Math.min(w * 0.62, 300);
   const barsH =
     barsW * (ART.hpBar.h / ART.hpBar.w) + 3 + barsW * (ART.shieldBar.h / ART.shieldBar.w);
-  const ratio = ART.golem.w / ART.golem.h;
+  const ratio = art.w / art.h;
   const room = Math.max(160, h - OVERLAP - HUD_H - barsH - 10);
-  const gw = Math.min(w * 0.9, room * ratio);
+  const gw = Math.min(w * art.fit.w, room * art.fit.h * ratio);
   const gh = gw / ratio;
   const gx = (w - gw) / 2;
   const gy = h - OVERLAP + 6 - gh;
@@ -128,6 +129,28 @@ function pickOne<T>(items: readonly T[]): T {
 
 function percent(value: number): string {
   return `${(value * 100).toFixed(3)}%`;
+}
+
+/** Motes floating up in a guardian's land (spores, sparks, embers…), the same for a level. */
+const moteCache = new Map<
+  number,
+  readonly { readonly id: number; readonly style: CSSProperties }[]
+>();
+function motesFor(level: number) {
+  const cached = moteCache.get(level);
+  if (cached) return cached;
+  const motes = Array.from({ length: 16 }, (_, id) => ({
+    id,
+    style: {
+      left: `${randomIn(2, 98)}%`,
+      width: `${randomIn(3, 7)}px`,
+      animationDuration: `${randomIn(5, 10)}s`,
+      animationDelay: `${-randomIn(0, 10)}s`,
+      ['--drift' as string]: `${randomIn(-30, 30)}px`,
+    } as CSSProperties,
+  }));
+  moteCache.set(level, motes);
+  return motes;
 }
 
 /** Text with a thick dark outline under a coloured (or gradient) fill. */
@@ -165,8 +188,11 @@ export function GolemFight({
     elixir: null,
     frost: null,
   });
-  const [layout, setLayout] = useState<Layout | null>(null);
+  const [stageSize, setStageSize] = useState<{ readonly w: number; readonly h: number } | null>(
+    null,
+  );
   const layoutRef = useRef<Layout | null>(null);
+  const artRef = useRef<GuardianArt>(GUARDIAN_ART.golem);
   const [phase, setPhase] = useState<Phase>('intro');
   const phaseRef = useRef<Phase>('intro');
   const [level, setLevel] = useState(1);
@@ -211,9 +237,9 @@ export function GolemFight({
     const stage = stageRef.current;
     if (!stage) return;
     const update = () => {
-      const next = layoutFor(stage.clientWidth, stage.clientHeight);
-      layoutRef.current = next;
-      setLayout(next);
+      const size = { w: stage.clientWidth, h: stage.clientHeight };
+      layoutRef.current = layoutFor(size.w, size.h, artRef.current);
+      setStageSize(size);
     };
     update();
     const observer = new ResizeObserver(update);
@@ -231,6 +257,10 @@ export function GolemFight({
     if (!L) return { x: 0, y: 0 };
     return { x: L.golem.x + fraction.x * L.golem.w, y: L.golem.y + fraction.y * L.golem.h };
   };
+
+  /** Where the weak point's spot `index` of this guardian is on the screen. */
+  const spotPoint = (index: number): Point =>
+    golemPoint(artRef.current.spots[index] ?? artRef.current.chest);
 
   const unit = () => layoutRef.current?.unit ?? 1;
 
@@ -349,7 +379,7 @@ export function GolemFight({
   const show = (events: readonly GolemEvent[], at: Point | null, delay: number) => {
     const L = layoutRef.current;
     if (!L) return;
-    const chest = golemPoint(CHEST);
+    const chest = golemPoint(artRef.current.chest);
     const where = at ?? chest;
     for (const event of events) {
       switch (event.kind) {
@@ -429,6 +459,15 @@ export function GolemFight({
           }
           break;
         }
+        case 'heal': {
+          const spot = golemPoint({
+            x: artRef.current.chest.x + randomIn(-0.16, 0.16),
+            y: artRef.current.chest.y + randomIn(-0.2, 0.05),
+          });
+          number(spot, pl.lab.golem.heal(event.amount), 'heal', delay);
+          ring(spot, 40, styles.healRing ?? '', delay);
+          break;
+        }
         case 'spark':
           if (event.onShield) number(where, `-${event.amount}`, 'sparkShield', delay);
           else number(where, `-${event.amount}`, 'sparkCrit', delay, pl.lab.golem.crit);
@@ -437,6 +476,14 @@ export function GolemFight({
           hitGolem(delay, true);
           break;
         case 'cast':
+          if (event.weak) {
+            number(
+              { x: where.x, y: where.y - 54 * unit() },
+              pl.lab.golem.weakHit,
+              'weakHit',
+              event.skill === 'spark' ? delay + FLIGHT_MS : delay,
+            );
+          }
           if (event.skill === 'elixir') {
             spawn({
               kind: 'slime',
@@ -605,7 +652,8 @@ export function GolemFight({
     const L = layoutRef.current;
     if (!L || !canAct()) return;
     const at = rootPoint(event.clientX, event.clientY);
-    if (!onGolem((at.x - L.golem.x) / L.golem.w, (at.y - L.golem.y) / L.golem.h)) return;
+    const id = game.current?.plan.guardian.id ?? 'golem';
+    if (!onGuardian(id, (at.x - L.golem.x) / L.golem.w, (at.y - L.golem.y) / L.golem.h)) return;
     event.preventDefault();
     tap(at, false);
   };
@@ -635,7 +683,7 @@ export function GolemFight({
     }
     const lit = litWeakPoint(g, now);
     const target =
-      skill === 'spark' && lit ? golemPoint(RUNES[lit.rune] ?? CHEST) : golemPoint(CHEST);
+      skill === 'spark' && lit ? spotPoint(lit.rune) : golemPoint(artRef.current.chest);
     const step = golemCast(g, skill, now);
     game.current = step.state;
     if (skill === 'spark' && button) {
@@ -667,7 +715,7 @@ export function GolemFight({
         event.preventDefault();
         const g = game.current;
         const lit = g ? litWeakPoint(g, gameNow()) : null;
-        if (lit) tap(golemPoint(RUNES[lit.rune] ?? CHEST), true);
+        if (lit) tap(spotPoint(lit.rune), true);
         else tap(golemPoint({ x: randomIn(0.3, 0.62), y: randomIn(0.3, 0.6) }), false);
       }
     };
@@ -697,9 +745,14 @@ export function GolemFight({
       ? Math.min(1, Math.max(0, (now - brokenFrom.current) / (g.brokenUntil - brokenFrom.current)))
       : Math.max(0, g.shield) / plan.maxShield;
 
-  const L = layout;
-  const glowW = L ? L.golem.w / (1 - 2 * ART.glow.padX) : 0;
-  const glowH = L ? L.golem.h / (1 - 2 * ART.glow.padY) : 0;
+  const art = GUARDIAN_ART[plan.guardian.id];
+  const motes = motesFor(level);
+  artRef.current = art;
+  const L = stageSize ? layoutFor(stageSize.w, stageSize.h, art) : null;
+  layoutRef.current = L;
+  const guardianName = pl.lab.golem.guardians[plan.guardian.id].name;
+  const glowW = L ? L.golem.w / (1 - 2 * art.glow.padX) : 0;
+  const glowH = L ? L.golem.h / (1 - 2 * art.glow.padY) : 0;
   const weakSize = L ? Math.min(84, Math.max(56, L.golem.w * 0.2)) : 60;
   const ringC = 2 * Math.PI * 24;
   const lowTime = seconds <= 8 && phase === 'fight' && !g?.result;
@@ -749,6 +802,18 @@ export function GolemFight({
         onPointerDown={onStagePointerDown}
       >
         <div className={styles.vault} aria-hidden="true" />
+        {art.mood && (
+          <div
+            key={`mood-${level}`}
+            className={styles.mood}
+            style={{ ['--mood' as string]: art.mood }}
+            aria-hidden="true"
+          >
+            {motes.map((mote) => (
+              <span key={mote.id} className={styles.mote} style={mote.style} />
+            ))}
+          </div>
+        )}
         {L && (
           <>
             <div
@@ -756,11 +821,11 @@ export function GolemFight({
               className={cx(styles.golemBox, broken && styles.open, won && styles.crumble)}
               style={{ left: L.golem.x, top: L.golem.y, width: L.golem.w, height: L.golem.h }}
               role="img"
-              aria-label={pl.lab.golem.monster}
+              aria-label={pl.lab.golem.monster(guardianName)}
             >
               <img
                 className={cx(styles.glow, (!g || (!broken && !won)) && styles.glowOn)}
-                src={ART.glow.url}
+                src={art.glow.url}
                 alt=""
                 draggable={false}
                 style={{
@@ -774,9 +839,9 @@ export function GolemFight({
               <div ref={golemRef} className={styles.golemHit}>
                 <div
                   className={styles.golemBody}
-                  style={{ ['--golem' as string]: `url(${ART.golem.url})` }}
+                  style={{ ['--golem' as string]: `url(${art.url})` }}
                 >
-                  <img className={styles.golemImg} src={ART.golem.url} alt="" draggable={false} />
+                  <img className={styles.golemImg} src={art.url} alt="" draggable={false} />
                   <div className={cx(styles.tint, styles.drained, broken && styles.tintOn)} />
                   <div className={cx(styles.tint, styles.poisonTint, poisoned && styles.tintOn)} />
                   <div className={cx(styles.tint, styles.frostTint, frozen && styles.tintOn)} />
@@ -792,18 +857,16 @@ export function GolemFight({
                 className={styles.weak}
                 aria-label={pl.lab.golem.weakPoint}
                 style={{
-                  left: L.golem.x + (RUNES[lit.rune]?.x ?? CHEST.x) * L.golem.w,
-                  top: L.golem.y + (RUNES[lit.rune]?.y ?? CHEST.y) * L.golem.h,
+                  left: spotPoint(lit.rune).x,
+                  top: spotPoint(lit.rune).y,
                   width: weakSize,
                   height: weakSize,
                   ['--life' as string]: `${Math.max(300, lit.until - lit.from)}ms`,
                 }}
-                onPointerDown={(event) =>
-                  onWeakPointDown(event, golemPoint(RUNES[lit.rune] ?? CHEST))
-                }
+                onPointerDown={(event) => onWeakPointDown(event, spotPoint(lit.rune))}
                 onClick={(event) => {
                   // a click without a pointer (a screen reader, the keyboard) hits it too
-                  if (event.detail === 0) tap(golemPoint(RUNES[lit.rune] ?? CHEST), true);
+                  if (event.detail === 0) tap(spotPoint(lit.rune), true);
                 }}
               >
                 <img src={ART.crosshair} alt="" draggable={false} />
@@ -908,7 +971,7 @@ export function GolemFight({
         <div className={styles.head}>
           <div>
             <p className={styles.kicker}>{pl.lab.golem.kicker(level)}</p>
-            <h2 className={styles.title}>{pl.lab.golem.name}</h2>
+            <h2 className={styles.title}>{guardianName}</h2>
           </div>
           <div
             key={combo >= 2 ? combo : 'off'}
@@ -940,7 +1003,6 @@ export function GolemFight({
                   !ready && styles.skillLocked,
                   used && styles.skillUsed,
                 )}
-                style={{ backgroundImage: `url(${ART.skills[skill]})` }}
                 aria-label={pl.lab.golem.skillHelp[skill]}
                 aria-disabled={!ready}
                 onPointerDown={(event) => {
@@ -951,9 +1013,16 @@ export function GolemFight({
                   if (event.detail === 0) cast(skill);
                 }}
               >
+                <span
+                  className={styles.skillArt}
+                  style={{ backgroundImage: `url(${ART.skills[skill]})` }}
+                />
                 <span className={styles.cost}>
                   {used ? pl.lab.golem.used : pl.lab.golem.cost(SKILL_COST[skill])}
                 </span>
+                {plan.guardian.weakness === skill && (
+                  <span className={styles.weakBadge}>{pl.lab.golem.weakBadge}</span>
+                )}
                 {active > 0 && (
                   <span className={styles.active}>
                     <span style={{ width: percent(Math.min(1, active)) }} />
@@ -1063,14 +1132,22 @@ export function GolemFight({
       {phase === 'intro' &&
         card(
           <>
-            <p className={styles.cardKicker}>{pl.lab.golem.kicker(level)}</p>
-            <h3 className={styles.cardTitle}>{pl.lab.golem.intro.title(level)}</h3>
+            <p className={styles.cardKicker}>{pl.lab.golem.intro.title(level)}</p>
+            <h3 className={styles.cardTitle}>{guardianName}</h3>
             <p className={styles.cardStats}>
               {pl.lab.golem.intro.stats(plan.maxHp, Math.round(plan.durationMs / 1000))}
             </p>
             <p className={styles.cardText}>
-              {pl.lab.golem.intro.tips[(level - 1) % pl.lab.golem.intro.tips.length]}
+              {pl.lab.golem.guardians[plan.guardian.id].quirk ??
+                pl.lab.golem.intro.tips[
+                  Math.floor((level - 1) / 5) % pl.lab.golem.intro.tips.length
+                ]}
             </p>
+            {plan.guardian.weakness && (
+              <p className={styles.cardWeakness}>
+                {pl.lab.golem.weakness(pl.lab.golem.skills[plan.guardian.weakness])}
+              </p>
+            )}
             <button ref={primaryRef} type="button" className={styles.primary} onClick={begin}>
               {pl.lab.golem.intro.go}
             </button>

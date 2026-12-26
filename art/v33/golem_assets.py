@@ -10,7 +10,8 @@ of effects. Everything here makes those layers usable in a live game:
   draws itself; the lantern is cut off its bar; the fill of the lantern becomes a seamless tile;
 * the effects split into sprites: the spark with its trail, a clean burst, ice shards, stone
   chips, mushroom bits, the elixir splash, the "TARCZA ZŁAMANA!" banner and a twinkle;
-* the monster gets a cyan glow for its shield, a coarse map for hit tests and its runes' places.
+* the monster itself (with the glow of its shield and a map for hit tests) is cut, together
+  with the other guardians, by art/v34/guardians_assets.py.
 
 Run from the repository root: python3 art/v33/golem_assets.py (OpenCV with xphoto, Pillow).
 It writes src/assets/golem/ and prints the measurements that golemArt.ts uses.
@@ -72,49 +73,6 @@ def dungeon():
     out = cv2.resize(out, (1200, round(1200 * h / 1449)), interpolation=cv2.INTER_AREA)
     Image.fromarray(cv2.cvtColor(out, cv2.COLOR_BGR2RGB)).save(OUT + 'dungeon.webp', quality=80, method=6)
     meta['dungeon'] = dict(w=out.shape[1], h=out.shape[0])
-
-
-# ---- the monster ------------------------------------------------------------------------------
-def monster():
-    im = load('potwor.webp')
-    a = im[..., 3]
-    rows = np.nonzero((a > 8).any(1))[0]; cols = np.nonzero((a > 8).any(0))[0]
-    solid = np.nonzero((a > 200).any(1))[0]
-    pad = 16
-    x0, y0, x1, y1 = cols.min() - pad, rows.min() - pad, cols.max() + pad, solid.max() + 4
-    crop = im[y0:y1 + 1, x0:x1 + 1]
-    outw = 1000
-    outh = round(crop.shape[0] * outw / crop.shape[1])
-    Image.fromarray(crop).resize((outw, outh), Image.LANCZOS).save(OUT + 'golem.webp', quality=86, method=6)
-
-    # runes: glowing cyan, the mushrooms and spores on the shoulder left out
-    r, g, b = [crop[..., i].astype(int) for i in range(3)]
-    cy = ((b > 200) & (g > 170) & (r < 150) & (crop[..., 3] > 200)).astype(np.uint8)
-    cy = cv2.morphologyEx(cy, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
-    n, lab, st, ce = cv2.connectedComponentsWithStats(cy, 8)
-    found = [(ce[i][0] / crop.shape[1], ce[i][1] / crop.shape[0], int(st[i][4])) for i in range(1, n)
-             if st[i][4] >= 250]
-    meta['runes_found'] = [[round(x, 4), round(y, 4), ar] for x, y, ar in found]
-
-    # shield glow: the silhouette, dilated and blurred, in cyan, at a quarter of the size
-    q = 0.25
-    alpha = cv2.resize(crop[..., 3], None, fx=q, fy=q, interpolation=cv2.INTER_AREA).astype(np.float32) / 255
-    gp = 24
-    alpha = cv2.copyMakeBorder(alpha, gp, gp, gp, gp, cv2.BORDER_CONSTANT, value=0)
-    dil = cv2.dilate(alpha, np.ones((5, 5), np.uint8))
-    glow = np.clip(cv2.GaussianBlur(dil, (0, 0), 6) * 0.9 + cv2.GaussianBlur(dil, (0, 0), 2.2) * 0.6, 0, 1)
-    rgba = np.zeros(glow.shape + (4,), np.uint8)
-    rgba[..., 0], rgba[..., 1], rgba[..., 2] = 96, 228, 255
-    rgba[..., 3] = (glow * 255).astype(np.uint8)
-    save(rgba, 'golem-glow.webp', quality=85)
-
-    # a coarse map of where the monster is solid, for hit tests (one cell more around it)
-    gw, gh = 30, round(30 * outh / outw)
-    small = cv2.resize(crop[..., 3], (gw, gh), interpolation=cv2.INTER_AREA)
-    solid_map = (small > 90).astype(np.uint8)
-    solid_map = cv2.dilate(solid_map, np.ones((3, 3), np.uint8))
-    meta['golem'] = dict(w=outw, h=outh, glowPad=[gp / rgba.shape[1], gp / rgba.shape[0]],
-                         hitMap=[''.join('#' if v else '.' for v in row) for row in solid_map])
 
 
 # ---- bars, crosshair, buttons, combo badge, lantern -----------------------------------------
@@ -428,7 +386,6 @@ def effects():
 
 if __name__ == '__main__':
     dungeon()
-    monster()
     ui()
     effects()
     print(json.dumps(meta, indent=1, default=float))

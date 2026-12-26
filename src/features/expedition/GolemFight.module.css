@@ -591,21 +591,27 @@
   padding: 0;
   border: 0;
   border-radius: 14%/20%;
-  background-color: transparent;
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
+  background: none;
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    filter 200ms,
-    transform 90ms;
+  transition: transform 90ms;
+}
+
+/* the button's picture: greyed out on its own, so the badges on it keep their colours */
+.skillArt {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  transition: filter 200ms;
 }
 
 .screen .skill:active {
   transform: scale(0.95);
 }
 
-.skillReady {
+.skillReady .skillArt {
   animation: ready 1.6s ease-in-out infinite;
 }
 
@@ -619,11 +625,11 @@
   }
 }
 
-.skillLocked {
+.skillLocked .skillArt {
   filter: grayscale(0.78) brightness(0.88);
 }
 
-.skillUsed {
+.skillUsed .skillArt {
   filter: grayscale(1) brightness(0.8);
 }
 
@@ -1259,11 +1265,123 @@
   white-space: nowrap;
 }
 
+/* ---- the guardians ------------------------------------------------------------------------ */
+
+/* the colour of a guardian's land over the dungeon, and motes floating up in it */
+.mood {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: fadeIn 900ms ease-out both;
+}
+
+.mood::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 78%, var(--mood), transparent 75%),
+    linear-gradient(transparent 40%, color-mix(in srgb, var(--mood) 35%, transparent));
+  mix-blend-mode: soft-light;
+  opacity: 0.9;
+}
+
+.mote {
+  position: absolute;
+  bottom: -10px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 20%, var(--mood) 55%, transparent 72%);
+  box-shadow: 0 0 8px var(--mood);
+  opacity: 0;
+  animation: mote linear infinite;
+}
+
+@keyframes mote {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate(var(--drift), -78vh);
+    opacity: 0;
+  }
+}
+
+.heal {
+  --ink: #0f3b1c;
+  --paint: linear-gradient(#f2ffe6, #a6f08a 55%, #4fc35a);
+  --glow: rgba(120, 240, 130, 0.85);
+  --size: calc(22px * var(--u));
+}
+
+.weakHit {
+  --ink: #5a1a06;
+  --paint: linear-gradient(#fff3c4, #ffb347 55%, #ff6a2a);
+  --glow: rgba(255, 140, 60, 0.9);
+  --size: calc(22px * var(--u));
+  --stroke: calc(5px * var(--u));
+
+  animation: critPop 1100ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.healRing {
+  border: 3px solid rgba(150, 245, 140, 0.9);
+  box-shadow: 0 0 10px rgba(130, 240, 120, 0.7);
+}
+
+.weakBadge {
+  position: absolute;
+  top: -7px;
+  left: -5px;
+  padding: 2px 7px;
+  border: 1.5px solid #7a1f05;
+  border-radius: 999px;
+  background: linear-gradient(#ffb347, #ff6a2a);
+  color: #fff8ea;
+  font-weight: 700;
+  font-size: clamp(10px, 3cqw, 13px);
+  line-height: 1.3;
+  text-shadow: 0 1px 0 #7a1f05;
+  box-shadow: 0 2px 5px rgba(120, 30, 0, 0.35);
+  animation: weakBadge 1.4s ease-in-out infinite;
+}
+
+@keyframes weakBadge {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+.cardWeakness {
+  margin: 0;
+  padding: 4px 12px;
+  border: 1.5px solid #e09a5a;
+  border-radius: 999px;
+  background: #fff0de;
+  color: #8a3a0c;
+  font-weight: 700;
+  font-size: 14px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .golemBody,
   .open .golemBody,
   .glowOn,
-  .skillReady,
+  .skillReady .skillArt,
+  .weakBadge,
+  .mote,
   .lanternFill,
   .lanternLit .lanternIcon {
     animation: none;
