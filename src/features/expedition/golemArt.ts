@@ -37,6 +37,15 @@ import lanternFillUrl from '../../assets/golem/lantern-fill.webp';
 import lanternUrl from '../../assets/golem/lantern.webp';
 import shieldBarUrl from '../../assets/golem/shield-bar.webp';
 import shieldFillUrl from '../../assets/golem/shield-fill.png';
+import turnAttackUrl from '../../assets/golem/turn-attack.webp';
+import turnDarkUrl from '../../assets/golem/turn-dark.webp';
+import turnHealUrl from '../../assets/golem/turn-heal.webp';
+import turnHiddenUrl from '../../assets/golem/turn-hidden.webp';
+import turnTurboUrl from '../../assets/golem/turn-turbo.webp';
+import turnVolleyUrl from '../../assets/golem/turn-volley.webp';
+import turnsRingUrl from '../../assets/golem/turns-ring.webp';
+import turnsTopUrl from '../../assets/golem/turns-top.webp';
+import turnsTrackUrl from '../../assets/golem/turns-track.webp';
 import elixirUrl from '../../assets/golem/skill-elixir.webp';
 import frostUrl from '../../assets/golem/skill-frost.webp';
 import sparkSkillUrl from '../../assets/golem/skill-spark.webp';
@@ -51,14 +60,15 @@ import golemUrl from '../../assets/guardians/golem.webp';
 import mushroomGlowUrl from '../../assets/guardians/mushroom-glow.webp';
 import mushroomUrl from '../../assets/guardians/mushroom.webp';
 import type { GolemSkill, GuardianId } from '../../domain/expedition/golemFight';
+import type { TurnKind } from '../../domain/expedition/guardianTurns';
 import { GUARDIAN_SHAPES } from './guardianShapes';
 
 /*
  * The pictures of the guardians' clicker and where things are on them: the screen's pieces cut
  * by art/v33/golem_assets.py from the player's mock-up, the guardians by
- * art/v34/guardians_assets.py, the pictures of their moves by art/v37/guardian_moves_assets.py
- * (sources in docs/golem/). Sizes are in the pictures' own pixels; places on a guardian are
- * fractions of its picture.
+ * art/v34/guardians_assets.py, the pictures of their moves by art/v37/guardian_moves_assets.py,
+ * the turn bar by art/v39/turn_bar_assets.py (sources in docs/golem/). Sizes are in the pictures'
+ * own pixels; places on a guardian are fractions of its picture.
  */
 
 export const GOLEM_ART = {
@@ -120,6 +130,34 @@ export const GOLEM_ART = {
     tip: [0.081, 0.914],
     tail: [0.966, 0.032],
     middle: [0.3, 0.7],
+  },
+  /**
+   * The turn bar: the track (its four rings painted over: they ride with the icons), the TERAZ
+   * medallion and the closed end ring drawn over the icons (`top`, the track's size), one ring to
+   * ride with an icon (its hole is `hole` of its half side) and the turns' round paintings. Places
+   * are in the track's pixels: the medallion's hole, the four rings' holes, the end ring's inside.
+   */
+  turns: {
+    track: turnsTrackUrl,
+    top: turnsTopUrl,
+    w: 1200,
+    h: 258,
+    /** The track's lower edge (only the TERAZ plate hangs below it, on the left). */
+    bottom: 232,
+    now: { x: 127, y: 130, r: 65.1 },
+    slots: [364.6, 558.1, 751.6, 944.6],
+    slotY: 131.7,
+    slotR: 56.7,
+    end: { x: 1138, y: 131.6, r: 32.6 },
+    ring: { url: turnsRingUrl, hole: 0.8216 },
+    icons: {
+      attack: turnAttackUrl,
+      turbo: turnTurboUrl,
+      heal: turnHealUrl,
+      volley: turnVolleyUrl,
+      dark: turnDarkUrl,
+    } satisfies Readonly<Record<TurnKind, string>>,
+    hidden: turnHiddenUrl,
   },
 } as const;
 
