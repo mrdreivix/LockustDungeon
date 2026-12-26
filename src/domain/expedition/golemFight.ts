@@ -264,6 +264,11 @@ export interface GolemState {
   readonly nextMoveAt: number;
   /** How many moves it has made in this level (they come in its own order). */
   readonly movesMade: number;
+  /**
+   * When the turn going on began: the level's start, the guardian's move, or the end of its last
+   * move (guardianTurns.ts counts the turns from it).
+   */
+  readonly turnFrom: number;
   /** A level without the guardian's moves (the tests of everything else use it). */
   readonly calm: boolean;
   readonly result: GolemResult | null;
@@ -307,7 +312,7 @@ export type GolemEvent =
   /** An orb left goes back into the guardian (`amount` 0 when it is whole already). */
   | { readonly kind: 'orbHeal'; readonly id: number; readonly amount: number }
   | { readonly kind: 'shotFired'; readonly id: number }
-  /** Pufek knocks a shard away, or sends it back (`counter`). */
+  /** A shard knocked away, or sent back at the guardian (`counter`). */
   | { readonly kind: 'shotDeflected'; readonly id: number; readonly counter: boolean }
   /** What a shard sent back does to the guardian. */
   | { readonly kind: 'counter'; readonly amount: number; readonly onShield: boolean }
@@ -403,6 +408,7 @@ export function startGolemLevel(
     move: null,
     nextMoveAt: calm ? Infinity : now + FIRST_MOVE_MS,
     movesMade: 0,
+    turnFrom: now,
     calm,
     result: null,
   };
@@ -575,13 +581,18 @@ function startMove(state: GolemState, now: number, events: GolemEvent[]): GolemS
     rng: state.rng,
   });
   events.push({ kind: 'move', move: kind });
-  return { ...state, rng, move, movesMade: state.movesMade + 1 };
+  return { ...state, rng, move, movesMade: state.movesMade + 1, turnFrom: now };
 }
 
 /** The move is over (`clean` when the player stopped all of it); the next one waits its gap. */
 function endMove(state: GolemState, now: number, events: GolemEvent[], clean: boolean): GolemState {
   if (state.move) events.push({ kind: 'moveDone', move: state.move.kind, clean });
-  return { ...state, move: null, nextMoveAt: now + MOVE_GAP_MS[roundOf(state.plan.level)] };
+  return {
+    ...state,
+    move: null,
+    nextMoveAt: now + MOVE_GAP_MS[roundOf(state.plan.level)],
+    turnFrom: now,
+  };
 }
 
 /** What time alone does to the move going on. */

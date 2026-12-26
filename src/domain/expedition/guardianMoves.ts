@@ -393,7 +393,7 @@ function scattered(count: number, apart: number, draw: () => number): Spot[] {
   return spots;
 }
 
-/** The shard of a volley Pufek's tap would meet right now, if any. */
+/** The shard of a volley a guard would meet right now, if any. */
 export function shotInReach(move: VolleyMove, now: number): Shot | null {
   return (
     move.shots.find(

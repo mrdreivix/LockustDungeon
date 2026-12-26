@@ -49,6 +49,7 @@ import {
   type Spot,
   type VolleyMove,
 } from '../../domain/expedition/guardianMoves';
+import { golemTurns } from '../../domain/expedition/guardianTurns';
 import type { Stars } from '../../domain/expedition/rooms';
 import { pl } from '../../i18n/pl';
 import { cx } from '../../ui/cx';
@@ -63,6 +64,7 @@ import {
   type Point,
 } from './golemArt';
 import styles from './GolemFight.module.css';
+import { TurnBar } from './TurnBar';
 
 /*
  * Mszysty Strażnik on the whole screen, after the player's mock-up: the dungeon, the monster on
@@ -72,7 +74,8 @@ import styles from './GolemFight.module.css';
  * the player's mock-ups: a chip under the bars says what is coming (and turns green when the
  * player has stopped all of it); the turbo blow's rune glows over the guardian (drawn with a
  * finger), healing orbs float around it, shards fly at golden rings on the floor in front, and
- * the dark is a canvas with holes of light where the player taps.
+ * the dark is a canvas with holes of light where the player taps. Under the clock the turn bar
+ * (TurnBar.tsx) shows the turn going on and the ones coming, riding to the left.
  * The fight itself is golemFight.ts; this file draws it and adds the juice: numbers, stone chips,
  * ice shards, the spark's flight, the "TARCZA ZŁAMANA!" banner, shakes and flashes.
  */
@@ -97,6 +100,8 @@ interface Layout {
   readonly h: number;
   readonly golem: Box;
   readonly bars: Box;
+  /** The turn bar under the clock. */
+  readonly turns: Box;
   /** 1 on a 390 px wide screen: sizes of numbers and bits follow it. */
   readonly unit: number;
   /** The golden rings on the floor in front, where the shards of a volley arrive. */
@@ -143,6 +148,8 @@ interface Fx {
 /** The panel's rounded top covers this much of the dungeon. */
 const OVERLAP = 26;
 const HUD_H = 66;
+/** The turn bar is as wide as the stage, up to this. */
+const TURNS_MAX_W = 360;
 const FLIGHT_MS = 380;
 /** How long the end of a level plays before its card. */
 const WON_PAUSE_MS = 1300;
@@ -213,6 +220,12 @@ const POP_LIFT_TAPS = 20;
 
 function layoutFor(w: number, h: number, art: GuardianArt): Layout {
   const unit = Math.min(1.3, Math.max(0.8, w / 390));
+  // the turn bar, under the clock, as its picture is
+  const turnsW = Math.min(w - 20, TURNS_MAX_W);
+  const turnsH = turnsW * (ART.turns.h / ART.turns.w);
+  const turns = { x: (w - turnsW) / 2, y: HUD_H - 4, w: turnsW, h: turnsH };
+  // the life bars may come up beside the TERAZ plate, which hangs below the track on the left
+  const below = turns.y + turnsW * (ART.turns.bottom / ART.turns.w) + 6;
   const barsW = Math.min(w * 0.62, 300);
   const barsH =
     barsW * (ART.hpBar.h / ART.hpBar.w) + 3 + barsW * (ART.shieldBar.h / ART.shieldBar.w);
@@ -221,13 +234,13 @@ function layoutFor(w: number, h: number, art: GuardianArt): Layout {
   const bgH = Math.max(w, h * 0.7) * (DUNGEON_H / DUNGEON_W);
   const visible = h - OVERLAP;
   const floorY = Math.min(visible - 70 * unit, h - bgH * (1 - FLOOR_AT));
-  // under the bars and the move's chip
-  const room = Math.max(160, floorY - HUD_H - barsH - 46 * unit);
+  // under the turn bar, the life bars and the move's chip
+  const room = Math.max(160, floorY - below - barsH - 40 * unit);
   const gw = Math.min(w * art.fit.w * DEEP, room * art.fit.h * ratio);
   const gh = gw / ratio;
   const gx = (w - gw) / 2;
   const gy = floorY - gh;
-  const barsY = Math.max(HUD_H - 4, gy - barsH - 2);
+  const barsY = Math.max(below, gy - barsH - 2);
   const top = barsY + barsH + 44 * unit;
   const chestX = gx + art.chest.x * gw;
   const chestY = gy + art.chest.y * gh;
@@ -249,6 +262,7 @@ function layoutFor(w: number, h: number, art: GuardianArt): Layout {
     unit,
     golem: { x: gx, y: gy, w: gw, h: gh },
     bars: { x: (w - barsW) / 2, y: barsY, w: barsW, h: barsH },
+    turns,
     lanes: LANE_X.map((x) => ({ x: x * w, y: laneY })),
     laneR,
     rune,
@@ -258,7 +272,7 @@ function layoutFor(w: number, h: number, art: GuardianArt): Layout {
       w: w * 0.8,
       h: Math.max(110 * unit, floorY - top - 20 * unit),
     },
-    search: { x: w * 0.07, y: HUD_H + 10, w: w * 0.86, h: visible - 30 * unit - HUD_H - 10 },
+    search: { x: w * 0.07, y: below + 6, w: w * 0.86, h: visible - 30 * unit - below - 6 },
   };
 }
 
@@ -1559,6 +1573,8 @@ export function GolemFight({
           : shownDone
             ? { kind: 'done', text: shownDone.text }
             : null;
+  // the turn bar; before a level begins, its first turns
+  const turns = golemTurns(g ?? startGolemLevel(level, tuning.current, 0, now), now);
   const lanternText = darkened
     ? pl.lab.golem.lanternOut
     : full
@@ -1942,6 +1958,16 @@ export function GolemFight({
           </>
         )}
 
+        {L && (
+          <TurnBar
+            turns={turns}
+            now={now}
+            epoch={g?.startedAt ?? -1}
+            over={g?.result != null}
+            box={L.turns}
+            unit={L.unit}
+          />
+        )}
         <div className={styles.hud}>
           <div
             className={cx(

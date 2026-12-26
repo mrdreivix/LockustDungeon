@@ -288,7 +288,17 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
       wszystkie kule zbite, cała seria odbita, światło znalezione), odliczanie kończy się od razu i
       zapala się zielone „UDAŁO SIĘ!”. Każdy strażnik ma swoje ruchy (golem: turbo; troll: leczenie
       i turbo; żuk: seria i turbo; kuźnia: turbo i seria; smok: mrok, seria i turbo), a od drugiej
-      rundy dochodzą kolejne. Poziom trwa 30 s; po wygranej idziesz dalej albo zabierasz łup.
+      rundy dochodzą kolejne. Pod zegarem jest **pasek tur** (grafika gracza,
+      `domain/expedition/guardianTurns.ts`, `features/expedition/TurnBar.tsx`): tury idą na
+      przemian – Twój atak (miecz), ruch strażnika, Twój atak… W złotym medalionie TERAZ jest tura,
+      która trwa, i ciemnieje jak zegar, gdy się kończy. Następne tury jadą w lewo: przez większość
+      tury powoli pełzną, a na końcu następna wjeżdża do medalionu dokładnie wtedy, gdy się zaczyna
+      (nowa wyłania się spod zamkniętego krążka na końcu). Plakietka przy następnej turze mówi, za
+      ile sekund się zacznie (od 3 s czerwona). Tura skończona wcześniej (obrona w całości) od razu
+      podjeżdża, a gdy ogłuszony albo zamrożony strażnik musi poczekać ze swoim ruchem, pasek
+      cofa się odrobinę. Widać tylko najbliższy ruch strażnika; dalsze to znaki zapytania, które
+      obracają się i pokazują ruch, gdy zacznie się ruch przed nimi. Poziom trwa 30 s; po wygranej
+      idziesz dalej albo zabierasz łup.
       Gwiazdki za 1, 3 i 5 poziomów, potem skrzynia strażnika. Pauza przyciskiem albo Esc, na
       komputerze spacja bije, 1–3 rzucają czary, 4 uwalnia Blask, a F odbija kryształ. Dźwięki
       gracza: miękki „pop” przy każdym stuknięciu (mały i wyższy na tarczy, pełny na odsłoniętym
@@ -601,7 +611,10 @@ wrysowany HUD, zdejmuje z pasków liczby, odcina latarnię od jej paska i dzieli
 obrazki, a `art/v34/guardians_assets.py` wycina strażników z poświatą tarczy i mapą trafień.
 Grafiki ruchów strażników (kula leczenia, węzeł runy, wybuch kuli, kryształowy pocisk) i makiety
 czterech ruchów — od gracza (`docs/golem/ataki/`); `art/v37/guardian_moves_assets.py` przycina je
-i zmniejsza do rozmiarów gry.
+i zmniejsza do rozmiarów gry. Pasek tur i sześć medalionów tur — od gracza (`docs/golem/tury/`);
+`art/v39/turn_bar_assets.py` zamalowuje cztery pierścienie paska (jadą razem z ikonami), wycina
+medalion TERAZ z krążkiem na końcu jako warstwę nad ikonami, jeden pierścień do ikon i okrągłe
+środki medalionów.
 Dźwięki walki ze strażnikami (`src/assets/sounds/guardian-sounds.wav`, `dungeon-loop.wav`) —
 od gracza (`docs/golem/dzwieki/`); skrypt `art/v35/guardian_sounds.py` składa krótkie w jeden
 arkusz (z trzech dźwięków podstawowego ataku wybrany „kremowy pop”, z wygładzonymi dwoma
