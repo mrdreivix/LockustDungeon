@@ -71,8 +71,8 @@ import { TurnBar } from './TurnBar';
  * its floor, the life and shield bars over its head, the crosshair jumping between its runes,
  * and the cream panel below with the title, the combo, the three spells and the lantern's power.
  * The guardians stand deeper in the dungeon, on the rune circle of its floor. Their moves follow
- * the player's mock-ups: a chip under the bars says what is coming (and turns green when the
- * player has stopped all of it); the turbo blow's rune glows over the guardian (drawn with a
+ * the player's mock-ups: a chip under the bars says what is going on (a move stopped whole simply
+ * ends, and the turn bar goes on to the next turn); the turbo blow's rune glows over the guardian (drawn with a
  * finger), healing orbs float around it, shards fly at golden rings on the floor in front, and
  * the dark is a canvas with holes of light where the player taps. Under the clock the turn bar
  * (TurnBar.tsx) shows the turn going on and the ones coming, riding to the left.
@@ -162,8 +162,7 @@ const DUNGEON_H = 1459;
 const FLOOR_AT = 0.77;
 /** …as big as this share of what would fill the stage: deeper in the dungeon. */
 const DEEP = 0.74;
-/** How long the green "done" chip stays, and the clock flashes for time a hit took. */
-const DONE_MS = 1300;
+/** How long the clock flashes for the time a hit took. */
 const TIME_HIT_MS = 600;
 /** A tap in the dark lights this much around it, for this long; this near the light finds it. */
 const LIGHT_PX = 90;
@@ -185,20 +184,17 @@ const SHOT_TIP = Math.atan2(
   (ART.shot.tip[1] - ART.shot.tail[1]) * ART.shot.h,
   (ART.shot.tip[0] - ART.shot.tail[0]) * ART.shot.w,
 );
-type ChipKind = MoveKind | 'done';
-const CHIP_ICON: Readonly<Record<ChipKind, string>> = {
+const CHIP_ICON: Readonly<Record<MoveKind, string>> = {
   turbo: '⚠',
   heal: '✚',
   volley: '⚔',
   dark: '☾',
-  done: '✓',
 };
-const CHIP_CLASS: Readonly<Record<ChipKind, string | undefined>> = {
+const CHIP_CLASS: Readonly<Record<MoveKind, string | undefined>> = {
   turbo: styles.chipTurbo,
   heal: styles.chipHeal,
   volley: styles.chipVolley,
   dark: styles.chipDark,
-  done: styles.chipDone,
 };
 /** Where the rings of the three lanes are, across the stage. */
 const LANE_X = [0.2, 0.5, 0.8] as const;
@@ -427,8 +423,6 @@ export function GolemFight({
   const dark = useRef<{ readonly from: number; readonly light: number | null } | null>(null);
   /** The last heal and volley seen: where their orbs and shards were when they end. */
   const lastMove = useRef<GolemState['move']>(null);
-  /** The green chip after a move the player stopped all of (game time). */
-  const done = useRef<{ readonly text: string; readonly until: number } | null>(null);
   /** Until when the clock flashes for the time a blow or a shard took (game time). */
   const timeHit = useRef(0);
   const nodeImage = useMemo(() => {
@@ -657,13 +651,6 @@ export function GolemFight({
       easing: 'ease-out',
     });
     say(pl.lab.golem.announce.timeLost(seconds));
-  };
-
-  /** The player stopped all of a move: a green chip says so, with a bright note. */
-  const moveDone = (move: MoveKind, delay = 0) => {
-    done.current = { text: pl.lab.golem.done[move], until: gameNow() + delay + DONE_MS };
-    sound('spark', { volume: 0.5, rate: 1.9, delay });
-    say(pl.lab.golem.done[move]);
   };
 
   // ---- sounds ------------------------------------------------------------------------------
@@ -937,13 +924,8 @@ export function GolemFight({
           burst(where, 200, delay);
           break;
         case 'turboStopped':
+          // the charge fizzles out; the turn bar goes on to the next turn
           sound('ice', { volume: 0.4, rate: 1.4, at: chest, delay });
-          number(
-            { x: chest.x, y: L.bars.y + L.bars.h + 64 * unit() },
-            pl.lab.golem.fx.stopped,
-            'stopped',
-            delay,
-          );
           break;
         case 'turboHit':
           // the blow comes at the player: a burst in front, the screen shakes
@@ -1061,9 +1043,6 @@ export function GolemFight({
           timeTaken(event.cost, delay);
           break;
         }
-        case 'moveDone':
-          if (event.clean) moveDone(event.move, delay);
-          break;
         case 'light':
           if (dark.current) dark.current = { ...dark.current, light: gameNow() + delay };
           if (event.found) {
@@ -1165,7 +1144,6 @@ export function GolemFight({
     lights.current = [];
     dark.current = null;
     lastMove.current = null;
-    done.current = null;
     timeHit.current = 0;
     game.current = startGolemLevel(level, tuning.current, (seed + level * 7919) >>> 0, gameNow(), {
       lantern: run.current.lantern,
@@ -1542,11 +1520,9 @@ export function GolemFight({
   const volley = move?.kind === 'volley' ? move : null;
   const darkened = g !== null && phase === 'fight' && isDark(g);
   const reach = volley !== null && now >= volley.guardFrom ? shotInReach(volley, now) : null;
-  const shownDone =
-    phase === 'fight' && done.current && now < done.current.until ? done.current : null;
   const moveShare = (from: number, until: number) =>
     Math.max(0, Math.min(1, (until - now) / Math.max(1, until - from)));
-  const chip: { kind: ChipKind; text: string; share?: number } | null = turbo
+  const chip: { kind: MoveKind; text: string; share?: number } | null = turbo
     ? {
         kind: 'turbo',
         text: pl.lab.golem.moves.turbo(
@@ -1570,9 +1546,7 @@ export function GolemFight({
           }
         : darkened
           ? { kind: 'dark', text: pl.lab.golem.moves.dark }
-          : shownDone
-            ? { kind: 'done', text: shownDone.text }
-            : null;
+          : null;
   // the turn bar; before a level begins, its first turns
   const turns = golemTurns(g ?? startGolemLevel(level, tuning.current, 0, now), now);
   const lanternText = darkened
