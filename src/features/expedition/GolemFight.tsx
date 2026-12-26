@@ -165,9 +165,9 @@ const DEEP = 0.74;
 /** How long the clock flashes for the time a hit took. */
 const TIME_HIT_MS = 600;
 /** A tap in the dark lights this much around it, for this long; this near the light finds it. */
-const LIGHT_PX = 90;
+const LIGHT_PX = 70;
 const LIGHT_MS = 1400;
-const FOUND_PX = 50;
+const FOUND_PX = 40;
 /** How a rune node looks and how near the finger must pass (px times the unit). */
 const NODE_PX = 60;
 const NODE_REACH_PX = 38;
@@ -1061,8 +1061,9 @@ export function GolemFight({
               url: ART.runeNode.url,
               style: { left: where.x, top: where.y, width: 150 * unit() },
             });
-            // the big word stays on the screen even when the light hid near its edge
-            const edge = 110 * unit();
+            // the big word stays on the screen even when the light hid near its edge (half its
+            // width at the top of its pop, and its drift)
+            const edge = 145 * unit();
             number(
               { x: Math.min(Math.max(where.x, edge), L.w - edge), y: where.y },
               pl.lab.golem.fx.light,
