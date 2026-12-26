@@ -25,7 +25,7 @@ import type { ItemId, StashKind } from '../domain/expedition/items';
 import type { BlessingId, WareId } from '../domain/expedition/events';
 import { TEST_PURSE } from '../domain/expedition/events';
 import { GOLD_POINTS } from '../domain/expedition/goldRoom';
-import { SKILL_COST, type GolemSkill } from '../domain/expedition/golemFight';
+import { SKILL_COST, type GolemSkill, type GuardianId } from '../domain/expedition/golemFight';
 import { LOCKPICKS, PERFECT_GOLD } from '../domain/expedition/lockRoom';
 import { RUNE_ROUNDS } from '../domain/expedition/runeRoom';
 import type { Riddle } from '../domain/expedition/sphinxRoom';
@@ -739,15 +739,16 @@ const lab = {
       keyHint: 'Klucz wybiera strażnika: od szlamu do smoka.',
     },
     golem: {
-      name: 'Mszysty Strażnik',
-      short: 'Clicker: skrusz tarczę i bij – poziom po poziomie.',
+      name: 'Strażnicy krain',
+      short: 'Clicker: skrusz tarczę i bij – co poziom inny strażnik.',
       flavor:
-        'Z kamiennej posadzki wstaje omszały golem. Runy na jego piersi świecą, a wokół lśni niebieska tarcza.',
+        'Z kamiennej posadzki wstaje omszały golem, a za nim czekają kolejni strażnicy krain. Każdego chroni niebieska tarcza.',
       rules: [
-        'Klikaj golema. Dopóki trzyma tarczę, niewiele się przebija – celuj w złoty celownik na jego runach, to słaby punkt.',
-        'Gdy tarcza pęknie, golem jest odsłonięty przez kilka sekund: każde kliknięcie bije w pełni, wpadają krytyki ×3, a combo rośnie.',
+        'Klikaj strażnika. Dopóki trzyma tarczę, niewiele się przebija – celuj w złoty celownik na jego świecących miejscach, to słaby punkt.',
+        'Gdy tarcza pęknie, strażnik jest odsłonięty przez kilka sekund: każde kliknięcie bije w pełni, wpadają krytyki ×3, a combo rośnie.',
+        'Co poziom inny strażnik: Mszysty Strażnik, Grzybowy troll (odrasta, słabość: Eliksir), Kryształowy żuk (pancerz, słabość: Iskra), Kuźniany golem (tarcza wraca szybciej, słabość: Mróz) i Drzewny smok (prastary, słabość: Iskra). Potem wracają, silniejsi. Czar, na który strażnik jest słaby, działa podwójnie.',
         `Trafienia ładują Moc Latarni. Iskra (${SKILL_COST.spark}%) kruszy tarczę albo trafia krytycznie, Eliksir (${SKILL_COST.elixir}%) truje przez tarczę, a Mróz (${SKILL_COST.frost}%, raz na poziom) zatrzymuje czas na 5 s i podwaja obrażenia tarczy.`,
-        'Każdy poziom trwa 30 sekund, a golem ma coraz więcej życia i mocniejszą tarczę. Po wygranej idziesz dalej albo zabierasz łup. Gwiazdki są za 1, 3 i 5 poziomów.',
+        'Każdy poziom trwa 30 sekund, a strażnicy mają coraz więcej życia i mocniejszą tarczę. Po wygranej idziesz dalej albo zabierasz łup. Gwiazdki są za 1, 3 i 5 poziomów.',
         'Siła to obrażenia kliknięcia, zwinność wydłuża słaby punkt i odsłonięcie. Na komputerze spacja bije, klawisze 1–3 rzucają czary, a Esc to pauza.',
       ],
       keyHint: 'Klucz nie zmienia walki – rzadszy daje lepszą skrzynię strażnika.',
@@ -909,8 +910,33 @@ const lab = {
   },
   golem: {
     kicker: (level: number) => `Lochy · poziom ${level}`,
-    name: 'Mszysty Strażnik',
-    monster: 'Mszysty Strażnik – klikaj, żeby go bić',
+    guardians: {
+      golem: { name: 'Mszysty Strażnik', quirk: null },
+      mushroom: {
+        name: 'Grzybowy troll',
+        quirk: 'Odrasta, gdy przestajesz go bić – trucizna to zatrzymuje.',
+      },
+      beetle: {
+        name: 'Kryształowy żuk',
+        quirk:
+          'Kryształowy pancerz: mocniejsza tarcza, a przez nią przebija się tylko dziesiąta część kliknięcia.',
+      },
+      forge: {
+        name: 'Kuźniany golem',
+        quirk: 'Żar z paleniska: po złamaniu tarcza wraca szybciej.',
+      },
+      dragon: {
+        name: 'Drzewny smok',
+        quirk: 'Prastary: więcej życia, a słaby punkt przeskakuje szybciej.',
+      },
+    } satisfies Readonly<
+      Record<GuardianId, { readonly name: string; readonly quirk: string | null }>
+    >,
+    weakness: (skill: string) => `Słabość: ${skill} ×2`,
+    weakBadge: '×2',
+    weakHit: 'Słabość! ×2',
+    heal: (amount: number) => `+${amount}`,
+    monster: (name: string) => `${name} – klikaj, żeby go bić`,
     life: (hp: number, max: number) => `${hp} / ${max}`,
     lifeLabel: (hp: number, max: number) => `Życie strażnika: ${hp} z ${max}`,
     shieldLabel: (shield: number, max: number) =>

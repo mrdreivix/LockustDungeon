@@ -26,8 +26,6 @@ import twinkleUrl from '../../assets/golem/fx-twinkle.webp';
 import comboUrl from '../../assets/golem/combo-badge.webp';
 import crosshairUrl from '../../assets/golem/crosshair.webp';
 import dungeonUrl from '../../assets/golem/dungeon.webp';
-import glowUrl from '../../assets/golem/golem-glow.webp';
-import golemUrl from '../../assets/golem/golem.webp';
 import hpBarUrl from '../../assets/golem/hp-bar.webp';
 import hpFillUrl from '../../assets/golem/hp-fill.png';
 import lanternBarUrl from '../../assets/golem/lantern-bar.webp';
@@ -38,19 +36,28 @@ import shieldFillUrl from '../../assets/golem/shield-fill.png';
 import elixirUrl from '../../assets/golem/skill-elixir.webp';
 import frostUrl from '../../assets/golem/skill-frost.webp';
 import sparkSkillUrl from '../../assets/golem/skill-spark.webp';
-import type { GolemSkill } from '../../domain/expedition/golemFight';
+import beetleGlowUrl from '../../assets/guardians/beetle-glow.webp';
+import beetleUrl from '../../assets/guardians/beetle.webp';
+import dragonGlowUrl from '../../assets/guardians/dragon-glow.webp';
+import dragonUrl from '../../assets/guardians/dragon.webp';
+import forgeGlowUrl from '../../assets/guardians/forge-glow.webp';
+import forgeUrl from '../../assets/guardians/forge.webp';
+import golemGlowUrl from '../../assets/guardians/golem-glow.webp';
+import golemUrl from '../../assets/guardians/golem.webp';
+import mushroomGlowUrl from '../../assets/guardians/mushroom-glow.webp';
+import mushroomUrl from '../../assets/guardians/mushroom.webp';
+import type { GolemSkill, GuardianId } from '../../domain/expedition/golemFight';
+import { GUARDIAN_SHAPES } from './guardianShapes';
 
 /*
- * The pictures of Mszysty Strażnik and where things are on them, as cut by
- * art/v33/golem_assets.py from the player's mock-up (docs/golem/). Sizes are in the pictures'
- * own pixels; places on the monster are fractions of its picture.
+ * The pictures of the guardians' clicker and where things are on them: the screen's pieces cut
+ * by art/v33/golem_assets.py from the player's mock-up, the guardians by
+ * art/v34/guardians_assets.py (sources in docs/golem/). Sizes are in the pictures' own pixels;
+ * places on a guardian are fractions of its picture.
  */
 
 export const GOLEM_ART = {
   dungeon: dungeonUrl,
-  golem: { url: golemUrl, w: 1000, h: 1145 },
-  /** The shield's glow: the monster's outline, padded on every side by this much of its size. */
-  glow: { url: glowUrl, padX: 0.0643, padY: 0.0571 },
   crosshair: crosshairUrl,
   hpBar: { url: hpBarUrl, fill: hpFillUrl, w: 518, h: 79, inner: [11, 15, 506, 64] },
   shieldBar: { url: shieldBarUrl, fill: shieldFillUrl, w: 516, h: 39, inner: [9, 11, 506, 26] },
@@ -97,65 +104,127 @@ export const GOLEM_ART = {
   ],
 } as const;
 
-/** The monster's runes, where the weak point lights up (fractions of its picture). */
-export const RUNES: readonly { readonly x: number; readonly y: number }[] = [
-  { x: 0.537, y: 0.4 }, // chest, right
-  { x: 0.325, y: 0.386 }, // chest, left
-  { x: 0.166, y: 0.236 }, // shoulder, left
-  { x: 0.667, y: 0.293 }, // shoulder, right (under the moss)
-  { x: 0.063, y: 0.516 }, // forearm, left
-  { x: 0.92, y: 0.518 }, // forearm, right
-  { x: 0.049, y: 0.65 }, // fist, left
-  { x: 0.913, y: 0.661 }, // fist, right
-];
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
 
-/** Where a spell or a poison lands when there is no weak point: the middle of the chest. */
-export const CHEST = { x: 0.43, y: 0.42 } as const;
+export interface GuardianArt {
+  readonly url: string;
+  readonly w: number;
+  readonly h: number;
+  /** The shield's glow: the outline, padded on every side by this much of the glow's size. */
+  readonly glow: { readonly url: string; readonly padX: number; readonly padY: number };
+  /** Its glowing spots, where the weak point lights up (as many as the guardian's `spots`). */
+  readonly spots: readonly Point[];
+  /** Where spells land when no weak point is lit, and where poison and regrowth show. */
+  readonly chest: Point;
+  /** The most it may fill of the dungeon's width, and of the room left above the panel. */
+  readonly fit: { readonly w: number; readonly h: number };
+  /** The colour of its land: a tint over the dungeon and the motes floating in it. */
+  readonly mood: string | null;
+}
 
-/**
- * Where the monster is solid, in a 30-wide grid over its picture (one cell of slack around it),
- * so taps between its legs or above its arms miss.
- */
-const HIT_MAP = [
-  '.........#########............',
-  '........##########.#####......',
-  '........#################.....',
-  '.......###################....',
-  '......####################....',
-  '....#######################...',
-  '...########################...',
-  '...########################...',
-  '..##########################..',
-  '..##########################..',
-  '..##########################..',
-  '..##########################..',
-  '..###########################.',
-  '.#############################',
-  '.#############################',
-  '##############################',
-  '##############################',
-  '##############################',
-  '##############################',
-  '##############################',
-  '##############################',
-  '##############################',
-  '##############################',
-  '##############################',
-  '##############################',
-  '##############.###############',
-  '..###########...#############.',
-  '......#######...########......',
-  '......#######...########......',
-  '.....########...#########.....',
-  '....#########....########.....',
-  '....#########....########.....',
-  '....#########....########.....',
-  '....#######......########.....',
-];
+export const GUARDIAN_ART: Readonly<Record<GuardianId, GuardianArt>> = {
+  golem: {
+    url: golemUrl,
+    w: 1000,
+    h: 1145,
+    glow: { url: golemGlowUrl, padX: 0.0643, padY: 0.0571 },
+    spots: [
+      { x: 0.537, y: 0.4 }, // chest, right
+      { x: 0.325, y: 0.386 }, // chest, left
+      { x: 0.166, y: 0.236 }, // shoulder, left
+      { x: 0.667, y: 0.293 }, // shoulder, right (under the moss)
+      { x: 0.063, y: 0.516 }, // forearm, left
+      { x: 0.92, y: 0.518 }, // forearm, right
+      { x: 0.049, y: 0.65 }, // fist, left
+      { x: 0.913, y: 0.661 }, // fist, right
+    ],
+    chest: { x: 0.43, y: 0.42 },
+    fit: { w: 0.9, h: 1 },
+    mood: null,
+  },
+  mushroom: {
+    url: mushroomUrl,
+    w: 845,
+    h: 801,
+    glow: { url: mushroomGlowUrl, padX: 0.0927, padY: 0.0968 },
+    spots: [
+      { x: 0.453, y: 0.451 }, // eye, left
+      { x: 0.632, y: 0.449 }, // eye, right
+      { x: 0.151, y: 0.71 }, // the lantern on its staff
+      { x: 0.335, y: 0.106 }, // little mushrooms on the cap, left
+      { x: 0.85, y: 0.121 }, // little mushrooms on the cap, right
+      { x: 0.861, y: 0.538 }, // little mushrooms on its side
+      { x: 0.56, y: 0.78 }, // belly
+    ],
+    chest: { x: 0.55, y: 0.66 },
+    fit: { w: 0.7, h: 0.78 },
+    mood: '#5ac8ff',
+  },
+  beetle: {
+    url: beetleUrl,
+    w: 1000,
+    h: 897,
+    glow: { url: beetleGlowUrl, padX: 0.0619, padY: 0.068 },
+    spots: [
+      { x: 0.596, y: 0.485 }, // rune on the shoulder
+      { x: 0.643, y: 0.754 }, // rune on the right front leg
+      { x: 0.14, y: 0.708 }, // rune on the left front leg
+      { x: 0.393, y: 0.629 }, // eye, right
+      { x: 0.26, y: 0.636 }, // eye, left
+      { x: 0.55, y: 0.2 }, // the big crystal
+      { x: 0.27, y: 0.47 }, // the horn
+      { x: 0.7, y: 0.3 }, // crystal, right
+    ],
+    chest: { x: 0.48, y: 0.48 },
+    fit: { w: 0.98, h: 0.9 },
+    mood: '#b77bff',
+  },
+  forge: {
+    url: forgeUrl,
+    w: 1000,
+    h: 1030,
+    glow: { url: forgeGlowUrl, padX: 0.0674, padY: 0.0658 },
+    spots: [
+      { x: 0.538, y: 0.352 }, // grill of the helmet
+      { x: 0.517, y: 0.663 }, // grill of the chest
+      { x: 0.433, y: 0.533 }, // eye, left
+      { x: 0.604, y: 0.525 }, // eye, right
+      { x: 0.806, y: 0.42 }, // flames on the right shoulder
+      { x: 0.327, y: 0.412 }, // flames on the left shoulder
+      { x: 0.864, y: 0.673 }, // glowing cracks of the right arm
+    ],
+    chest: { x: 0.52, y: 0.62 },
+    fit: { w: 0.88, h: 0.97 },
+    mood: '#ff7a2e',
+  },
+  dragon: {
+    url: dragonUrl,
+    w: 1000,
+    h: 1187,
+    glow: { url: dragonGlowUrl, padX: 0.0698, padY: 0.06 },
+    spots: [
+      { x: 0.397, y: 0.565 }, // crack in the chest
+      { x: 0.295, y: 0.351 }, // glowing jaws
+      { x: 0.293, y: 0.281 }, // eye
+      { x: 0.651, y: 0.388 }, // vein on the neck
+      { x: 0.655, y: 0.622 }, // vein on the arm
+      { x: 0.471, y: 0.85 }, // coil, middle
+      { x: 0.741, y: 0.868 }, // coil, right
+      { x: 0.919, y: 0.72 }, // tail
+    ],
+    chest: { x: 0.42, y: 0.6 },
+    fit: { w: 0.92, h: 1 },
+    mood: '#f2c14e',
+  },
+};
 
-/** Whether a point (fractions of the monster's picture) is on the monster. */
-export function onGolem(x: number, y: number): boolean {
+/** Whether a point (fractions of the guardian's picture) is on the guardian. */
+export function onGuardian(id: GuardianId, x: number, y: number): boolean {
   if (x < 0 || x >= 1 || y < 0 || y >= 1) return false;
-  const row = HIT_MAP[Math.floor(y * HIT_MAP.length)];
+  const shape = GUARDIAN_SHAPES[id];
+  const row = shape[Math.floor(y * shape.length)];
   return row?.[Math.floor(x * row.length)] === '#';
 }

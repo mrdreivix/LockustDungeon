@@ -2,23 +2,112 @@ import { countsClick, fightStars } from './fight';
 import { agilityBonus, type Stars } from './rooms';
 
 /*
- * Mszysty Strażnik: a clicker fight, level after level. The guardian stands behind a runic
- * shield: while it holds, taps on the body barely scratch it, but the weak point (a crosshair on
- * one of its runes) cracks the shield fast. A broken shield staggers the guardian for a few
+ * The guardians' clicker: a fight level after level, against a new guardian on every level
+ * (Mszysty Strażnik, Grzybowy troll, Kryształowy żuk, Kuźniany golem, Drzewny smok, then again,
+ * stronger). A guardian stands behind a runic shield: while it holds, taps on the body barely
+ * scratch it, but the weak point (a crosshair on one of its glowing spots) cracks the shield fast. A broken shield staggers the guardian for a few
  * seconds: then every tap hits in full, crits come, and the combo grows. Then the shield is back.
  * Hits fill the lantern, whose power pays for three spells: Iskra (a spark that cracks the shield,
  * or a sure crit while it is down), Eliksir (poison that seeps through the shield) and Mróz (the
  * clock and the guardian freeze, the shield turns brittle; once a level). Every level has more life and a
  * stronger shield in the same time, so a run ends when the time runs out — or when the player
- * takes the loot and goes. Pure functions: the state carries its own random generator.
+ * takes the loot and goes. Each guardian but the first has a quirk (it regrows, it is armoured,
+ * its shield is back sooner, it is old and quick) and a weakness: one spell hurts it twice as
+ * much. Pure functions: the state carries its own random generator.
  */
 
 export type GolemSkill = 'spark' | 'elixir' | 'frost';
 
 export const GOLEM_SKILLS: readonly GolemSkill[] = ['spark', 'elixir', 'frost'];
 
-/** How many runes the weak point jumps between. */
-export const GOLEM_RUNES = 8;
+export type GuardianId = 'golem' | 'mushroom' | 'beetle' | 'forge' | 'dragon';
+
+export interface Guardian {
+  readonly id: GuardianId;
+  /** Its life and shield against the level's usual ones. */
+  readonly hp: number;
+  readonly shield: number;
+  /** How much of a tap gets through its shield. */
+  readonly through: number;
+  /** How long its weak point stays, and how long a broken shield leaves it open, against the usual. */
+  readonly weakTime: number;
+  readonly staggerTime: number;
+  /** The share of its life it regrows every second when nobody hits it (poison stops that). */
+  readonly regrow: number;
+  /** The spell that hurts it twice as much. */
+  readonly weakness: GolemSkill | null;
+  /** How many glowing spots its weak point jumps between. */
+  readonly spots: number;
+}
+
+/** In the order they come, one a level. */
+export const GUARDIANS: readonly Guardian[] = [
+  {
+    id: 'golem',
+    hp: 1,
+    shield: 1,
+    through: 0.2,
+    weakTime: 1,
+    staggerTime: 1,
+    regrow: 0,
+    weakness: null,
+    spots: 8,
+  },
+  {
+    id: 'mushroom',
+    hp: 0.9,
+    shield: 0.9,
+    through: 0.2,
+    weakTime: 1,
+    staggerTime: 1,
+    regrow: 0.03,
+    weakness: 'elixir',
+    spots: 7,
+  },
+  {
+    id: 'beetle',
+    hp: 0.9,
+    shield: 1.5,
+    through: 0.1,
+    weakTime: 1.1,
+    staggerTime: 1,
+    regrow: 0,
+    weakness: 'spark',
+    spots: 8,
+  },
+  {
+    id: 'forge',
+    hp: 1,
+    shield: 1.1,
+    through: 0.2,
+    weakTime: 1,
+    staggerTime: 0.7,
+    regrow: 0,
+    weakness: 'frost',
+    spots: 7,
+  },
+  {
+    id: 'dragon',
+    hp: 1.2,
+    shield: 1,
+    through: 0.2,
+    weakTime: 0.75,
+    staggerTime: 1,
+    regrow: 0,
+    weakness: 'spark',
+    spots: 8,
+  },
+];
+
+export function guardianFor(level: number): Guardian {
+  return GUARDIANS[(Math.max(1, level) - 1) % GUARDIANS.length] as Guardian;
+}
+
+/** A regrowing guardian waits this long after the last hit, then regrows every half second. */
+export const REGROW_IDLE_MS = 1500;
+export const REGROW_TICK_MS = 500;
+/** A weakness doubles what a spell does. */
+export const WEAKNESS_TIMES = 2;
 
 export const GOLEM_LEVEL_MS = 30_000;
 /** Taps closer than this keep the combo going. */
@@ -48,8 +137,7 @@ export const SKILL_COST: Readonly<Record<GolemSkill, number>> = {
 /** What fills the lantern. */
 export const LANTERN_GAIN = { tap: 0.6, weakPoint: 3, shieldBroken: 6 } as const;
 
-/** Damage, in taps: what the shield lets through, what cracks it, what the spells do. */
-export const TAP_THROUGH_SHIELD = 0.2;
+/** Damage, in taps: what cracks the shield, what the spells do (what gets through is the guardian's). */
 export const TAP_ON_SHIELD = 0.3;
 export const WEAK_POINT_TAPS = 3;
 export const SPARK_ON_SHIELD_TAPS = 8;
@@ -61,17 +149,23 @@ export const FROST_SHIELD_TIMES = 2;
 
 export interface GolemLevel {
   readonly level: number;
+  readonly guardian: Guardian;
   readonly maxHp: number;
   readonly maxShield: number;
   readonly durationMs: number;
 }
 
-/** Level 1 is the guardian of the mock-up: 450 life. Every level: life ×1.5, shield ×1.35. */
+/**
+ * Level 1 is the guardian of the mock-up: 450 life. Every level: life ×1.5, shield ×1.35, both
+ * times the guardian's own.
+ */
 export function golemLevel(level: number): GolemLevel {
+  const guardian = guardianFor(level);
   return {
     level,
-    maxHp: Math.round(450 * 1.5 ** (level - 1)),
-    maxShield: Math.round(120 * 1.35 ** (level - 1)),
+    guardian,
+    maxHp: Math.round(450 * 1.5 ** (level - 1) * guardian.hp),
+    maxShield: Math.round(120 * 1.35 ** (level - 1) * guardian.shield),
     durationMs: GOLEM_LEVEL_MS,
   };
 }
@@ -114,8 +208,15 @@ export interface GolemState {
   readonly lastHitAt: number;
   readonly recentTaps: readonly number[];
   readonly lantern: number;
-  readonly poison: { readonly until: number; readonly nextAt: number } | null;
-  readonly frost: { readonly from: number; readonly until: number } | null;
+  /** `times` is 2 against a guardian weak to the spell. */
+  readonly poison: {
+    readonly until: number;
+    readonly nextAt: number;
+    readonly times: number;
+  } | null;
+  readonly frost: { readonly from: number; readonly until: number; readonly times: number } | null;
+  /** When a regrowing guardian next regrows (if nobody hits it). */
+  readonly regrowAt: number;
   /** Frozen time of the frosts before the last one. */
   readonly frozenBankMs: number;
   /** Mróz works once a level. */
@@ -136,12 +237,14 @@ export type GolemEvent =
   | { readonly kind: 'shieldBroken' }
   | { readonly kind: 'shieldBack' }
   | { readonly kind: 'poison'; readonly amount: number }
+  | { readonly kind: 'heal'; readonly amount: number }
   | {
       readonly kind: 'spark';
       readonly amount: number;
       readonly onShield: boolean;
     }
-  | { readonly kind: 'cast'; readonly skill: GolemSkill }
+  /** `weak`: the guardian is weak to it, so it does twice as much. */
+  | { readonly kind: 'cast'; readonly skill: GolemSkill; readonly weak: boolean }
   | { readonly kind: 'won' }
   | { readonly kind: 'lost' };
 
@@ -168,12 +271,12 @@ export function golemComboBonus(combo: number): number {
   return 1 + Math.min(50, Math.max(0, combo - 1)) / 100;
 }
 
-export function weakPointMs(agility: number): number {
-  return Math.round(WEAK_POINT_MS * (1 + agilityBonus(agility)));
+export function weakPointMs(agility: number, guardian: Guardian = guardianFor(1)): number {
+  return Math.round(WEAK_POINT_MS * guardian.weakTime * (1 + agilityBonus(agility)));
 }
 
-export function staggerMs(agility: number): number {
-  return Math.round(STAGGER_MS * (1 + agilityBonus(agility) / 2));
+export function staggerMs(agility: number, guardian: Guardian = guardianFor(1)): number {
+  return Math.round(STAGGER_MS * guardian.staggerTime * (1 + agilityBonus(agility) / 2));
 }
 
 export function poisonTick(strength: number): number {
@@ -184,9 +287,10 @@ export function poisonTick(strength: number): number {
 function nextWeakPoint(state: GolemState, from: number): GolemState {
   const [value, rng] = roll(state.rng);
   const last = state.weak?.rune ?? -1;
-  let rune = Math.floor(value * (GOLEM_RUNES - (last >= 0 ? 1 : 0)));
+  const spots = state.plan.guardian.spots;
+  let rune = Math.floor(value * (spots - (last >= 0 ? 1 : 0)));
   if (last >= 0 && rune >= last) rune += 1;
-  let until = from + weakPointMs(state.tuning.agility);
+  let until = from + weakPointMs(state.tuning.agility, state.plan.guardian);
   // a frozen guardian keeps its weak point until the frost is over
   if (state.frost && from < state.frost.until) until = Math.max(until, state.frost.until + 300);
   return { ...state, rng, weak: { rune, from, until } };
@@ -215,6 +319,7 @@ export function startGolemLevel(
     lantern: Math.min(LANTERN_MAX, Math.max(0, lantern)),
     poison: null,
     frost: null,
+    regrowAt: now + REGROW_TICK_MS,
     frozenBankMs: 0,
     frostUsed: false,
     sparkReadyAt: 0,
@@ -268,12 +373,12 @@ function withLantern(state: GolemState, gain: number): GolemState {
 }
 
 function frostTimes(state: GolemState, now: number): number {
-  return isFrozen(state, now) ? FROST_SHIELD_TIMES : 1;
+  return isFrozen(state, now) ? FROST_SHIELD_TIMES * (state.frost?.times ?? 1) : 1;
 }
 
 /** The shield gives way: the guardian is open, longer if it is frozen. */
 function breakShield(state: GolemState, now: number, events: GolemEvent[]): GolemState {
-  let until = now + staggerMs(state.tuning.agility);
+  let until = now + staggerMs(state.tuning.agility, state.plan.guardian);
   if (state.frost && now < state.frost.until) until += state.frost.until - now;
   events.push({ kind: 'shieldBroken' });
   return withLantern(
@@ -302,7 +407,7 @@ export function golemAdvance(state: GolemState, now: number): GolemStep {
   // poison ticks, through the shield
   while (s.poison && s.poison.nextAt <= now && s.poison.nextAt <= s.poison.until) {
     const at = s.poison.nextAt;
-    const amount = poisonTick(s.tuning.strength);
+    const amount = poisonTick(s.tuning.strength) * s.poison.times;
     events.push({ kind: 'poison', amount });
     const nextAt = at + POISON_TICK_MS;
     s = {
@@ -315,6 +420,23 @@ export function golemAdvance(state: GolemState, now: number): GolemStep {
   }
   if (s.poison && now >= s.poison.until && s.poison.nextAt > s.poison.until)
     s = { ...s, poison: null };
+
+  // a regrowing guardian left alone (and not poisoned) grows its life back
+  const regrow = s.plan.guardian.regrow;
+  for (let guard = 0; guard < 200 && s.regrowAt <= now; guard++) {
+    const at = s.regrowAt;
+    const alone = at - s.lastHitAt >= REGROW_IDLE_MS;
+    const poisoned = s.poison !== null && at < s.poison.until;
+    if (regrow > 0 && alone && !poisoned && s.hp < s.plan.maxHp) {
+      const amount = Math.min(
+        s.plan.maxHp - s.hp,
+        Math.max(1, Math.round((s.plan.maxHp * regrow * REGROW_TICK_MS) / 1000)),
+      );
+      events.push({ kind: 'heal', amount });
+      s = { ...s, hp: s.hp + amount };
+    }
+    s = { ...s, regrowAt: at + REGROW_TICK_MS };
+  }
 
   // the shield grows back after the stagger
   if (s.brokenUntil !== null && now >= s.brokenUntil) {
@@ -369,7 +491,7 @@ export function golemTap(state: GolemState, now: number, onWeakPoint = false): G
     events.push({ kind: 'hit', amount, crit, shielded: false });
     s = { ...s, rng, hp: s.hp - amount };
   } else {
-    const through = Math.max(1, Math.round(base * TAP_THROUGH_SHIELD));
+    const through = Math.max(1, Math.round(base * s.plan.guardian.through));
     const onShield = Math.max(1, Math.round(base * TAP_ON_SHIELD * frostTimes(s, now)));
     events.push({ kind: 'hit', amount: through, crit: false, shielded: true });
     events.push({ kind: 'shieldHit', amount: onShield, weakPoint: false });
@@ -386,8 +508,10 @@ export function golemCast(state: GolemState, skill: GolemSkill, now: number): Go
   const events: GolemEvent[] = [...advanced.events];
   if (!canCast(s, skill, now)) return { state: s, events };
   s = { ...s, lantern: s.lantern - SKILL_COST[skill] };
-  events.push({ kind: 'cast', skill });
-  const base = tapBase(s.tuning.strength);
+  const weak = s.plan.guardian.weakness === skill;
+  const times = weak ? WEAKNESS_TIMES : 1;
+  events.push({ kind: 'cast', skill, weak });
+  const base = tapBase(s.tuning.strength) * times;
 
   if (skill === 'spark') {
     s = { ...s, sparkReadyAt: now + SPARK_LOCK_MS };
@@ -403,10 +527,10 @@ export function golemCast(state: GolemState, skill: GolemSkill, now: number): Go
     }
   } else if (skill === 'elixir') {
     const nextAt = s.poison && now < s.poison.until ? s.poison.nextAt : now + POISON_TICK_MS;
-    s = { ...s, poison: { until: now + POISON_MS, nextAt } };
+    s = { ...s, poison: { until: now + POISON_MS, nextAt, times } };
   } else {
     const bank = s.frost ? s.frozenBankMs + (s.frost.until - s.frost.from) : s.frozenBankMs;
-    const frost = { from: now, until: now + FROST_MS };
+    const frost = { from: now, until: now + FROST_MS, times };
     s = { ...s, frozenBankMs: bank, frost, frostUsed: true };
     if (s.brokenUntil !== null && now < s.brokenUntil) {
       s = { ...s, brokenUntil: s.brokenUntil + FROST_MS };

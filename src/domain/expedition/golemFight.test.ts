@@ -5,7 +5,6 @@ import {
   CRIT_TIMES,
   FROST_MS,
   GOLEM_COMBO_MS,
-  GOLEM_RUNES,
   golemAdvance,
   golemCast,
   golemComboBonus,
@@ -15,12 +14,16 @@ import {
   golemRunStars,
   golemTap,
   golemTimeLeft,
+  guardianFor,
+  GUARDIANS,
   isBroken,
   isFrozen,
   LANTERN_MAX,
   litWeakPoint,
   POISON_MS,
   POISON_TICK_MS,
+  REGROW_IDLE_MS,
+  REGROW_TICK_MS,
   poisonTick,
   SKILL_COST,
   staggerMs,
@@ -62,11 +65,25 @@ function kinds(step: GolemStep): GolemEvent['kind'][] {
 
 describe('Mszysty Strażnik – levels', () => {
   it('starts like the mock-up and grows every level', () => {
-    assert.deepEqual(golemLevel(1), { level: 1, maxHp: 450, maxShield: 120, durationMs: 30_000 });
+    const first = golemLevel(1);
+    assert.equal(first.guardian.id, 'golem');
+    assert.deepEqual([first.maxHp, first.maxShield, first.durationMs], [450, 120, 30_000]);
     const second = golemLevel(2);
-    assert.equal(second.maxHp, 675);
-    assert.equal(second.maxShield, 162);
+    assert.equal(second.guardian.id, 'mushroom');
+    assert.equal(second.maxHp, Math.round(450 * 1.5 * 0.9));
+    assert.equal(second.maxShield, Math.round(120 * 1.35 * 0.9));
     assert.ok(golemLevel(6).maxHp > golemLevel(5).maxHp);
+  });
+
+  it('brings a new guardian every level, then the same five again, stronger', () => {
+    const order = [1, 2, 3, 4, 5, 6, 10].map((level) => guardianFor(level).id);
+    assert.deepEqual(order, ['golem', 'mushroom', 'beetle', 'forge', 'dragon', 'golem', 'dragon']);
+    assert.ok(golemLevel(6).maxHp > golemLevel(1).maxHp * 7);
+    // every guardian but the first is weak to a spell
+    assert.deepEqual(
+      GUARDIANS.map((guardian) => guardian.weakness),
+      [null, 'elixir', 'spark', 'frost', 'spark'],
+    );
   });
 
   it('opens with a full shield and a weak point on one of the runes', () => {
@@ -74,7 +91,7 @@ describe('Mszysty Strażnik – levels', () => {
     assert.equal(s.hp, 450);
     assert.equal(s.shield, 120);
     assert.ok(s.weak);
-    assert.ok(s.weak.rune >= 0 && s.weak.rune < GOLEM_RUNES);
+    assert.ok(s.weak.rune >= 0 && s.weak.rune < guardianFor(1).spots);
     assert.equal(litWeakPoint(s, T0), null, 'it lights up a moment after the start');
     assert.ok(litWeakPoint(s, T0 + 700));
   });
@@ -311,5 +328,71 @@ describe('Mszysty Strażnik – the end of a level', () => {
     const next = startGolemLevel(2, TUNING, 7, T0, 55);
     assert.equal(next.lantern, 55);
     assert.equal(next.hp, golemLevel(2).maxHp);
+  });
+});
+
+describe('Mszysty Strażnik – the other guardians', () => {
+  it('Grzybowy troll regrows when left alone, and poison stops it', () => {
+    const level = startGolemLevel(2, TUNING, 3, T0, 100);
+    const hurt = { ...level, hp: level.plan.maxHp - 200, lastHitAt: T0 };
+    // within the pause after a hit it does not regrow yet
+    const early = golemAdvance(hurt, T0 + REGROW_IDLE_MS - 100);
+    assert.equal(early.state.hp, hurt.hp);
+    const later = golemAdvance(hurt, T0 + REGROW_IDLE_MS + 3 * REGROW_TICK_MS);
+    const heals = later.events.filter((e) => e.kind === 'heal');
+    assert.ok(heals.length >= 3);
+    assert.ok(later.state.hp > hurt.hp);
+    assert.ok(later.state.hp <= level.plan.maxHp);
+    // poisoned, it only loses life
+    const poisoned = golemCast(hurt, 'elixir', T0 + 10).state;
+    const after = golemAdvance(poisoned, T0 + 4000);
+    assert.equal(after.events.filter((e) => e.kind === 'heal').length, 0);
+    assert.ok(after.state.hp < hurt.hp);
+  });
+
+  it('a weakness doubles the spell: Eliksir against the troll', () => {
+    const troll = startGolemLevel(2, TUNING, 3, T0, 100);
+    const cast = golemCast(troll, 'elixir', T0 + 10);
+    const event = cast.events.find((e) => e.kind === 'cast');
+    assert.ok(event?.kind === 'cast' && event.weak);
+    const tick = golemAdvance(cast.state, T0 + 10 + POISON_TICK_MS).events.find(
+      (e) => e.kind === 'poison',
+    );
+    assert.ok(tick?.kind === 'poison');
+    assert.equal(tick.amount, poisonTick(10) * 2);
+    // the golem has no weakness
+    const golemCastEvent = golemCast(fresh(1, 100), 'elixir', T0 + 10).events[0];
+    assert.ok(golemCastEvent?.kind === 'cast' && !golemCastEvent.weak);
+  });
+
+  it('Kryształowy żuk: a tougher shield, a tenth of a tap through it, Iskra twice as strong', () => {
+    const beetle = startGolemLevel(3, TUNING, 3, T0, 100);
+    assert.equal(beetle.plan.guardian.id, 'beetle');
+    const tap = golemTap(beetle, T0 + 100);
+    const hit = tap.events[0];
+    assert.ok(hit?.kind === 'hit' && hit.shielded);
+    assert.equal(hit.amount, Math.round(tapBase(10) * 0.1));
+    const spark = golemCast(beetle, 'spark', T0 + 100).events.find((e) => e.kind === 'spark');
+    assert.ok(spark?.kind === 'spark');
+    assert.equal(spark.amount, Math.round(tapBase(10) * 2 * 8));
+  });
+
+  it('Kuźniany golem: its shield is back sooner, Mróz cracks it four times as hard', () => {
+    const forge = startGolemLevel(4, TUNING, 3, T0, 100);
+    assert.ok(staggerMs(0, forge.plan.guardian) < staggerMs(0));
+    const frozen = golemCast(forge, 'frost', T0 + 100).state;
+    const at = T0 + 900;
+    const lit = litWeakPoint(frozen, at);
+    assert.ok(lit);
+    const hit = golemTap(frozen, at, true).events.find((e) => e.kind === 'shieldHit');
+    assert.ok(hit?.kind === 'shieldHit');
+    assert.equal(hit.amount, Math.round(tapBase(10) * 3 * 4));
+  });
+
+  it('Drzewny smok: more life, and its weak point jumps sooner', () => {
+    const dragon = golemLevel(5);
+    assert.equal(dragon.guardian.id, 'dragon');
+    assert.equal(dragon.maxHp, Math.round(450 * 1.5 ** 4 * 1.2));
+    assert.ok(weakPointMs(0, dragon.guardian) < weakPointMs(0));
   });
 });
