@@ -45,6 +45,7 @@ import {
 } from './EventRooms';
 import styles from './Expedition.module.css';
 import { GuardianFight, QuickFightGame } from './FightGame';
+import { GolemFight } from './GolemFight';
 import { LockGame } from './LockGame';
 import { ItemCard, RARITY_CLASS } from './Loot';
 import { MirrorsGame } from './MirrorsGame';
@@ -98,6 +99,7 @@ type RoomId =
   | 'sphinx'
   | 'elite'
   | 'guardian'
+  | 'golem'
   | 'goldRush'
   | 'vault'
   | 'shrine'
@@ -293,6 +295,26 @@ const ROOMS: readonly TestRoom[] = [
             gold: won ? ([0, 25, 35, 50][stars] ?? 25) : 0,
             summary: won ? pl.lab.fight.wonIn(seconds) : pl.lab.fight.guardianLeft,
           })
+        }
+      />
+    ),
+  },
+  {
+    id: 'golem',
+    group: 'fight',
+    emoji: '🗿',
+    usesKey: true,
+    usesAgility: true,
+    usesStrength: true,
+    stashes: guardianStashes,
+    play: ({ seed, strength, agility, effects, onDone }) => (
+      <GolemFight
+        seed={seed}
+        strength={strength}
+        agility={agility}
+        comboMs={effects.comboMs}
+        onDone={({ stars, gold, levelsWon }) =>
+          onDone({ stars, gold, summary: pl.lab.golem.summary(levelsWon) })
         }
       />
     ),

@@ -1,0 +1,1135 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
+import {
+  canCast,
+  GOLEM_SKILLS,
+  golemAdvance,
+  golemCast,
+  golemLevel,
+  golemLevelGold,
+  golemLevelStars,
+  golemRunStars,
+  golemTap,
+  golemTimeLeft,
+  isBroken,
+  isFrozen,
+  isPoisoned,
+  LANTERN_MAX,
+  litWeakPoint,
+  SKILL_COST,
+  startGolemLevel,
+  type GolemEvent,
+  type GolemSkill,
+  type GolemState,
+} from '../../domain/expedition/golemFight';
+import type { Stars } from '../../domain/expedition/rooms';
+import { pl } from '../../i18n/pl';
+import { cx } from '../../ui/cx';
+import { CHEST, GOLEM_ART as ART, onGolem, RUNES } from './golemArt';
+import styles from './GolemFight.module.css';
+
+/*
+ * Mszysty Strażnik on the whole screen, after the player's mock-up: the dungeon, the monster on
+ * its floor, the life and shield bars over its head, the crosshair jumping between its runes,
+ * and the cream panel below with the title, the combo, the three spells and the lantern's power.
+ * The fight itself is golemFight.ts; this file draws it and adds the juice: numbers, stone chips,
+ * ice shards, the spark's flight, the "TARCZA ZŁAMANA!" banner, shakes and flashes.
+ */
+
+export interface GolemRunResult {
+  readonly stars: Stars;
+  readonly gold: number;
+  readonly levelsWon: number;
+}
+
+type Phase = 'intro' | 'fight' | 'won' | 'lost';
+
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+interface Layout {
+  readonly w: number;
+  readonly h: number;
+  readonly golem: Box;
+  readonly bars: Box;
+  /** 1 on a 390 px wide screen: sizes of numbers and bits follow it. */
+  readonly unit: number;
+}
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+type FxKind =
+  'num' | 'chip' | 'shard' | 'burst' | 'banner' | 'slime' | 'ring' | 'bubble' | 'spark' | 'twinkle';
+
+interface Fx {
+  readonly id: number;
+  readonly kind: FxKind;
+  /** Game time it shows up (later for what a spark does when it lands), and how long it lives. */
+  readonly at: number;
+  readonly ttl: number;
+  readonly style: CSSProperties;
+  readonly className?: string;
+  readonly url?: string;
+  readonly text?: string;
+  readonly sub?: string;
+}
+
+/** The panel's rounded top covers this much of the dungeon. */
+const OVERLAP = 26;
+const HUD_H = 66;
+const FLIGHT_MS = 380;
+/** How long the end of a level plays before its card. */
+const WON_PAUSE_MS = 1300;
+const LOST_PAUSE_MS = 900;
+
+function layoutFor(w: number, h: number): Layout {
+  const unit = Math.min(1.3, Math.max(0.8, w / 390));
+  const barsW = Math.min(w * 0.62, 300);
+  const barsH =
+    barsW * (ART.hpBar.h / ART.hpBar.w) + 3 + barsW * (ART.shieldBar.h / ART.shieldBar.w);
+  const ratio = ART.golem.w / ART.golem.h;
+  const room = Math.max(160, h - OVERLAP - HUD_H - barsH - 10);
+  const gw = Math.min(w * 0.9, room * ratio);
+  const gh = gw / ratio;
+  const gx = (w - gw) / 2;
+  const gy = h - OVERLAP + 6 - gh;
+  const barsY = Math.max(HUD_H - 4, gy - barsH - 2);
+  return {
+    w,
+    h,
+    unit,
+    golem: { x: gx, y: gy, w: gw, h: gh },
+    bars: { x: (w - barsW) / 2, y: barsY, w: barsW, h: barsH },
+  };
+}
+
+function randomIn(min: number, max: number): number {
+  return min + Math.random() * (max - min);
+}
+
+function pickOne<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)] as T;
+}
+
+function percent(value: number): string {
+  return `${(value * 100).toFixed(3)}%`;
+}
+
+/** Text with a thick dark outline under a coloured (or gradient) fill. */
+function Outlined({ text, className }: { readonly text: string; readonly className?: string }) {
+  return (
+    <span className={cx(styles.outlined, className)}>
+      <span className={styles.ink} aria-hidden="true">
+        {text}
+      </span>
+      <span className={styles.fill}>{text}</span>
+    </span>
+  );
+}
+
+export function GolemFight({
+  seed,
+  strength,
+  agility,
+  comboMs,
+  onDone,
+}: {
+  readonly seed: number;
+  readonly strength: number;
+  readonly agility: number;
+  readonly comboMs: number;
+  readonly onDone: (result: GolemRunResult) => void;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const golemRef = useRef<HTMLDivElement>(null);
+  const flashRef = useRef<HTMLDivElement>(null);
+  const primaryRef = useRef<HTMLButtonElement>(null);
+  const skillRefs = useRef<Record<GolemSkill, HTMLButtonElement | null>>({
+    spark: null,
+    elixir: null,
+    frost: null,
+  });
+  const [layout, setLayout] = useState<Layout | null>(null);
+  const layoutRef = useRef<Layout | null>(null);
+  const [phase, setPhase] = useState<Phase>('intro');
+  const phaseRef = useRef<Phase>('intro');
+  const [level, setLevel] = useState(1);
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  const [announcement, setAnnouncement] = useState('');
+  const [, render] = useReducer((n: number) => n + 1, 0);
+  const tuning = useRef({ strength, agility, comboMs });
+  tuning.current = { strength, agility, comboMs };
+  const game = useRef<GolemState | null>(null);
+  const run = useRef({ levelsWon: 0, gold: 0, lantern: 0, lastStars: 0 as Stars, lastGold: 0 });
+  const fxList = useRef<Fx[]>([]);
+  const nextFx = useRef(1);
+  const clock = useRef<{ pausedAt: number | null; pausedTotal: number }>({
+    pausedAt: null,
+    pausedTotal: 0,
+  });
+  const endAt = useRef<number | null>(null);
+  const brokenFrom = useRef(0);
+  const finished = useRef(false);
+
+  const gameNow = () => (clock.current.pausedAt ?? performance.now()) - clock.current.pausedTotal;
+
+  const changePhase = (next: Phase) => {
+    phaseRef.current = next;
+    setPhase(next);
+  };
+
+  const setPausedBoth = (value: boolean) => {
+    if (value === pausedRef.current) return;
+    if (value) clock.current.pausedAt = performance.now();
+    else if (clock.current.pausedAt !== null) {
+      clock.current.pausedTotal += performance.now() - clock.current.pausedAt;
+      clock.current.pausedAt = null;
+    }
+    pausedRef.current = value;
+    setPaused(value);
+  };
+
+  // ---- layout ------------------------------------------------------------------------------
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const update = () => {
+      const next = layoutFor(stage.clientWidth, stage.clientHeight);
+      layoutRef.current = next;
+      setLayout(next);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
+
+  // ---- effects -----------------------------------------------------------------------------
+  const spawn = ({ delay, ...fx }: Omit<Fx, 'id' | 'at'> & { readonly delay: number }) => {
+    fxList.current.push({ ...fx, id: nextFx.current++, at: gameNow() + delay });
+  };
+
+  const golemPoint = (fraction: Point): Point => {
+    const L = layoutRef.current;
+    if (!L) return { x: 0, y: 0 };
+    return { x: L.golem.x + fraction.x * L.golem.w, y: L.golem.y + fraction.y * L.golem.h };
+  };
+
+  const unit = () => layoutRef.current?.unit ?? 1;
+
+  const number = (at: Point, text: string, variant: string, delay = 0, sub?: string) => {
+    const u = unit();
+    spawn({
+      kind: 'num',
+      ttl: variant === 'crit' || variant === 'sparkCrit' ? 1100 : 850,
+      delay,
+      className: styles[variant],
+      text,
+      sub,
+      style: {
+        left: at.x + randomIn(-10, 10) * u,
+        top: at.y - 8 * u,
+        ['--u' as string]: u,
+        ['--dx' as string]: `${randomIn(-18, 18) * u}px`,
+      },
+    });
+  };
+
+  const bits = (at: Point, count: number, kind: 'chip' | 'shard', reach: number, delay = 0) => {
+    const u = unit();
+    for (let i = 0; i < count; i++) {
+      const art =
+        kind === 'chip'
+          ? pickOne(ART.chips)
+          : Math.random() < 0.12
+            ? pickOne(ART.mushrooms)
+            : pickOne(ART.shards);
+      const angle = randomIn(0, Math.PI * 2);
+      const distance = randomIn(0.45, 1) * reach * u;
+      const size = (kind === 'chip' ? randomIn(0.32, 0.5) : randomIn(0.3, 0.52)) * u;
+      spawn({
+        kind,
+        ttl: kind === 'chip' ? 650 : 950,
+        delay,
+        url: art.url,
+        style: {
+          left: at.x,
+          top: at.y,
+          width: art.w * size,
+          ['--dx' as string]: `${Math.cos(angle) * distance}px`,
+          ['--dy' as string]: `${Math.sin(angle) * distance * 0.8 - 14 * u}px`,
+          ['--fall' as string]: `${randomIn(30, 70) * u}px`,
+          ['--rot' as string]: `${randomIn(-260, 260)}deg`,
+        },
+      });
+    }
+  };
+
+  const burst = (at: Point, size: number, delay = 0) => {
+    spawn({
+      kind: 'burst',
+      ttl: 480,
+      delay,
+      url: ART.burst.url,
+      style: {
+        left: at.x,
+        top: at.y,
+        width: size * unit(),
+        ['--rot' as string]: `${randomIn(0, 360)}deg`,
+      },
+    });
+  };
+
+  const ring = (at: Point, size: number, className: string, delay = 0) => {
+    spawn({
+      kind: 'ring',
+      ttl: 520,
+      delay,
+      className,
+      style: { left: at.x, top: at.y, width: size * unit(), height: size * unit() },
+    });
+  };
+
+  const shake = (strength: 'small' | 'medium' | 'big', delay = 0) => {
+    const stage = stageRef.current;
+    if (!stage || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const d = { small: 3, medium: 6, big: 11 }[strength];
+    stage.animate(
+      [
+        { transform: 'translate(0, 0)' },
+        { transform: `translate(${-d}px, ${d * 0.6}px)` },
+        { transform: `translate(${d * 0.8}px, ${-d * 0.5}px)` },
+        { transform: `translate(${-d * 0.5}px, ${-d * 0.3}px)` },
+        { transform: `translate(${d * 0.3}px, ${d * 0.2}px)` },
+        { transform: 'translate(0, 0)' },
+      ],
+      { duration: strength === 'big' ? 420 : 260, delay, easing: 'ease-out' },
+    );
+  };
+
+  const hitGolem = (delay = 0, strong = false) => {
+    golemRef.current?.animate(
+      [
+        { transform: 'translateY(0) scale(1, 1)' },
+        { transform: 'translateY(3px) scale(1.012, 0.985)' },
+        { transform: 'translateY(0) scale(1, 1)' },
+      ],
+      { duration: 130, delay, easing: 'ease-out' },
+    );
+    // only the big hits flash: under fast taps a flash on each one would bleach the monster
+    if (strong) {
+      flashRef.current?.animate([{ opacity: 0.32 }, { opacity: 0 }], {
+        duration: 140,
+        delay,
+        easing: 'ease-out',
+      });
+    }
+  };
+
+  const say = (text: string) => setAnnouncement(text);
+
+  /** What the fight did, drawn. `at` is where it happened (the tap, the weak point). */
+  const show = (events: readonly GolemEvent[], at: Point | null, delay: number) => {
+    const L = layoutRef.current;
+    if (!L) return;
+    const chest = golemPoint(CHEST);
+    const where = at ?? chest;
+    for (const event of events) {
+      switch (event.kind) {
+        case 'hit':
+          if (event.shielded) {
+            number(where, `-${event.amount}`, 'steel', delay);
+            ring(where, 54, styles.shieldRing ?? '', delay);
+            bits(where, 1, 'chip', 50, delay);
+          } else if (event.crit) {
+            number(where, `-${event.amount}`, 'crit', delay, pl.lab.golem.crit);
+            burst(where, 120, delay);
+            bits(where, 3, 'chip', 80, delay);
+            spawn({
+              kind: 'twinkle',
+              ttl: 700,
+              delay,
+              url: ART.twinkle.url,
+              style: {
+                left: where.x + 34 * unit(),
+                top: where.y - 46 * unit(),
+                width: 30 * unit(),
+              },
+            });
+            shake('small', delay);
+          } else {
+            number(where, `-${event.amount}`, 'normal', delay);
+            bits(where, 2, 'chip', 60, delay);
+            ring(where, 46, styles.hitRing ?? '', delay);
+          }
+          hitGolem(delay, event.crit);
+          break;
+        case 'shieldHit':
+          if (event.weakPoint) {
+            number(where, `-${event.amount}`, 'shield', delay);
+            burst(where, 150, delay);
+            bits(where, 3, 'shard', 70, delay);
+            hitGolem(delay, true);
+          }
+          break;
+        case 'shieldBroken':
+          brokenFrom.current = gameNow() + delay;
+          spawn({
+            kind: 'banner',
+            ttl: 1500,
+            delay,
+            url: ART.banner.url,
+            style: {
+              left: L.golem.x + L.golem.w * 0.5,
+              top: L.golem.y + L.golem.h * 0.3,
+              width: Math.min(L.w * 0.66, 330),
+            },
+          });
+          bits(chest, 16, 'shard', 190, delay);
+          ring(chest, L.golem.w * 0.9, styles.breakRing ?? '', delay);
+          shake('big', delay);
+          say(pl.lab.golem.announce.shieldBroken);
+          break;
+        case 'shieldBack':
+          ring(chest, L.golem.w * 1.05, styles.backRing ?? '', delay);
+          say(pl.lab.golem.announce.shieldBack);
+          break;
+        case 'poison': {
+          const spot = golemPoint({ x: randomIn(0.3, 0.68), y: randomIn(0.25, 0.55) });
+          number(spot, `-${event.amount}`, 'poison', delay);
+          for (let i = 0; i < 3; i++) {
+            spawn({
+              kind: 'bubble',
+              ttl: 900,
+              delay: delay + i * 90,
+              style: {
+                left: spot.x + randomIn(-22, 22) * unit(),
+                top: spot.y + randomIn(-6, 16) * unit(),
+                width: randomIn(6, 12) * unit(),
+                ['--rise' as string]: `${randomIn(40, 80) * unit()}px`,
+              },
+            });
+          }
+          break;
+        }
+        case 'spark':
+          if (event.onShield) number(where, `-${event.amount}`, 'sparkShield', delay);
+          else number(where, `-${event.amount}`, 'sparkCrit', delay, pl.lab.golem.crit);
+          bits(where, 5, event.onShield ? 'shard' : 'chip', 110, delay);
+          shake('medium', delay);
+          hitGolem(delay, true);
+          break;
+        case 'cast':
+          if (event.skill === 'elixir') {
+            spawn({
+              kind: 'slime',
+              ttl: 1300,
+              delay,
+              url: ART.slime.url,
+              style: {
+                left: chest.x + 6 * unit(),
+                top: chest.y - 8 * unit(),
+                width: ART.slime.w * 0.42 * unit(),
+              },
+            });
+            say(pl.lab.golem.announce.poisoned);
+          } else if (event.skill === 'frost') {
+            bits(chest, 12, 'shard', 170, delay);
+            ring(chest, L.golem.w * 1.1, styles.frostRing ?? '', delay);
+            say(pl.lab.golem.announce.frozen);
+          }
+          break;
+        case 'won':
+          bits(chest, 18, 'chip', 200, delay);
+          bits(golemPoint({ x: 0.5, y: 0.7 }), 10, 'chip', 160, delay + 200);
+          shake('big', delay);
+          endAt.current = gameNow() + delay + WON_PAUSE_MS;
+          break;
+        case 'lost':
+          shake('medium', delay);
+          endAt.current = gameNow() + delay + LOST_PAUSE_MS;
+          break;
+      }
+    }
+  };
+
+  const flySpark = (from: Point, to: Point) => {
+    const [hx, hy] = ART.spark.head;
+    const [tx, ty] = ART.spark.tail;
+    const art = Math.hypot(hx - tx, hy - ty);
+    const screen = Math.hypot(to.x - from.x, to.y - from.y);
+    const scale = Math.max(0.2, screen / art);
+    const angle = Math.atan2(to.y - from.y, to.x - from.x) - Math.atan2(hy - ty, hx - tx);
+    spawn({
+      kind: 'spark',
+      ttl: FLIGHT_MS + 420,
+      delay: 0,
+      url: ART.spark.url,
+      style: {
+        left: from.x - tx * scale,
+        top: from.y - ty * scale,
+        width: ART.spark.w * scale,
+        height: ART.spark.h * scale,
+        transformOrigin: `${tx * scale}px ${ty * scale}px`,
+        transform: `rotate(${angle}rad)`,
+        ['--tx' as string]: `${tx * scale}px`,
+        ['--ty' as string]: `${ty * scale}px`,
+        ['--r' as string]: `${(art + 260) * scale}px`,
+        ['--flight' as string]: `${FLIGHT_MS}ms`,
+      },
+    });
+  };
+
+  // ---- the end of a level ------------------------------------------------------------------
+  const endLevel = () => {
+    const g = game.current;
+    if (!g?.result) return;
+    if (g.result.won) {
+      const stars = golemLevelStars(g.result, g.plan);
+      const gold = golemLevelGold(g.plan.level, stars);
+      run.current = {
+        levelsWon: run.current.levelsWon + 1,
+        gold: run.current.gold + gold,
+        lantern: g.lantern,
+        lastStars: stars,
+        lastGold: gold,
+      };
+      changePhase('won');
+    } else {
+      changePhase('lost');
+    }
+  };
+
+  const finish = () => {
+    if (finished.current) return;
+    finished.current = true;
+    onDone({
+      stars: golemRunStars(run.current.levelsWon),
+      gold: run.current.gold,
+      levelsWon: run.current.levelsWon,
+    });
+  };
+
+  const begin = () => {
+    fxList.current = [];
+    endAt.current = null;
+    game.current = startGolemLevel(
+      level,
+      tuning.current,
+      (seed + level * 7919) >>> 0,
+      gameNow(),
+      run.current.lantern,
+    );
+    changePhase('fight');
+  };
+
+  const nextLevel = () => {
+    game.current = null;
+    setLevel((before) => before + 1);
+    changePhase('intro');
+  };
+
+  // ---- the frame loop ----------------------------------------------------------------------
+  useEffect(() => {
+    if (phase !== 'fight' || paused) return;
+    let frame = requestAnimationFrame(function tick() {
+      const now = gameNow();
+      const g = game.current;
+      if (g && !g.result) {
+        const step = golemAdvance(g, now);
+        game.current = step.state;
+        if (step.events.length > 0) show(step.events, null, 0);
+      }
+      if (endAt.current !== null && now >= endAt.current) {
+        endAt.current = null;
+        endLevel();
+      }
+      fxList.current = fxList.current.filter((fx) => now - fx.at < fx.ttl);
+      render();
+      frame = requestAnimationFrame(tick);
+    });
+    // the loop reads everything else through refs
+    return () => cancelAnimationFrame(frame);
+  }, [phase, paused]);
+
+  // a hidden page pauses the fight
+  useEffect(() => {
+    const onHide = () => {
+      if (document.hidden && phaseRef.current === 'fight') setPausedBoth(true);
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, []);
+
+  // the card's main button takes the focus (Enter plays on)
+  useEffect(() => {
+    if (phase !== 'fight' || paused) primaryRef.current?.focus({ preventScroll: true });
+  }, [phase, paused]);
+
+  // ---- input -------------------------------------------------------------------------------
+  const canAct = () => phaseRef.current === 'fight' && !pausedRef.current && !game.current?.result;
+
+  const tap = (at: Point, onWeakPoint: boolean) => {
+    const g = game.current;
+    if (!g || !canAct()) return;
+    const step = golemTap(g, gameNow(), onWeakPoint);
+    game.current = step.state;
+    show(step.events, at, 0);
+    render();
+  };
+
+  const rootPoint = (clientX: number, clientY: number): Point => {
+    const rect = rootRef.current?.getBoundingClientRect();
+    return { x: clientX - (rect?.left ?? 0), y: clientY - (rect?.top ?? 0) };
+  };
+
+  const onStagePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button > 0) return;
+    const L = layoutRef.current;
+    if (!L || !canAct()) return;
+    const at = rootPoint(event.clientX, event.clientY);
+    if (!onGolem((at.x - L.golem.x) / L.golem.w, (at.y - L.golem.y) / L.golem.h)) return;
+    event.preventDefault();
+    tap(at, false);
+  };
+
+  const onWeakPointDown = (event: PointerEvent<HTMLButtonElement>, center: Point) => {
+    event.stopPropagation();
+    event.preventDefault();
+    tap(center, true);
+  };
+
+  const cast = (skill: GolemSkill) => {
+    const g = game.current;
+    if (!g || !canAct()) return;
+    const now = gameNow();
+    const button = skillRefs.current[skill];
+    if (!canCast(g, skill, now)) {
+      button?.animate(
+        [
+          { transform: 'translateX(0)' },
+          { transform: 'translateX(-4px)' },
+          { transform: 'translateX(4px)' },
+          { transform: 'translateX(0)' },
+        ],
+        { duration: 220 },
+      );
+      return;
+    }
+    const lit = litWeakPoint(g, now);
+    const target =
+      skill === 'spark' && lit ? golemPoint(RUNES[lit.rune] ?? CHEST) : golemPoint(CHEST);
+    const step = golemCast(g, skill, now);
+    game.current = step.state;
+    if (skill === 'spark' && button) {
+      const rect = button.getBoundingClientRect();
+      flySpark(rootPoint(rect.left + rect.width * 0.36, rect.top + rect.height * 0.34), target);
+      show(step.events, target, FLIGHT_MS);
+    } else {
+      show(step.events, target, 0);
+    }
+    render();
+  };
+
+  // keys: space hits, 1–3 cast, Escape pauses
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' || event.key === 'p' || event.key === 'P') {
+        if (phaseRef.current !== 'fight' || game.current?.result) return;
+        event.preventDefault();
+        setPausedBoth(!pausedRef.current);
+        return;
+      }
+      if (!canAct() || event.repeat) return;
+      const skill = { '1': 'spark', '2': 'elixir', '3': 'frost' }[event.key] as
+        GolemSkill | undefined;
+      if (skill) {
+        event.preventDefault();
+        cast(skill);
+      } else if (event.key === ' ' && !(event.target instanceof HTMLButtonElement)) {
+        event.preventDefault();
+        const g = game.current;
+        const lit = g ? litWeakPoint(g, gameNow()) : null;
+        if (lit) tap(golemPoint(RUNES[lit.rune] ?? CHEST), true);
+        else tap(golemPoint({ x: randomIn(0.3, 0.62), y: randomIn(0.3, 0.6) }), false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    // the handlers read the fight through refs, so the first ones do for good
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // ---- drawing -----------------------------------------------------------------------------
+  const now = gameNow();
+  const g = game.current;
+  const plan = g?.plan ?? golemLevel(level);
+  const hp = g?.hp ?? plan.maxHp;
+  const timeLeft = g ? golemTimeLeft(g, now) : plan.durationMs;
+  const seconds = Math.ceil(timeLeft / 1000);
+  const broken = g ? isBroken(g, now) : false;
+  const frozen = g ? isFrozen(g, now) : false;
+  const poisoned = g ? isPoisoned(g, now) : false;
+  const won = g?.result?.won === true;
+  const lit = g && phase === 'fight' ? litWeakPoint(g, now) : null;
+  const combo = g && now - g.lastHitAt <= 1200 ? g.combo : 0;
+  const lantern = g?.lantern ?? run.current.lantern;
+  const lanternShare = lantern / LANTERN_MAX;
+  const shieldShare = !g
+    ? 1
+    : broken && g.brokenUntil !== null
+      ? Math.min(1, Math.max(0, (now - brokenFrom.current) / (g.brokenUntil - brokenFrom.current)))
+      : Math.max(0, g.shield) / plan.maxShield;
+
+  const L = layout;
+  const glowW = L ? L.golem.w / (1 - 2 * ART.glow.padX) : 0;
+  const glowH = L ? L.golem.h / (1 - 2 * ART.glow.padY) : 0;
+  const weakSize = L ? Math.min(84, Math.max(56, L.golem.w * 0.2)) : 60;
+  const ringC = 2 * Math.PI * 24;
+  const lowTime = seconds <= 8 && phase === 'fight' && !g?.result;
+
+  const hpInner = ART.hpBar.inner;
+  const shInner = ART.shieldBar.inner;
+  const lnInner = ART.lantern.bar.inner;
+  const innerStyle = (
+    inner: readonly number[],
+    w: number,
+    h: number,
+    share: number,
+  ): CSSProperties => {
+    const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = inner;
+    return {
+      left: percent(x0 / w),
+      top: percent(y0 / h),
+      width: percent(((x1 - x0 + 1) / w) * Math.max(0, Math.min(1, share))),
+      height: percent((y1 - y0 + 1) / h),
+    };
+  };
+
+  const lanternText = pl.lab.golem.lantern(Math.floor(lantern));
+  const shareForText = Math.max(0.001, lanternShare);
+
+  const card = (children: ReactNode) => (
+    <div className={styles.cardLayer}>
+      <div className={styles.card} role="dialog" aria-modal="false">
+        {children}
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      ref={rootRef}
+      className={cx(styles.screen, paused && styles.paused)}
+      onContextMenu={(event) => event.preventDefault()}
+    >
+      <div
+        ref={stageRef}
+        className={cx(styles.stage, frozen && styles.stageFrozen)}
+        style={{
+          backgroundImage: `url(${ART.dungeon})`,
+          backgroundSize: L ? `${Math.round(Math.max(L.w, L.h * 0.7))}px auto` : undefined,
+        }}
+        onPointerDown={onStagePointerDown}
+      >
+        <div className={styles.vault} aria-hidden="true" />
+        {L && (
+          <>
+            <div
+              key={level}
+              className={cx(styles.golemBox, broken && styles.open, won && styles.crumble)}
+              style={{ left: L.golem.x, top: L.golem.y, width: L.golem.w, height: L.golem.h }}
+              role="img"
+              aria-label={pl.lab.golem.monster}
+            >
+              <img
+                className={cx(styles.glow, (!g || (!broken && !won)) && styles.glowOn)}
+                src={ART.glow.url}
+                alt=""
+                draggable={false}
+                style={{
+                  width: glowW,
+                  height: glowH,
+                  left: -(glowW - L.golem.w) / 2,
+                  top: -(glowH - L.golem.h) / 2,
+                }}
+              />
+              <div className={styles.shadow} />
+              <div ref={golemRef} className={styles.golemHit}>
+                <div
+                  className={styles.golemBody}
+                  style={{ ['--golem' as string]: `url(${ART.golem.url})` }}
+                >
+                  <img className={styles.golemImg} src={ART.golem.url} alt="" draggable={false} />
+                  <div className={cx(styles.tint, styles.drained, broken && styles.tintOn)} />
+                  <div className={cx(styles.tint, styles.poisonTint, poisoned && styles.tintOn)} />
+                  <div className={cx(styles.tint, styles.frostTint, frozen && styles.tintOn)} />
+                  <div ref={flashRef} className={cx(styles.tint, styles.flash)} />
+                </div>
+              </div>
+            </div>
+
+            {lit && (
+              <button
+                key={lit.from}
+                type="button"
+                className={styles.weak}
+                aria-label={pl.lab.golem.weakPoint}
+                style={{
+                  left: L.golem.x + (RUNES[lit.rune]?.x ?? CHEST.x) * L.golem.w,
+                  top: L.golem.y + (RUNES[lit.rune]?.y ?? CHEST.y) * L.golem.h,
+                  width: weakSize,
+                  height: weakSize,
+                  ['--life' as string]: `${Math.max(300, lit.until - lit.from)}ms`,
+                }}
+                onPointerDown={(event) =>
+                  onWeakPointDown(event, golemPoint(RUNES[lit.rune] ?? CHEST))
+                }
+                onClick={(event) => {
+                  // a click without a pointer (a screen reader, the keyboard) hits it too
+                  if (event.detail === 0) tap(golemPoint(RUNES[lit.rune] ?? CHEST), true);
+                }}
+              >
+                <img src={ART.crosshair} alt="" draggable={false} />
+              </button>
+            )}
+
+            <div
+              className={styles.bars}
+              style={{ left: L.bars.x, top: L.bars.y, width: L.bars.w }}
+              aria-hidden={phase === 'intro'}
+            >
+              <div
+                className={styles.hpBar}
+                style={{ backgroundImage: `url(${ART.hpBar.url})` }}
+                role="meter"
+                aria-valuemin={0}
+                aria-valuemax={plan.maxHp}
+                aria-valuenow={Math.max(0, hp)}
+                aria-label={pl.lab.golem.lifeLabel(Math.max(0, hp), plan.maxHp)}
+              >
+                <div
+                  className={styles.hpGhost}
+                  style={innerStyle(hpInner, ART.hpBar.w, ART.hpBar.h, hp / plan.maxHp)}
+                />
+                <div
+                  className={styles.hpFill}
+                  style={{
+                    ...innerStyle(hpInner, ART.hpBar.w, ART.hpBar.h, hp / plan.maxHp),
+                    backgroundImage: `url(${ART.hpBar.fill})`,
+                  }}
+                />
+                <span className={styles.hpText}>
+                  {pl.lab.golem.life(Math.max(0, hp), plan.maxHp)}
+                </span>
+              </div>
+              <div
+                className={styles.shieldBar}
+                style={{ backgroundImage: `url(${ART.shieldBar.url})` }}
+                role="meter"
+                aria-valuemin={0}
+                aria-valuemax={plan.maxShield}
+                aria-valuenow={broken ? 0 : Math.max(0, g?.shield ?? plan.maxShield)}
+                aria-label={pl.lab.golem.shieldLabel(
+                  broken ? 0 : Math.max(0, g?.shield ?? plan.maxShield),
+                  plan.maxShield,
+                )}
+              >
+                <div
+                  className={cx(styles.shieldFill, broken && styles.regrow)}
+                  style={{
+                    ...innerStyle(shInner, ART.shieldBar.w, ART.shieldBar.h, shieldShare),
+                    backgroundImage: broken ? undefined : `url(${ART.shieldBar.fill})`,
+                  }}
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        <div className={styles.hud}>
+          <div
+            className={cx(styles.timer, lowTime && styles.timerLow, frozen && styles.timerFrozen)}
+            role="timer"
+            aria-label={
+              frozen ? pl.lab.golem.frozenLabel(seconds) : pl.lab.golem.timeLabel(seconds)
+            }
+          >
+            <svg viewBox="0 0 56 56" aria-hidden="true">
+              <circle className={styles.timerTrack} cx="28" cy="28" r="24" />
+              <circle
+                className={styles.timerArc}
+                cx="28"
+                cy="28"
+                r="24"
+                strokeDasharray={ringC}
+                strokeDashoffset={ringC * (1 - timeLeft / plan.durationMs)}
+              />
+            </svg>
+            <span>{frozen ? '❄' : seconds}</span>
+          </div>
+          <button
+            type="button"
+            className={cx(styles.pill, styles.pause)}
+            onClick={() => phase === 'fight' && !g?.result && setPausedBoth(!paused)}
+            disabled={phase !== 'fight'}
+            aria-label={pl.lab.golem.pause}
+          >
+            <span className={styles.pauseIcon} aria-hidden="true" />
+          </button>
+          <div className={styles.hudGap} />
+          <div
+            className={cx(styles.pill, styles.gold)}
+            aria-label={pl.lab.golem.goldLabel(run.current.gold)}
+          >
+            <span aria-hidden="true">🪙</span> {run.current.gold}
+          </div>
+        </div>
+        <div className={cx(styles.frostEdge, frozen && styles.frostEdgeOn)} aria-hidden="true" />
+      </div>
+
+      <div className={styles.panel}>
+        <div className={styles.head}>
+          <div>
+            <p className={styles.kicker}>{pl.lab.golem.kicker(level)}</p>
+            <h2 className={styles.title}>{pl.lab.golem.name}</h2>
+          </div>
+          <div
+            key={combo >= 2 ? combo : 'off'}
+            className={cx(styles.combo, combo >= 2 && styles.comboOn)}
+            style={{ backgroundImage: `url(${ART.combo.url})` }}
+            aria-hidden={combo < 2}
+          >
+            <span className={styles.comboText}>{pl.lab.golem.combo(Math.max(2, combo))}</span>
+          </div>
+        </div>
+
+        <div className={styles.skills}>
+          {GOLEM_SKILLS.map((skill) => {
+            const ready = g ? canCast(g, skill, now) : false;
+            const used = skill === 'frost' && g?.frostUsed === true && !frozen;
+            const active =
+              (skill === 'elixir' && poisoned && g?.poison ? (g.poison.until - now) / 6000 : 0) ||
+              (skill === 'frost' && frozen && g?.frost ? (g.frost.until - now) / 5000 : 0);
+            return (
+              <button
+                key={skill}
+                ref={(element) => {
+                  skillRefs.current[skill] = element;
+                }}
+                type="button"
+                className={cx(
+                  styles.skill,
+                  ready && phase === 'fight' && styles.skillReady,
+                  !ready && styles.skillLocked,
+                  used && styles.skillUsed,
+                )}
+                style={{ backgroundImage: `url(${ART.skills[skill]})` }}
+                aria-label={pl.lab.golem.skillHelp[skill]}
+                aria-disabled={!ready}
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  cast(skill);
+                }}
+                onClick={(event) => {
+                  if (event.detail === 0) cast(skill);
+                }}
+              >
+                <span className={styles.cost}>
+                  {used ? pl.lab.golem.used : pl.lab.golem.cost(SKILL_COST[skill])}
+                </span>
+                {active > 0 && (
+                  <span className={styles.active}>
+                    <span style={{ width: percent(Math.min(1, active)) }} />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          className={cx(styles.lantern, lantern >= SKILL_COST.spark && styles.lanternLit)}
+          role="meter"
+          aria-valuemin={0}
+          aria-valuemax={LANTERN_MAX}
+          aria-valuenow={Math.floor(lantern)}
+          aria-label={lanternText}
+        >
+          <img className={styles.lanternTrack} src={ART.lantern.bar.url} alt="" draggable={false} />
+          <span
+            className={styles.lanternTextLight}
+            style={innerStyle(lnInner, ART.lantern.bar.w, ART.lantern.bar.h, 1)}
+            aria-hidden="true"
+          >
+            {lanternText}
+          </span>
+          <div
+            className={styles.lanternFill}
+            style={{
+              ...innerStyle(lnInner, ART.lantern.bar.w, ART.lantern.bar.h, lanternShare),
+              backgroundImage: `url(${ART.lantern.fill.url})`,
+            }}
+          >
+            <span
+              className={styles.lanternTextDark}
+              style={{ width: `calc(100% / ${shareForText})` }}
+              aria-hidden="true"
+            >
+              {lanternText}
+            </span>
+          </div>
+          <img
+            className={styles.lanternIcon}
+            src={ART.lantern.icon.url}
+            alt=""
+            draggable={false}
+            style={{
+              left: percent(ART.lantern.icon.x / ART.lantern.bar.w),
+              top: percent(ART.lantern.icon.y / ART.lantern.bar.h),
+              width: percent(ART.lantern.icon.w / ART.lantern.bar.w),
+            }}
+          />
+        </div>
+      </div>
+
+      <div className={styles.fxLayer} aria-hidden="true">
+        {fxList.current.map((fx) => {
+          if (now < fx.at) return null;
+          const style = fx.style;
+          switch (fx.kind) {
+            case 'num':
+              return (
+                <div key={fx.id} className={cx(styles.num, fx.className)} style={style}>
+                  <Outlined text={fx.text ?? ''} className={styles.numMain} />
+                  {fx.sub && <Outlined text={fx.sub} className={styles.numSub} />}
+                </div>
+              );
+            case 'ring':
+            case 'bubble':
+              return (
+                <div key={fx.id} className={cx(styles[fx.kind], fx.className)} style={style} />
+              );
+            case 'spark':
+              return (
+                <div key={fx.id} className={styles.spark} style={style}>
+                  <img src={fx.url} alt="" draggable={false} />
+                </div>
+              );
+            case 'chip':
+            case 'shard':
+              return (
+                <div key={fx.id} className={styles.flyX} style={style}>
+                  <div className={styles.flyY}>
+                    <img className={styles.bit} src={fx.url} alt="" draggable={false} />
+                  </div>
+                </div>
+              );
+            default:
+              return (
+                <img
+                  key={fx.id}
+                  className={styles[fx.kind]}
+                  src={fx.url}
+                  alt=""
+                  draggable={false}
+                  style={style}
+                />
+              );
+          }
+        })}
+      </div>
+
+      <p className={styles.srOnly} aria-live="polite">
+        {announcement}
+      </p>
+
+      {phase === 'intro' &&
+        card(
+          <>
+            <p className={styles.cardKicker}>{pl.lab.golem.kicker(level)}</p>
+            <h3 className={styles.cardTitle}>{pl.lab.golem.intro.title(level)}</h3>
+            <p className={styles.cardStats}>
+              {pl.lab.golem.intro.stats(plan.maxHp, Math.round(plan.durationMs / 1000))}
+            </p>
+            <p className={styles.cardText}>
+              {pl.lab.golem.intro.tips[(level - 1) % pl.lab.golem.intro.tips.length]}
+            </p>
+            <button ref={primaryRef} type="button" className={styles.primary} onClick={begin}>
+              {pl.lab.golem.intro.go}
+            </button>
+          </>,
+        )}
+
+      {phase === 'won' &&
+        card(
+          <>
+            <h3 className={styles.cardTitle}>{pl.lab.golem.won.title}</h3>
+            <p className={styles.cardStars} aria-label={pl.lab.starsLabel(run.current.lastStars)}>
+              {[1, 2, 3].map((star) => (
+                <span key={star} className={star <= run.current.lastStars ? styles.starOn : ''}>
+                  ★
+                </span>
+              ))}
+            </p>
+            <p className={styles.cardGold}>{pl.lab.golem.won.gold(run.current.lastGold)}</p>
+            <button ref={primaryRef} type="button" className={styles.primary} onClick={nextLevel}>
+              {pl.lab.golem.won.next(level + 1)}
+            </button>
+            <button type="button" className={styles.secondary} onClick={finish}>
+              {pl.lab.golem.won.take(run.current.gold)}
+            </button>
+          </>,
+        )}
+
+      {phase === 'lost' &&
+        card(
+          <>
+            <h3 className={styles.cardTitle}>{pl.lab.golem.lost.title}</h3>
+            <p className={styles.cardText}>{pl.lab.golem.lost.text}</p>
+            <p className={styles.cardStats}>
+              {pl.lab.golem.lost.summary(run.current.levelsWon, run.current.gold)}
+            </p>
+            <button ref={primaryRef} type="button" className={styles.primary} onClick={finish}>
+              {pl.lab.golem.lost.end}
+            </button>
+          </>,
+        )}
+
+      {paused &&
+        phase === 'fight' &&
+        card(
+          <>
+            <h3 className={styles.cardTitle}>{pl.lab.golem.paused.title}</h3>
+            <button
+              ref={primaryRef}
+              type="button"
+              className={styles.primary}
+              onClick={() => setPausedBoth(false)}
+            >
+              {pl.lab.golem.paused.resume}
+            </button>
+            <button type="button" className={styles.secondary} onClick={finish}>
+              {pl.lab.golem.paused.flee}
+            </button>
+          </>,
+        )}
+    </div>
+  );
+}
