@@ -268,7 +268,14 @@ function layoutFor(w: number, h: number, art: GuardianArt): Layout {
       w: w * 0.8,
       h: Math.max(110 * unit, floorY - top - 20 * unit),
     },
-    search: { x: w * 0.07, y: below + 6, w: w * 0.86, h: visible - 30 * unit - below - 6 },
+    // the hidden light: in the open dungeon, never under the life bars or the move's chip (its
+    // glimmer would not show there)
+    search: {
+      x: w * 0.07,
+      y: barsY + barsH + 40 * unit,
+      w: w * 0.86,
+      h: Math.max(100 * unit, visible - 30 * unit - (barsY + barsH + 40 * unit)),
+    },
   };
 }
 
@@ -1055,14 +1062,8 @@ export function GolemFight({
               style: { left: where.x, top: where.y, width: 150 * unit() },
             });
             number(where, pl.lab.golem.fx.light, 'light', delay);
-          } else {
-            number(
-              { x: L.w / 2, y: L.bars.y + L.bars.h + 70 * unit() },
-              pl.lab.golem.fx.lightBack,
-              'stopped',
-              delay,
-            );
           }
+          // not found, the dark just lifts by itself, and the turn bar goes on
           say(pl.lab.golem.announce.light);
           break;
         case 'won':

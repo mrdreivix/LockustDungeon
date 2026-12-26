@@ -749,7 +749,7 @@ const lab = {
         'Gdy tarcza pęknie, strażnik jest odsłonięty przez kilka sekund: każde kliknięcie bije w pełni, wpadają krytyki ×3, a combo rośnie.',
         'Co poziom inny strażnik: Mszysty Strażnik, Grzybowy troll (odrasta, słabość: Eliksir), Kryształowy żuk (pancerz, słabość: Iskra), Kuźniany golem (tarcza wraca szybciej, słabość: Mróz) i Drzewny smok (prastary, słabość: Iskra). Potem wracają, silniejsi. Czar, na który strażnik jest słaby, działa podwójnie.',
         `Trafienia ładują Moc Latarni. Iskra (${SKILL_COST.spark}%) kruszy tarczę albo trafia krytycznie, Eliksir (${SKILL_COST.elixir}%) truje przez tarczę, a Mróz (${SKILL_COST.frost}%, raz na poziom) zatrzymuje czas na 5 s i podwaja obrażenia tarczy.`,
-        'Strażnicy oddają. Turbo atak przerwiesz, rysując palcem runę po świecących punktach (albo Mrozem). Leczenie zatrzymasz, zbijając kule, zanim do niego wrócą. Kryształy z serii odbijasz, stukając w złoty krąg na posadzce, gdy kryształ do niego doleci (idealnie w czas to kontra). W mroku latarnia i czary gasną, a słaby punkt się chowa: stukaj po ekranie, aż znajdziesz ukryte światło. Gdy obronisz się w całości, ruch kończy się od razu i zaczyna się następna tura.',
+        'Strażnicy oddają. Turbo atak przerwiesz, rysując palcem runę po świecących punktach (albo Mrozem). Leczenie zatrzymasz, zbijając kule, zanim do niego wrócą. Kryształy z serii odbijasz, stukając w złoty krąg na posadzce, gdy kryształ do niego doleci (idealnie w czas to kontra). W mroku latarnia i czary gasną, a słaby punkt się chowa: stukaj po lochu, aż znajdziesz ukryte światło (jeśli go nie znajdziesz, wróci samo po około 10–12 sekundach). Gdy obronisz się w całości, ruch kończy się od razu i zaczyna się następna tura.',
         'Pasek tur u góry: w złotym medalionie TERAZ jest tura, która trwa, i ciemnieje jak zegar, gdy się kończy. Następne tury jadą w lewo i każda dojeżdża do medalionu wtedy, gdy się zaczyna, a plakietka mówi, za ile sekund. Miecz to Twój atak, reszta to ruchy strażnika, a znak zapytania to ruch, którego jeszcze nie znasz.',
         'Każdy poziom trwa 30 sekund. Turbo atak, który trafi, zabiera z zegara 5 sekund (w kolejnych rundach 6 i 7), a każdy przepuszczony kryształ 2 sekundy. Po wygranej idziesz dalej albo zabierasz łup. Gwiazdki są za 1, 3 i 5 poziomów.',
         'Pełna Moc Latarni (100%) to Blask Latarni: stuknij latarnię, a tarcza pęknie od razu i strażnik dostanie potężny cios. Zużywa całą moc.',
@@ -992,7 +992,6 @@ const lab = {
       counter: 'KONTRA!',
       early: 'Za wcześnie',
       light: 'ŚWIATŁO!',
-      lightBack: 'Światło wróciło',
       timeLost: (seconds: number) => `−${seconds.toLocaleString('pl-PL')} s`,
     },
     /** The turn bar over the fight. */
