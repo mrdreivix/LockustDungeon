@@ -19,6 +19,8 @@ export interface SpriteSound {
   readonly pan?: number;
   /** 0…1 */
   readonly volume?: number;
+  /** Playback speed: above 1 higher and shorter, below 1 lower and longer. */
+  readonly rate?: number;
 }
 
 export interface SpriteLoop {
@@ -82,6 +84,7 @@ export function createSoundSprite<Name extends string>(
     const cut = cuts[name];
     const source = context.createBufferSource();
     source.buffer = buffer;
+    source.playbackRate.value = sound.rate ?? 1;
     const { nodes } = wire(context, source, sound);
     source.onended = () => nodes.forEach((node) => node.disconnect());
     source.start(0, cut.start, cut.duration);
@@ -126,6 +129,7 @@ export function createSoundSprite<Name extends string>(
         source.loop = true;
         source.loopStart = cut.start;
         source.loopEnd = cut.start + cut.duration;
+        source.playbackRate.value = sound.rate ?? 1;
         const wired = wire(context, source, { ...sound, volume: 0 });
         const now = context.currentTime;
         wired.gain.gain.setValueAtTime(0, now);

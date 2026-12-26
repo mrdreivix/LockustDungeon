@@ -749,7 +749,8 @@ const lab = {
         'Co poziom inny strażnik: Mszysty Strażnik, Grzybowy troll (odrasta, słabość: Eliksir), Kryształowy żuk (pancerz, słabość: Iskra), Kuźniany golem (tarcza wraca szybciej, słabość: Mróz) i Drzewny smok (prastary, słabość: Iskra). Potem wracają, silniejsi. Czar, na który strażnik jest słaby, działa podwójnie.',
         `Trafienia ładują Moc Latarni. Iskra (${SKILL_COST.spark}%) kruszy tarczę albo trafia krytycznie, Eliksir (${SKILL_COST.elixir}%) truje przez tarczę, a Mróz (${SKILL_COST.frost}%, raz na poziom) zatrzymuje czas na 5 s i podwaja obrażenia tarczy.`,
         'Każdy poziom trwa 30 sekund, a strażnicy mają coraz więcej życia i mocniejszą tarczę. Po wygranej idziesz dalej albo zabierasz łup. Gwiazdki są za 1, 3 i 5 poziomów.',
-        'Siła to obrażenia kliknięcia, zwinność wydłuża słaby punkt i odsłonięcie. Na komputerze spacja bije, klawisze 1–3 rzucają czary, a Esc to pauza.',
+        'Pełna Moc Latarni (100%) to Blask Latarni: stuknij latarnię, a tarcza pęknie od razu i strażnik dostanie potężny cios. Zużywa całą moc.',
+        'Siła to obrażenia kliknięcia, zwinność wydłuża słaby punkt i odsłonięcie. Na komputerze spacja bije, klawisze 1–3 rzucają czary, 4 uwalnia Blask, a Esc to pauza.',
       ],
       keyHint: 'Klucz nie zmienia walki – rzadszy daje lepszą skrzynię strażnika.',
     },
@@ -935,6 +936,10 @@ const lab = {
     weakness: (skill: string) => `Słabość: ${skill} ×2`,
     weakBadge: '×2',
     weakHit: 'Słabość! ×2',
+    unleash: 'Uwolnij Blask!',
+    unleashHelp:
+      'Moc Latarni pełna – stuknij, żeby uwolnić Blask Latarni: tarcza pęka, a strażnik dostaje potężny cios (klawisz 4)',
+    unleashSub: 'BLASK!',
     heal: (amount: number) => `+${amount}`,
     monster: (name: string) => `${name} – klikaj, żeby go bić`,
     life: (hp: number, max: number) => `${hp} / ${max}`,
@@ -964,6 +969,7 @@ const lab = {
       shieldBack: 'Tarcza wróciła.',
       frozen: 'Mróz! Czas stanął.',
       poisoned: 'Trucizna działa.',
+      unleash: 'Blask Latarni!',
     },
     intro: {
       title: (level: number) => `Poziom ${level}`,
