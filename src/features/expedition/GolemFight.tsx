@@ -1061,7 +1061,14 @@ export function GolemFight({
               url: ART.runeNode.url,
               style: { left: where.x, top: where.y, width: 150 * unit() },
             });
-            number(where, pl.lab.golem.fx.light, 'light', delay);
+            // the big word stays on the screen even when the light hid near its edge
+            const edge = 110 * unit();
+            number(
+              { x: Math.min(Math.max(where.x, edge), L.w - edge), y: where.y },
+              pl.lab.golem.fx.light,
+              'light',
+              delay,
+            );
           }
           // not found, the dark just lifts by itself, and the turn bar goes on
           say(pl.lab.golem.announce.light);
