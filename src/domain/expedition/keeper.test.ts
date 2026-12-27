@@ -8,14 +8,13 @@ import {
   GUARDIANS,
   KEEPER,
   KEEPER_FIGHT_MS,
-  KEEPER_FIRST_MOVE_MS,
   KEEPER_HOLD_SHARE,
   KEEPER_HP,
-  KEEPER_MOVE_GAP_MS,
+  KEEPER_MOVES_AT,
   keeperLevel,
+  LESSON_GAP_MS,
   lessonHolds,
   litWeakPoint,
-  MOVE_AFTER_STAGGER_MS,
   startGolemFight,
   type GolemState,
   type GolemStep,
@@ -37,15 +36,24 @@ function keeper(tuning: GolemTuning = TUNING): GolemState {
   return startGolemFight(keeperLevel(), tuning, 7, T0);
 }
 
-/** Time alone, in 50 ms steps from `from`, until the keeper begins a move. */
-function untilMove(state: GolemState, from: number): { state: GolemState; at: number } {
+/** His life down to a share of it (as if the player had hit him that much). */
+function downTo(state: GolemState, share: number): GolemState {
+  return { ...state, hp: Math.round(state.plan.maxHp * share) };
+}
+
+/** Time alone, in 50 ms steps from `from`, until he begins a move (null: none by `limit`). */
+function untilMove(
+  state: GolemState,
+  from: number,
+  limit = 60_000,
+): { state: GolemState; at: number } | null {
   let s = state;
-  for (let at = from; at < from + 60_000; at += 50) {
+  for (let at = from; at < from + limit; at += 50) {
     const step = golemAdvance(s, at);
     s = step.state;
     if (kinds(step).includes('move')) return { state: s, at };
   }
-  throw new Error('no move');
+  return null;
 }
 
 /** Time alone until the move going on is over (nobody stops any of it). */
@@ -66,38 +74,51 @@ describe('Klucznik – the keeper in the cellar', () => {
     assert.equal(golemLevel(1).lesson, null);
   });
 
-  it('has more life and more time than a level, and his moves come closer together', () => {
+  it('has much more life and time than a level', () => {
     const plan = keeperLevel();
     assert.equal(plan.guardian, KEEPER);
     assert.equal(plan.maxHp, KEEPER_HP);
     assert.equal(plan.durationMs, KEEPER_FIGHT_MS);
-    assert.ok(plan.maxHp > golemLevel(1).maxHp && plan.durationMs > golemLevel(1).durationMs);
+    assert.ok(plan.maxHp > 5 * golemLevel(1).maxHp && plan.durationMs > golemLevel(1).durationMs);
     assert.equal(plan.maxShield, golemLevel(1).maxShield);
     assert.deepEqual(plan.lesson, {
-      moves: 4,
+      at: [0.8, 0.6, 0.4, 0.2],
       holdHp: Math.round(KEEPER_HP * KEEPER_HOLD_SHARE),
     });
-    const first = untilMove(keeper(), T0);
-    assert.equal(first.at, T0 + KEEPER_FIRST_MOVE_MS);
-    assert.ok(KEEPER_FIRST_MOVE_MS < golemLevel(1).firstMoveMs);
-    const over = untilMoveDone(first.state, first.at + 50);
-    assert.equal(over.state.nextMoveAt, over.at + KEEPER_MOVE_GAP_MS);
-    assert.ok(KEEPER_MOVE_GAP_MS < golemLevel(1).moveGapMs);
   });
 
-  it('shows every kind of move once, in the lesson’s order, then from the first again', () => {
+  it('makes no moves with time alone: they come with the life he loses', () => {
+    assert.equal(untilMove(keeper(), T0, 100_000), null);
+    // a fifth of his life gone: his first move
+    const first = untilMove(downTo(keeper(), 0.8), T0);
+    assert.equal(first?.state.move?.kind, 'turbo');
+    // not before a moment of the fight has passed
+    assert.equal(first?.at, T0 + LESSON_GAP_MS);
+    // a little less than that: still nothing
+    assert.equal(untilMove(downTo(keeper(), 0.81), T0, 30_000), null);
+  });
+
+  it('shows every kind of move once, each at its share of his life, in the lesson’s order', () => {
     assert.deepEqual(guardianMoves('keeper', 1), ['turbo', 'heal', 'volley', 'dark']);
     let s = keeper();
     let at = T0;
     const seen: MoveKind[] = [];
-    for (let move = 0; move < 5; move++) {
-      const started = untilMove(s, at);
+    for (const share of KEEPER_MOVES_AT) {
+      // above the share nothing comes …
+      assert.equal(untilMove(downTo(s, share + 0.02), at, 5000), null);
+      // … at it, the next move
+      const started = untilMove(downTo(s, share), at);
+      assert.ok(started);
       seen.push(started.state.move?.kind ?? 'turbo');
       const over = untilMoveDone(started.state, started.at + 50);
+      // the next one waits for its own share
+      assert.equal(over.state.nextMoveAt, Infinity);
       s = over.state;
       at = over.at + 50;
     }
-    assert.deepEqual(seen, ['turbo', 'heal', 'volley', 'dark', 'turbo']);
+    assert.deepEqual(seen, ['turbo', 'heal', 'volley', 'dark']);
+    // after the last one, no more moves however low his life
+    assert.equal(untilMove(downTo(s, 0.15), at, 60_000), null);
   });
 
   it('keeps his last life until he has shown all his moves and the last one is over', () => {
@@ -105,7 +126,7 @@ describe('Klucznik – the keeper in the cellar', () => {
     const hold = plan.lesson?.holdHp ?? 0;
     let s = keeper(MIGHTY);
     let at = T0 + 100;
-    // blows that would take ten times his life: he stays standing on his last life
+    // blows that would take his life many times over: he stays standing on his last life
     for (let tap = 0; tap < 40; tap++, at += 60) {
       const step = golemTap(s, at, false);
       assert.ok(!kinds(step).includes('won'));
@@ -113,11 +134,16 @@ describe('Klucznik – the keeper in the cellar', () => {
     }
     assert.equal(s.hp, hold);
     assert.ok(lessonHolds(s));
-    // he goes through his moves (the player stops none of them)
-    for (let move = 0; move < 4; move++) {
-      const started = untilMove(s, at);
-      assert.ok(lessonHolds(started.state));
-      const over = untilMoveDone(started.state, started.at + 50);
+    // down so low, his moves come one after another (the player stops none of them, but keeps
+    // him down to his last life; the first ones may have come while he was being hit)
+    for (let guard = 0; guard < 10 && (s.movesMade < 4 || s.move); guard++) {
+      if (!s.move) {
+        const started = untilMove(downTo(s, KEEPER_HOLD_SHARE), at);
+        assert.ok(started && lessonHolds(started.state));
+        s = started.state;
+        at = started.at + 50;
+      }
+      const over = untilMoveDone(s, at);
       s = over.state;
       at = over.at + 50;
       // healing orbs may give him back some of his life, never above the whole of it
@@ -141,17 +167,12 @@ describe('Klucznik – the keeper in the cellar', () => {
     // the player breaks his shield again and again, as fast as it comes back
     let s = keeper(MIGHTY);
     const starts: number[] = [];
-    for (let at = T0 + 100; at < T0 + 60_000 && starts.length < 4; at += 50) {
+    for (let at = T0 + 100; at < T0 + 90_000 && starts.length < 4; at += 50) {
       const step = golemTap(s, at, litWeakPointAt(s, at));
       s = step.state;
       if (kinds(step).includes('move')) starts.push(at);
-      // nobody stops his moves: they end by themselves
     }
     assert.equal(starts.length, 4);
-    // each comes on time, though he is stunned then (at most the moment a guardian gathers
-    // itself after its shield is back)
-    assert.ok((starts[0] ?? 0) - T0 <= KEEPER_FIRST_MOVE_MS + MOVE_AFTER_STAGGER_MS + 50);
-    assert.ok((starts[3] ?? 0) - T0 < 60_000);
     // a guardian of the lands, stunned the same way, puts its moves off
     let g = startGolemFight(golemLevel(1), MIGHTY, 7, T0);
     let moved = false;
@@ -175,12 +196,48 @@ describe('Klucznik – the keeper in the cellar', () => {
     assert.equal(s.movesMade, 0);
   });
 
-  it('the turn bar shows his next move, the ones after it are a surprise', () => {
-    const turns = golemTurns(keeper(), T0);
-    assert.equal(turns.kind, 'attack');
+  it('the turn bar measures the player’s turn in his life, and ends with the last move', () => {
+    const fresh = golemTurns(keeper(), T0);
+    assert.equal(fresh.kind, 'attack');
+    assert.equal(fresh.until, Infinity);
+    assert.deepEqual(fresh.life, { done: 0, at: 0.8 });
     assert.deepEqual(
-      turns.next.map((turn) => (turn.hidden ? '?' : turn.kind)),
+      fresh.next.map((turn) => (turn.hidden ? '?' : turn.kind)),
       ['turbo', 'attack', '?', 'attack', '?'],
     );
+    // half of the way to his first move
+    assert.equal(golemTurns(downTo(keeper(), 0.9), T0).life?.done, 0.5);
+    // during a move the turn is one of time
+    const started = untilMove(downTo(keeper(), 0.8), T0);
+    assert.ok(started);
+    const during = golemTurns(started.state, started.at);
+    assert.equal(during.kind, 'turbo');
+    assert.equal(during.life, null);
+    assert.ok(Number.isFinite(during.until));
+    // after it, the way to the next share starts from his first one
+    const over = untilMoveDone(started.state, started.at + 50);
+    const after = golemTurns(downTo(over.state, 0.7), over.at);
+    assert.equal(after.life?.at, 0.6);
+    assert.ok(Math.abs((after.life?.done ?? 0) - 0.5) < 1e-9);
+    // his last turns: the dark, then the player's, and nothing after it
+    let s = over.state;
+    let at = over.at + 50;
+    for (const share of KEEPER_MOVES_AT.slice(1)) {
+      const next = untilMove(downTo(s, share), at);
+      assert.ok(next);
+      if (share === 0.2) {
+        assert.deepEqual(
+          golemTurns(next.state, next.at).next.map((turn) => turn.kind),
+          ['attack'],
+        );
+      }
+      const done = untilMoveDone(next.state, next.at + 50);
+      s = done.state;
+      at = done.at + 50;
+    }
+    const last = golemTurns(s, at);
+    assert.equal(last.kind, 'attack');
+    assert.deepEqual(last.next, []);
+    assert.equal(last.life, null);
   });
 });

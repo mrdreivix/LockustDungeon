@@ -14,7 +14,8 @@ import styles from './TurnBar.module.css';
  * stopped all of a move) lets the next one catch up quickly, and one that gets longer (a stunned
  * guardian's move waits) sends the rings back a little. The guardian's moves after its next one
  * are question marks; they turn round to show themselves when their time comes nearer. The next
- * turn carries a badge: in how many seconds it begins.
+ * turn carries a badge: in how many seconds it begins — or, for a teaching guardian whose moves
+ * come with its life, at what share of its life (the ride then follows the life taken).
  */
 
 const ART = GOLEM_ART.turns;
@@ -75,6 +76,7 @@ interface Item {
 }
 
 function share(turns: Turns, now: number): number {
+  if (turns.life) return turns.life.done;
   if (!Number.isFinite(turns.until)) return 0;
   return Math.max(0, Math.min(1, (now - turns.from) / Math.max(1, turns.until - turns.from)));
 }
@@ -170,8 +172,13 @@ export function TurnBar({
   });
 
   const ride = rideOf(state.q) + state.lag;
-  const timed = Number.isFinite(turns.until);
-  const secondsLeft = timed && !over ? Math.max(0, Math.ceil((turns.until - now) / 1000)) : null;
+  const timed = Number.isFinite(turns.until) || turns.life !== null;
+  const secondsLeft =
+    Number.isFinite(turns.until) && !over
+      ? Math.max(0, Math.ceil((turns.until - now) / 1000))
+      : null;
+  // a turn measured in the guardian's life: its next move comes at this share of it (in %)
+  const lifeAt = turns.life && !over ? Math.round(turns.life.at * 100) : null;
   const leaving =
     state.leaving && now - state.leaving.at < LEAVE_MS && now >= state.leaving.at
       ? state.leaving
@@ -183,6 +190,7 @@ export function TurnBar({
     name(turns.kind, false),
     secondsLeft,
     turns.next.map((turn) => name(turn.kind, turn.hidden)),
+    lifeAt,
   );
 
   const upcoming = (r: number): Item | null => {
@@ -326,6 +334,22 @@ export function TurnBar({
           }}
         >
           {pl.lab.golem.turns.badge(secondsLeft)}
+        </span>
+      )}
+      {next && lifeAt !== null && (
+        <span
+          className={cx(
+            styles.badge,
+            styles.badgeLife,
+            (turns.life?.done ?? 0) >= 0.85 && styles.badgeSoon,
+          )}
+          style={{
+            left: percent((along(XS, next.pos, true) + along(RS, next.pos) * 0.78) / ART.w),
+            top: percent((along(YS, next.pos) - along(RS, next.pos) * 0.82) / ART.h),
+            zIndex: LAYER.badge,
+          }}
+        >
+          {pl.lab.golem.turns.lifeBadge(lifeAt)}
         </span>
       )}
     </div>

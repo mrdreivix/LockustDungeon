@@ -139,6 +139,11 @@
   transform: translate(-50%, -50%);
 }
 
+.badgeLife {
+  border-color: #f08a7a;
+  background: linear-gradient(#6a2236, #3c1020);
+}
+
 .badgeSoon {
   border-color: #ffd98a;
   background: linear-gradient(#b5542a, #7a2c16);
