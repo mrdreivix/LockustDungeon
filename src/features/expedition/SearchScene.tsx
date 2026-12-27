@@ -25,7 +25,10 @@ import { LootPile, type Taking } from './Stashes';
  * into the backpack. More things to dig through, in more rooms, are entries in sceneArt.ts.
  */
 
-/** The puff of dust plays this long; the pile swaps when it is thickest (its fourth frame). */
+/**
+ * The puff of dust plays this long; the pile swaps when it is thickest (its fourth frame), seen
+ * through the dust.
+ */
 const DUST_MS = 720;
 const SWAP_MS = 240;
 /** Taps closer than this to the last one do nothing (quick digging, but no storm of dust). */
@@ -210,9 +213,12 @@ function Dig({
           />
         ))}
       </span>
-      {puffs.map((puff) => (
-        <span key={puff.id} className={styles.puff} aria-hidden="true">
+      {/* all the puffs in one see-through layer: quick taps pile puffs up, but the thing still
+          shows through them as much as through one */}
+      <span className={styles.dustLayer} aria-hidden="true">
+        {puffs.map((puff) => (
           <span
+            key={puff.id}
             className={styles.dust}
             style={{
               backgroundImage: `url(${DUST.url})`,
@@ -220,6 +226,10 @@ function Dig({
               animationDuration: `${DUST_MS}ms`,
             }}
           />
+        ))}
+      </span>
+      {puffs.map((puff) => (
+        <span key={puff.id} className={styles.puff} aria-hidden="true">
           {puff.chips.map((chip, i) => (
             <img
               key={i}

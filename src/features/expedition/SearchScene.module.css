@@ -74,10 +74,19 @@
   filter: brightness(0.96) saturate(0.95) sepia(0.1);
 }
 
-.puff {
+.puff,
+.dustLayer {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+/*
+ * The puffs of dust, see-through as one: the thing shows through them (how it cracks, what is
+ * left), however many quick taps have piled up.
+ */
+.dustLayer {
+  opacity: 0.5;
 }
 
 /* a puff of dust: the twelve frames of the strip, one after another */
@@ -88,7 +97,6 @@
   width: 135%;
   background-repeat: no-repeat;
   background-size: 1200% 100%;
-  opacity: 0.92;
   transform: translate(-50%, -60%);
   animation-name: dust;
   /* twelve frames: twelve steps from the first to the last (both ends held) */
