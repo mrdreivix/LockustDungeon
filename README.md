@@ -179,11 +179,13 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   naukę czekają). Stuknięcie w Klucznika (albo „Pokonaj Klucznika” w panelu) najpierw pyta,
   jeszcze w piwnicy, czy chcesz z nim walczyć; dopiero „Walcz!” przenosi do lochu jego walki,
   która zaczyna się od razu. Walka to przedsmak lochów: clicker strażników na cały ekran, ale jako lekcja —
-  1800 życia, 90 sekund, ruchy co ~4,5 s i po kolei wszystkie: turbo atak, leczenie, seria
-  odłamków (z kontrą) i mrok. Za pierwszym razem każda część walki zatrzymuje ją oknem
+  2500 życia i 150 sekund, a ruchy przychodzą nie co kilka sekund, tylko z utratą życia: przy
+  80% turbo atak, przy 60% leczenie, przy 40% seria odłamków (z kontrą), przy 20% mrok.
+  Pasek tur mierzy wtedy turę w zabranym życiu, a plakietka mówi, przy ilu procentach przyjdzie
+  następna sztuczka. Za pierwszym razem każda część walki zatrzymuje ją oknem
   z podpowiedzią i obrazkiem: start (stukanie, tarcza, słaby punkt, zegar i pasek tur), pęknięta
   tarcza, Moc Latarni i czary, każdy z czterech ruchów, a na koniec „Teraz sam!”. Klucznik nie da
-  się pokonać, zanim nie pokaże wszystkich ruchów (zostaje mu wtedy 20% życia), a gdy przyjdzie
+  się pokonać, zanim nie pokaże wszystkich ruchów (zostaje mu wtedy 10% życia), a gdy przyjdzie
   pora na ruch, otrząsa się z oszołomienia, żeby lekcja szła swoim rytmem. Po przegranej można
   od razu spróbować jeszcze raz. Po wygranej łańcuchy opadają, Klucznik znika wśród iskier,
   a przy drzwiach pojawia się Pufek; zwycięstwo zapisuje się w grze (`dungeon.keeperBeaten`),
@@ -465,8 +467,9 @@ opisuje `docs/lochy.md`. Reguły są w `src/domain/dungeon.ts`: liczby zmienia s
 to akcja `explore(floor, room)` w `src/state/game.ts`. Zanim Pufek pokona Klucznika
 (`dungeon.keeperBeaten`, akcja `beatKeeper()`), lochy są zamknięte: `isDungeonOpen` w
 `src/domain/dungeon.ts`. Walka z Klucznikiem to `keeperLevel()` w
-`src/domain/expedition/golemFight.ts` (życie, czas, odstępy ruchów i `lesson` — ile ruchów musi
-pokazać i ile życia zostaje mu do tego czasu), jego ruchy to `GUARDIAN_MOVES.keeper`, a okna
+`src/domain/expedition/golemFight.ts` (życie, czas i `lesson`: przy jakich udziałach życia
+przychodzą jego ruchy — `KEEPER_MOVES_AT` — i ile życia zostaje mu, zanim pokaże wszystkie), jego
+ruchy to `GUARDIAN_MOVES.keeper`, turę mierzoną w życiu liczy `golemTurns` (pole `life`), a okna
 podpowiedzi i ich teksty — `GolemFight` z `lesson` i `pl.keeper.tips`.
 
 ### Nowa rzecz w zbrojowni

@@ -622,7 +622,7 @@ const keeper = {
     text: 'Zakuł lochy i pęk kluczy w łańcuchy. Przepuści Cię dopiero, gdy go pokonasz.',
     question: 'Chcesz z nim walczyć?',
     about: (hp: number, seconds: number) =>
-      `Ma ${hp} życia, a Ty ${seconds} sekund. Pokaże Ci wszystkie sztuczki strażników z lochów – przy każdej nowej walka stanie na chwilę i dostaniesz podpowiedź.`,
+      `Ma ${hp} życia, a Ty ${seconds} sekund. Za każdą piątą część życia, którą mu zabierzesz, pokaże Ci nową sztuczkę strażników z lochów – a przy każdej walka stanie na chwilę i dostaniesz podpowiedź.`,
     fight: 'Walcz!',
     later: 'Nie teraz',
   },
@@ -633,7 +633,7 @@ const keeper = {
     start: {
       title: 'Bij Klucznika',
       text: 'Stukaj w Klucznika, żeby zadawać mu obrażenia. Niebieska tarcza przyjmuje większość ciosów, więc celuj w złoty celownik na jego świecących miejscach – to słaby punkt, który najszybciej kruszy tarczę.',
-      more: 'Zegar u góry odmierza czas walki, a pasek tur pod nim pokazuje, co Klucznik zrobi za chwilę.',
+      more: 'Zegar u góry odmierza czas walki. Pasek tur pod nim pokazuje następną sztuczkę Klucznika – zacznie ją, gdy jego życie spadnie do liczby na plakietce.',
     },
     broken: {
       title: 'Teraz bij!',
@@ -667,7 +667,7 @@ const keeper = {
     },
     free: {
       title: 'Teraz sam!',
-      text: 'Znasz już wszystkie sztuczki strażników. Klucznik będzie je teraz powtarzał – pokonaj go, zanim skończy się czas.',
+      text: 'Znasz już wszystkie sztuczki strażników, a Klucznik nie ma już nic w zanadrzu. Dobij go, zanim skończy się czas!',
       more: null,
     },
   },
@@ -1118,8 +1118,16 @@ const lab = {
       } satisfies Readonly<Record<TurnKind, string>>,
       hidden: 'ruch strażnika, jeszcze nieznany',
       badge: (seconds: number) => `${seconds} s`,
-      label: (now: string, seconds: number | null, next: readonly string[]) =>
-        `Tury. Teraz: ${now}${seconds === null ? '' : `, jeszcze ${seconds} s`}.` +
+      /** A move that comes when the guardian's life is down to this share (the keeper's). */
+      lifeBadge: (percent: number) => `${percent}%`,
+      label: (
+        now: string,
+        seconds: number | null,
+        next: readonly string[],
+        lifeAt: number | null = null,
+      ) =>
+        `Tury. Teraz: ${now}${seconds === null ? '' : `, jeszcze ${seconds} s`}` +
+        `${lifeAt === null ? '' : `, aż życie strażnika spadnie do ${lifeAt}%`}.` +
         (next.length > 0 ? ` Potem: ${next.join(', ')}.` : ''),
     },
     orb: 'Kula leczenia – zbij ją',

@@ -41,8 +41,8 @@ import { agilityBonus, type Stars } from './rooms';
  * own random generator.
  *
  * Klucznik, the troll who keeps the dungeons' door in the cellar, fights the same way, once, as a
- * lesson (`keeperLevel`): he makes every kind of move one after another and cannot be beaten
- * before he has shown them all.
+ * lesson (`keeperLevel`): his moves come with the life he loses, not with time — every kind of
+ * move once, one after another — and he cannot be beaten before he has shown them all.
  */
 
 export type GolemSkill = 'spark' | 'elixir' | 'frost';
@@ -209,14 +209,18 @@ export interface GolemLevel {
   readonly maxHp: number;
   readonly maxShield: number;
   readonly durationMs: number;
-  /** When the guardian's first move comes, and how long it waits after every move (ms). */
+  /**
+   * When the guardian's first move comes, and how long it waits after every move (ms); Infinity
+   * for a guardian whose moves come with its life (a lesson's).
+   */
   readonly firstMoveMs: number;
   readonly moveGapMs: number;
   /**
-   * A guardian that teaches (the keeper) cannot be beaten before it has shown its moves: its life
-   * stops at `holdHp` until it has made `moves` moves and the last of them is over.
+   * A guardian that teaches (the keeper) makes its moves as it loses life: each when its life is
+   * down to its share in `at` (one move each, in its order). It cannot be beaten before it has
+   * shown them: its life stops at `holdHp` until the last of them is over.
    */
-  readonly lesson: { readonly moves: number; readonly holdHp: number } | null;
+  readonly lesson: { readonly at: readonly number[]; readonly holdHp: number } | null;
 }
 
 /**
@@ -237,18 +241,23 @@ export function golemLevel(level: number): GolemLevel {
   };
 }
 
-/** The keeper's fight: four times level 1's life, three times its time, moves close together. */
-export const KEEPER_HP = 1800;
-export const KEEPER_FIGHT_MS = 90_000;
-export const KEEPER_FIRST_MOVE_MS = 4000;
-export const KEEPER_MOVE_GAP_MS = 4500;
+/** The keeper's fight: more than five times level 1's life, and five times its time. */
+export const KEEPER_HP = 2500;
+export const KEEPER_FIGHT_MS = 150_000;
+/**
+ * The shares of his life at which his moves come, one each, in his order (turbo, heal, volley,
+ * dark): every fifth of his life the player takes brings the next.
+ */
+export const KEEPER_MOVES_AT: readonly number[] = [0.8, 0.6, 0.4, 0.2];
 /** The share of his life he keeps until he has shown all his moves. */
-export const KEEPER_HOLD_SHARE = 0.2;
+export const KEEPER_HOLD_SHARE = 0.1;
+/** A lesson's move comes this long after the last one ended, at the soonest. */
+export const LESSON_GAP_MS = 1500;
 
 /**
  * Klucznik's fight in the cellar, a taste of the dungeons: the first level's shield and moves (the
- * easiest rune, the fewest orbs and shards), but every kind of move, one after another, and he
- * does not give in before he has shown them all.
+ * easiest rune, the fewest orbs and shards), but every kind of move, each when he is down to its
+ * share of his life, and he does not give in before he has shown them all.
  */
 export function keeperLevel(): GolemLevel {
   return {
@@ -257,12 +266,9 @@ export function keeperLevel(): GolemLevel {
     maxHp: KEEPER_HP,
     maxShield: Math.round(120 * KEEPER.shield),
     durationMs: KEEPER_FIGHT_MS,
-    firstMoveMs: KEEPER_FIRST_MOVE_MS,
-    moveGapMs: KEEPER_MOVE_GAP_MS,
-    lesson: {
-      moves: guardianMoves(KEEPER.id, 1).length,
-      holdHp: Math.round(KEEPER_HP * KEEPER_HOLD_SHARE),
-    },
+    firstMoveMs: Infinity,
+    moveGapMs: Infinity,
+    lesson: { at: KEEPER_MOVES_AT, holdHp: Math.round(KEEPER_HP * KEEPER_HOLD_SHARE) },
   };
 }
 
@@ -566,9 +572,21 @@ function breakShield(state: GolemState, now: number, events: GolemEvent[]): Gole
 export function lessonHolds(state: GolemState): boolean {
   const lesson = state.plan.lesson;
   if (!lesson) return false;
-  return (
-    state.movesMade < lesson.moves || (state.movesMade === lesson.moves && state.move !== null)
-  );
+  const moves = lesson.at.length;
+  return state.movesMade < moves || (state.movesMade === moves && state.move !== null);
+}
+
+/**
+ * A teaching guardian's moves come with the life it loses: once its life is down to the share of
+ * its next move, that move is due (a moment after the last one ended, at the soonest).
+ */
+function cueLessonMove(state: GolemState, now: number): GolemState {
+  const cue = state.plan.lesson?.at[state.movesMade];
+  if (cue === undefined || state.calm || state.move || Number.isFinite(state.nextMoveAt)) {
+    return state;
+  }
+  if (state.hp > state.plan.maxHp * cue) return state;
+  return { ...state, nextMoveAt: Math.max(now, state.turnFrom + LESSON_GAP_MS) };
 }
 
 /** Takes life off the guardian; one with a lesson to give keeps its last life meanwhile. */
@@ -623,6 +641,9 @@ export function golemAdvance(state: GolemState, now: number): GolemStep {
     }
     s = { ...s, regrowAt: at + REGROW_TICK_MS };
   }
+
+  // a teaching guardian down to its next move's share of life: the move is due
+  s = cueLessonMove(s, now);
 
   // the shield grows back after the stagger — or at once when a teaching guardian's next move is
   // due: it shakes the stun off and makes the move, so its lesson keeps its pace however fast the
