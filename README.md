@@ -368,12 +368,12 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
       jaśniejszy; po zapaleniu ostatniej mrok znika. Zgaszona lampa tli się słabym żarem, żeby dało
       się ją znaleźć, a namalowany płomień jest przygaszony, więc nie wygląda na zapaloną, nawet gdy
       pada na nią światło innej. Rzeczy do rozbicia widać i da się stukać dopiero, gdy padnie na nie
-      dość światła (wtedy błyskają): beczkę oświetla latarnia na filarze, skrzynię w ciemnym
-      przednim rogu dopiero pięć zapalonych lamp. Ile światła gdzie pada, liczy
-      `domain/expedition/darkRoom.ts`, a rysuje `RoomDarkness.tsx`. Każdy pokój ustala też, jak
-      przyciemnić rzeczy do swojego światła: w ciemnym składzie są ciemniejsze, w ciepłym świetle
-      latarni w schowku cieplejsze, brązowe jak jego skrzynie. Podpowiedź („Stukaj w beczkę…”)
-      wymienia rzeczy, które widać i których jeszcze nie rozbito.
+      dość światła (wcześniej ich nie widać, a znalezione wyłaniają się z mroku i błyskają): beczkę
+      oświetla latarnia na filarze, skrzynię w ciemnym przednim rogu dopiero pięć zapalonych lamp.
+      Ile światła gdzie pada, liczy `domain/expedition/darkRoom.ts`, a rysuje `RoomDarkness.tsx`.
+      Każdy pokój ustala też, jak przyciemnić rzeczy do swojego światła: w ciemnym składzie są
+      ciemniejsze, w ciepłym świetle latarni w schowku cieplejsze, brązowe jak jego skrzynie.
+      Podpowiedź („Stukaj w beczkę…”) wymienia rzeczy, które widać i których jeszcze nie rozbito.
     - **Kapliczka** (jedno z trzech błogosławieństw), **Wędrowny kupiec** (towary za złoto z
       sakiewki) i **Ognisko** (pochodnia albo ostrzejsza broń, potem worek do przeszukania).
 - **Zapis postępu** w przeglądarce — wersjonowany, odporny na uszkodzone dane
