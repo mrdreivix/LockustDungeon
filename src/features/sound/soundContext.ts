@@ -23,7 +23,10 @@ export interface GameSounds {
   readonly guardians: () => SoundSprite<GuardianSoundName> | null;
   /** The dungeon's hum under the guardians' fight; made when first asked for, too. */
   readonly dungeon: () => SoundLoop | null;
-  /** Digging through things in the dungeons' rooms (sand trickling); made when first asked for. */
+  /**
+   * Digging through things in the dungeons' rooms (sand trickling, a knock on wood); made when
+   * first asked for.
+   */
   readonly digging: () => SoundSprite<DigSoundName> | null;
 }
 
