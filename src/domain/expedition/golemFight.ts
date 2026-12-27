@@ -39,13 +39,18 @@ import { agilityBonus, type Stars } from './rooms';
  * Every level has more life and a stronger shield in the same time, so a run ends when the time
  * runs out — or when the player takes the loot and goes. Pure functions: the state carries its
  * own random generator.
+ *
+ * Klucznik, the troll who keeps the dungeons' door in the cellar, fights the same way, once, as a
+ * lesson (`keeperLevel`): he makes every kind of move one after another and cannot be beaten
+ * before he has shown them all.
  */
 
 export type GolemSkill = 'spark' | 'elixir' | 'frost';
 
 export const GOLEM_SKILLS: readonly GolemSkill[] = ['spark', 'elixir', 'frost'];
 
-export type GuardianId = 'golem' | 'mushroom' | 'beetle' | 'forge' | 'dragon';
+/** The five guardians of the lands, and the keeper of the dungeons' door in the cellar. */
+export type GuardianId = 'golem' | 'mushroom' | 'beetle' | 'forge' | 'dragon' | 'keeper';
 
 export interface Guardian {
   readonly id: GuardianId;
@@ -128,6 +133,23 @@ export function guardianFor(level: number): Guardian {
   return GUARDIANS[(Math.max(1, level) - 1) % GUARDIANS.length] as Guardian;
 }
 
+/**
+ * Klucznik, the troll who keeps the dungeons' door in the cellar shut with chains (and the key
+ * ring with them) until Pufek beats him. He is not one of the lands' guardians: he fights once,
+ * as a lesson — gently, but with every move a guardian has (see `keeperLevel`).
+ */
+export const KEEPER: Guardian = {
+  id: 'keeper',
+  hp: 1,
+  shield: 1,
+  through: 0.2,
+  weakTime: 1.2,
+  staggerTime: 1.1,
+  regrow: 0,
+  weakness: null,
+  spots: 8,
+};
+
 /** A regrowing guardian waits this long after the last hit, then regrows every half second. */
 export const REGROW_IDLE_MS = 1500;
 export const REGROW_TICK_MS = 500;
@@ -187,6 +209,14 @@ export interface GolemLevel {
   readonly maxHp: number;
   readonly maxShield: number;
   readonly durationMs: number;
+  /** When the guardian's first move comes, and how long it waits after every move (ms). */
+  readonly firstMoveMs: number;
+  readonly moveGapMs: number;
+  /**
+   * A guardian that teaches (the keeper) cannot be beaten before it has shown its moves: its life
+   * stops at `holdHp` until it has made `moves` moves and the last of them is over.
+   */
+  readonly lesson: { readonly moves: number; readonly holdHp: number } | null;
 }
 
 /**
@@ -201,6 +231,38 @@ export function golemLevel(level: number): GolemLevel {
     maxHp: Math.round(450 * 1.5 ** (level - 1) * guardian.hp),
     maxShield: Math.round(120 * 1.35 ** (level - 1) * guardian.shield),
     durationMs: GOLEM_LEVEL_MS,
+    firstMoveMs: FIRST_MOVE_MS,
+    moveGapMs: MOVE_GAP_MS[roundOf(level)],
+    lesson: null,
+  };
+}
+
+/** The keeper's fight: four times level 1's life, three times its time, moves close together. */
+export const KEEPER_HP = 1800;
+export const KEEPER_FIGHT_MS = 90_000;
+export const KEEPER_FIRST_MOVE_MS = 4000;
+export const KEEPER_MOVE_GAP_MS = 4500;
+/** The share of his life he keeps until he has shown all his moves. */
+export const KEEPER_HOLD_SHARE = 0.2;
+
+/**
+ * Klucznik's fight in the cellar, a taste of the dungeons: the first level's shield and moves (the
+ * easiest rune, the fewest orbs and shards), but every kind of move, one after another, and he
+ * does not give in before he has shown them all.
+ */
+export function keeperLevel(): GolemLevel {
+  return {
+    level: 1,
+    guardian: KEEPER,
+    maxHp: KEEPER_HP,
+    maxShield: Math.round(120 * KEEPER.shield),
+    durationMs: KEEPER_FIGHT_MS,
+    firstMoveMs: KEEPER_FIRST_MOVE_MS,
+    moveGapMs: KEEPER_MOVE_GAP_MS,
+    lesson: {
+      moves: guardianMoves(KEEPER.id, 1).length,
+      holdHp: Math.round(KEEPER_HP * KEEPER_HOLD_SHARE),
+    },
   };
 }
 
@@ -382,9 +444,19 @@ export function startGolemLevel(
   tuning: GolemTuning,
   seed: number,
   now: number,
+  start: LevelStart = {},
+): GolemState {
+  return startGolemFight(golemLevel(level), tuning, seed, now, start);
+}
+
+/** A fight to a plan of its own (the keeper's), or a level's. */
+export function startGolemFight(
+  plan: GolemLevel,
+  tuning: GolemTuning,
+  seed: number,
+  now: number,
   { lantern = 0, calm = false }: LevelStart = {},
 ): GolemState {
-  const plan = golemLevel(level);
   const state: GolemState = {
     plan,
     tuning,
@@ -406,7 +478,7 @@ export function startGolemLevel(
     sparkReadyAt: 0,
     penaltyMs: 0,
     move: null,
-    nextMoveAt: calm ? Infinity : now + FIRST_MOVE_MS,
+    nextMoveAt: calm ? Infinity : now + plan.firstMoveMs,
     movesMade: 0,
     turnFrom: now,
     calm,
@@ -487,6 +559,24 @@ function breakShield(state: GolemState, now: number, events: GolemEvent[]): Gole
   );
 }
 
+/**
+ * Whether a teaching guardian still keeps its last life: until it has made all the moves of its
+ * lesson and the last one is over.
+ */
+export function lessonHolds(state: GolemState): boolean {
+  const lesson = state.plan.lesson;
+  if (!lesson) return false;
+  return (
+    state.movesMade < lesson.moves || (state.movesMade === lesson.moves && state.move !== null)
+  );
+}
+
+/** Takes life off the guardian; one with a lesson to give keeps its last life meanwhile. */
+function hurt(state: GolemState, amount: number): GolemState {
+  const hold = lessonHolds(state) ? (state.plan.lesson?.holdHp ?? 0) : 0;
+  return { ...state, hp: Math.max(Math.min(state.hp, hold), state.hp - amount) };
+}
+
 function finishIfDead(state: GolemState, now: number, events: GolemEvent[]): GolemState {
   if (state.result || state.hp > 0) return state;
   events.push({ kind: 'won' });
@@ -510,11 +600,7 @@ export function golemAdvance(state: GolemState, now: number): GolemStep {
     const amount = poisonTick(s.tuning.strength) * s.poison.times;
     events.push({ kind: 'poison', amount });
     const nextAt = at + POISON_TICK_MS;
-    s = {
-      ...s,
-      hp: s.hp - amount,
-      poison: nextAt <= s.poison.until ? { ...s.poison, nextAt } : null,
-    };
+    s = hurt({ ...s, poison: nextAt <= s.poison.until ? { ...s.poison, nextAt } : null }, amount);
     s = finishIfDead(s, at, events);
     if (s.result) return { state: s, events };
   }
@@ -538,14 +624,17 @@ export function golemAdvance(state: GolemState, now: number): GolemStep {
     s = { ...s, regrowAt: at + REGROW_TICK_MS };
   }
 
-  // the shield grows back after the stagger
-  if (s.brokenUntil !== null && now >= s.brokenUntil) {
-    const back = s.brokenUntil;
+  // the shield grows back after the stagger — or at once when a teaching guardian's next move is
+  // due: it shakes the stun off and makes the move, so its lesson keeps its pace however fast the
+  // player breaks the shield (a stunned guardian makes no moves)
+  const due = lessonHolds(s) && s.move === null && now >= s.nextMoveAt && !isFrozen(s, now);
+  if (s.brokenUntil !== null && (now >= s.brokenUntil || due)) {
+    const back = Math.min(now, s.brokenUntil);
     events.push({ kind: 'shieldBack' });
     s = { ...s, shield: s.plan.maxShield, brokenUntil: null, weak: null };
     s = nextWeakPoint(s, back + SHIELD_BACK_GAP_MS);
     // a guardian back on its feet gathers itself a moment before its next move
-    s = { ...s, nextMoveAt: Math.max(s.nextMoveAt, back + MOVE_AFTER_STAGGER_MS) };
+    if (!due) s = { ...s, nextMoveAt: Math.max(s.nextMoveAt, back + MOVE_AFTER_STAGGER_MS) };
   }
 
   // the weak point jumps to another rune when its time is up
@@ -590,7 +679,7 @@ function endMove(state: GolemState, now: number, events: GolemEvent[], clean: bo
   return {
     ...state,
     move: null,
-    nextMoveAt: now + MOVE_GAP_MS[roundOf(state.plan.level)],
+    nextMoveAt: now + state.plan.moveGapMs,
     turnFrom: now,
   };
 }
@@ -687,13 +776,13 @@ export function golemTap(state: GolemState, now: number, onWeakPoint = false): G
     const crit = value < CRIT_CHANCE;
     const amount = Math.max(1, Math.round(base * (crit ? CRIT_TIMES : 1)));
     events.push({ kind: 'hit', amount, crit, shielded: false });
-    s = { ...s, rng, hp: s.hp - amount };
+    s = hurt({ ...s, rng }, amount);
   } else {
     const through = Math.max(1, Math.round(base * s.plan.guardian.through));
     const onShield = Math.max(1, Math.round(base * TAP_ON_SHIELD * frostTimes(s, now)));
     events.push({ kind: 'hit', amount: through, crit: false, shielded: true });
     events.push({ kind: 'shieldHit', amount: onShield, weakPoint: false });
-    s = { ...s, hp: s.hp - through, shield: s.shield - onShield };
+    s = hurt({ ...s, shield: s.shield - onShield }, through);
     if (s.shield <= 0 && s.hp > 0) s = breakShield(s, now, events);
   }
   return { state: finishIfDead(s, now, events), events };
@@ -716,7 +805,7 @@ export function golemCast(state: GolemState, skill: GolemSkill, now: number): Go
     if (isBroken(s, now)) {
       const amount = Math.round(base * SPARK_CRIT_TAPS * golemComboBonus(s.combo));
       events.push({ kind: 'spark', amount, onShield: false });
-      s = { ...s, hp: s.hp - amount };
+      s = hurt(s, amount);
     } else {
       const amount = Math.round(base * SPARK_ON_SHIELD_TAPS * frostTimes(s, now));
       events.push({ kind: 'spark', amount, onShield: true });
@@ -759,7 +848,7 @@ export function golemUnleash(state: GolemState, now: number): GolemStep {
       (open ? UNLEASH_OPEN_TIMES : 1),
   );
   events.push({ kind: 'unleash', amount });
-  s = { ...s, lantern: 0, hp: s.hp - amount };
+  s = hurt({ ...s, lantern: 0 }, amount);
   if (!open && s.hp > 0) s = breakShield(s, now, events);
   return { state: finishIfDead(s, now, events), events };
 }
@@ -847,7 +936,7 @@ function counterHit(state: GolemState, now: number, events: GolemEvent[]): Golem
   const amount = Math.max(1, Math.round(tapBase(state.tuning.strength) * COUNTER_TAPS));
   if (isBroken(state, now)) {
     events.push({ kind: 'counter', amount, onShield: false });
-    return { ...state, hp: state.hp - amount };
+    return hurt(state, amount);
   }
   events.push({ kind: 'counter', amount, onShield: true });
   const next = { ...state, shield: state.shield - amount };

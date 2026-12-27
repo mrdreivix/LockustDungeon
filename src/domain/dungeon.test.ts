@@ -210,6 +210,7 @@ describe('exploring', () => {
         { floor: 1, room: first.index, at: 0 },
         { floor: 1, room: first.index, at: 0 }, // twice
       ],
+      keeperBeaten: true,
     };
     const progress = dungeonProgress(state);
     assert.equal(progress.rooms, 1);

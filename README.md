@@ -171,6 +171,20 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   delikatnie świecą, po najechaniu rozbłyskują. Dotknięty (albo przycisk „Pęk kluczy”)
   otwiera okno z liczbą kluczy każdego rodzaju: normalnych (to klucze do lochów), rzadkich,
   epickich i legendarnych. Rzadszych na razie nic w grze nie daje — są już liczone w zapisie.
+  **Klucznik** (troll z obrazka gracza, z kosturem, pękami kluczy, kłódkami i latarenką) stoi
+  przed drzwiami, a drzwi i pęk kluczy są zakute łańcuchami z kłódką (też z obrazka gracza).
+  Póki go nie pokonasz, nie zejdziesz do lochów ani nie otworzysz pęku kluczy: Klucznik, pęk
+  kluczy i przyciski w panelu („Pokonaj Klucznika”) prowadzą do walki, a klucze za naukę
+  czekają. Walka to przedsmak lochów: clicker strażników na cały ekran, ale jako lekcja —
+  1800 życia, 90 sekund, ruchy co ~4,5 s i po kolei wszystkie: turbo atak, leczenie, seria
+  odłamków (z kontrą) i mrok. Za pierwszym razem każda część walki zatrzymuje ją oknem
+  z podpowiedzią i obrazkiem: start (stukanie, tarcza, słaby punkt, zegar i pasek tur), pęknięta
+  tarcza, Moc Latarni i czary, każdy z czterech ruchów, a na koniec „Teraz sam!”. Klucznik nie da
+  się pokonać, zanim nie pokaże wszystkich ruchów (zostaje mu wtedy 20% życia), a gdy przyjdzie
+  pora na ruch, otrząsa się z oszołomienia, żeby lekcja szła swoim rytmem. Po przegranej można
+  od razu spróbować jeszcze raz. Po wygranej łańcuchy opadają, Klucznik znika wśród iskier,
+  a Pufek podchodzi do drzwi; zwycięstwo zapisuje się w grze (`dungeon.keeperBeaten`), a w DEV
+  przycisk „Klucznik wraca do piwnicy” przywraca go do testów.
 - **Sklep (na razie bez zakupów)** — malowany sklepik: za drewnianą ladą stoi sklepikarz
   w kapturze i rzeźbionej drewnianej masce, z latarenką, w której pali się niebieski płomień.
   Ogień w kominku i latarnie migoczą, biżuteria w gablocie i monety w kasetce błyskają,
@@ -444,7 +458,12 @@ opisuje `docs/lochy.md`. Reguły są w `src/domain/dungeon.ts`: liczby zmienia s
 `roomCount`, `roomXp`, `levelXp` i `LANDS`, a skarb przenosi się na inny poziom polem
 `floor` w źródle rzeczy (`COSMETICS`, `GEAR`). Mapę rysuje
 `src/render/scenes/dungeonMap.ts`, ekran i okna są w `src/features/dungeon/`, a zwiedzanie
-to akcja `explore(floor, room)` w `src/state/game.ts`.
+to akcja `explore(floor, room)` w `src/state/game.ts`. Zanim Pufek pokona Klucznika
+(`dungeon.keeperBeaten`, akcja `beatKeeper()`), lochy są zamknięte: `isDungeonOpen` w
+`src/domain/dungeon.ts`. Walka z Klucznikiem to `keeperLevel()` w
+`src/domain/expedition/golemFight.ts` (życie, czas, odstępy ruchów i `lesson` — ile ruchów musi
+pokazać i ile życia zostaje mu do tego czasu), jego ruchy to `GUARDIAN_MOVES.keeper`, a okna
+podpowiedzi i ich teksty — `GolemFight` z `lesson` i `pl.keeper.tips`.
 
 ### Nowa rzecz w zbrojowni
 
@@ -626,6 +645,9 @@ i zmniejsza do rozmiarów gry. Pasek tur i sześć medalionów tur — od gracza
 `art/v39/turn_bar_assets.py` zamalowuje cztery pierścienie paska (jadą razem z ikonami), wycina
 medalion TERAZ z krążkiem na końcu jako warstwę nad ikonami, jeden pierścień do ikon i okrągłe
 środki medalionów.
+Klucznik i łańcuchy z kłódką (`src/assets/guardians/keeper*.webp`, `src/assets/rooms/cellar-chains.webp`)
+— od gracza (`docs/klucznik/`); `art/v41/keeper_assets.py` wycina trolla z poświatą tarczy (bez
+miękkiej łuny latarenki) i mapą trafień, robi okrągły medalion z jego głową i przycina łańcuchy.
 Zapomniany skład (`src/assets/storeroom/`) — pokój, cztery stopnie sterty cegieł i arkusz 12 klatek
 kurzu od gracza (`docs/komnaty/sklad/`); `art/v40/storeroom_assets.py` przycina pokój, tnie sterty
 jednym wspólnym pudełkiem (stoją w tym samym miejscu) i składa klatki kurzu w jeden pasek bez ich

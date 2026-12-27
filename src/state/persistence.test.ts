@@ -21,7 +21,7 @@ const sample: GameState = {
   totalStudyMs: 600_000,
   outfit: { neck: 'scarf', eyes: 'readingGlasses' },
   armory: { equipped: { weapon: 'dagger', shield: 'woodenShield' }, stored: ['woodenSword'] },
-  dungeon: { explored: [{ floor: 1, room: 1, at: 700_000 }] },
+  dungeon: { explored: [{ floor: 1, room: 1, at: 700_000 }], keeperBeaten: true },
   planner: {
     items: [
       {
@@ -132,6 +132,7 @@ describe('saving and loading', () => {
             { floor: 2, room: 1 },
             'cave',
           ],
+          keeperBeaten: 'yes',
         },
         planner: {
           items: [
@@ -155,7 +156,7 @@ describe('saving and loading', () => {
       totalStudyMs: 600_000,
       outfit: { neck: 'bowtie' },
       armory: { equipped: { armor: 'chainmail' }, stored: ['dagger'] },
-      dungeon: { explored: [{ floor: 1, room: 2, at: 5 }] },
+      dungeon: { explored: [{ floor: 1, room: 2, at: 5 }], keeperBeaten: false },
       planner: sample.planner,
       book: initialGameState.book,
     });
@@ -262,7 +263,23 @@ describe('saving and loading', () => {
   it('starts saves from before the dungeons with nothing explored', () => {
     const { dungeon: _, ...older } = sample;
     const raw = JSON.stringify({ version: SAVE_VERSION, state: older });
-    assert.deepEqual(deserialize(raw)?.dungeon, { explored: [] });
+    assert.deepEqual(deserialize(raw)?.dungeon, { explored: [], keeperBeaten: false });
+  });
+
+  it('puts Klucznik in the cellar of saves from before him, and remembers him beaten', () => {
+    const older = { ...sample, dungeon: { explored: sample.dungeon.explored } };
+    const raw = JSON.stringify({ version: SAVE_VERSION, state: older });
+    assert.deepEqual(deserialize(raw)?.dungeon, {
+      explored: sample.dungeon.explored,
+      keeperBeaten: false,
+    });
+    assert.equal(deserialize(serialize(sample))?.dungeon.keeperBeaten, true);
+    // a broken list of rooms does not bring him back
+    const broken = JSON.stringify({
+      version: SAVE_VERSION,
+      state: { ...sample, dungeon: { explored: 'cave', keeperBeaten: true } },
+    });
+    assert.deepEqual(deserialize(broken)?.dungeon, { explored: [], keeperBeaten: true });
   });
 
   it('gives saves from before the rarer keys none of them', () => {

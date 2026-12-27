@@ -335,9 +335,14 @@ function isNewId(value: unknown, seen: ReadonlySet<string>): value is string {
   return typeof value === 'string' && value !== '' && !seen.has(value);
 }
 
-/** Saves from before the dungeons start with nothing explored; broken entries are dropped. */
+/**
+ * Saves from before the dungeons start with nothing explored, and saves from before the keeper
+ * meet him in the cellar; broken entries are dropped.
+ */
 function parseDungeon(value: unknown): DungeonState {
-  if (!isRecord(value) || !Array.isArray(value.explored)) return EMPTY_DUNGEON;
+  if (!isRecord(value)) return EMPTY_DUNGEON;
+  const keeperBeaten = value.keeperBeaten === true;
+  if (!Array.isArray(value.explored)) return { ...EMPTY_DUNGEON, keeperBeaten };
   const explored = value.explored.filter(
     (entry): entry is ExploredRoom =>
       isRecord(entry) &&
@@ -348,7 +353,7 @@ function parseDungeon(value: unknown): DungeonState {
       typeof entry.at === 'number' &&
       Number.isFinite(entry.at),
   );
-  return { explored: explored.map(({ floor, room, at }) => ({ floor, room, at })) };
+  return { explored: explored.map(({ floor, room, at }) => ({ floor, room, at })), keeperBeaten };
 }
 
 /** Saves from before the armory get the starter gear; unknown or misplaced gear is dropped. */

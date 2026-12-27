@@ -287,9 +287,24 @@ export interface ExploredRoom {
 /** The saved part of the dungeons. */
 export interface DungeonState {
   readonly explored: readonly ExploredRoom[];
+  /**
+   * Whether Pufek has beaten Klucznik, the troll in the cellar: until then chains keep the door
+   * to the dungeons shut, and the key ring on the wall with it.
+   */
+  readonly keeperBeaten: boolean;
 }
 
-export const EMPTY_DUNGEON: DungeonState = { explored: [] };
+export const EMPTY_DUNGEON: DungeonState = { explored: [], keeperBeaten: false };
+
+/** The way down is open once the keeper is beaten (the keys wait for it meanwhile). */
+export function isDungeonOpen(state: DungeonState): boolean {
+  return state.keeperBeaten;
+}
+
+/** Klucznik is beaten: the chains fall off the door and the key ring. */
+export function beatKeeper(state: DungeonState): DungeonState {
+  return state.keeperBeaten ? state : { ...state, keeperBeaten: true };
+}
 
 /** Everything read from the explored rooms. */
 export interface DungeonProgress {
@@ -413,7 +428,7 @@ export function explore(
 ): { readonly state: DungeonState; readonly result: Exploration } | null {
   const before = dungeonProgress(state);
   if (!canExploreRoom(before, floor, room)) return null;
-  const next: DungeonState = { explored: [...state.explored, { floor, room, at }] };
+  const next: DungeonState = { ...state, explored: [...state.explored, { floor, room, at }] };
   const after = dungeonProgress(next);
   return {
     state: next,

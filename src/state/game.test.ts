@@ -216,8 +216,28 @@ describe('the dungeons', () => {
     return frontierOf(dungeonProgress(state.dungeon), floor)[0]!;
   }
 
+  it('stay chained shut until Klucznik is beaten; the keys wait for it', () => {
+    const { game, state } = setup();
+    game.actions.dev.addKeys(2);
+    assert.equal(state().dungeon.keeperBeaten, false);
+    assert.equal(game.actions.explore(1, nextRoom(state(), 1).index), null);
+    assert.equal(state().wallet.keys, 2);
+    game.actions.beatKeeper();
+    assert.equal(state().dungeon.keeperBeaten, true);
+    assert.ok(game.actions.explore(1, nextRoom(state(), 1).index));
+    assert.equal(state().wallet.keys, 1);
+    // beating him again changes nothing; the DEV shortcut puts him back, rooms stay explored
+    const before = state();
+    game.actions.beatKeeper();
+    assert.equal(state(), before);
+    game.actions.dev.restoreKeeper();
+    assert.equal(state().dungeon.keeperBeaten, false);
+    assert.equal(state().dungeon.explored.length, 1);
+  });
+
   it('explore a room for a key', () => {
     const { clock, game, state } = setup();
+    game.actions.beatKeeper();
     game.actions.dev.addKeys(2);
     const room = nextRoom(state(), 1);
     const result = game.actions.explore(1, room.index);
@@ -229,6 +249,7 @@ describe('the dungeons', () => {
 
   it('keep the rarer keys apart from the dungeon keys', () => {
     const { game, state } = setup();
+    game.actions.beatKeeper();
     game.actions.dev.addKeys(2, 'epic');
     game.actions.dev.addKeys(1, 'legendary');
     assert.deepEqual(state().wallet.rareKeys, { rare: 0, epic: 2, legendary: 1 });
@@ -238,12 +259,14 @@ describe('the dungeons', () => {
 
   it('need a key', () => {
     const { game, state } = setup();
+    game.actions.beatKeeper();
     assert.equal(game.actions.explore(1, nextRoom(state(), 1).index), null);
     assert.deepEqual(state().dungeon.explored, []);
   });
 
   it('let Pufek into rooms next to explored ones only', () => {
     const { game, state } = setup();
+    game.actions.beatKeeper();
     game.actions.dev.addKeys(3);
     const far = floorPlan(1).rooms.find((room) => room.from !== null && room.from !== 0)!;
     assert.equal(game.actions.explore(1, far.index), null);
@@ -253,6 +276,7 @@ describe('the dungeons', () => {
 
   it('hand out the treasures found: the sunglasses lie on floor 3', () => {
     const { game, state } = setup();
+    game.actions.beatKeeper();
     game.actions.dev.addKeys(20);
     game.actions.wear('sunglasses');
     assert.equal(state().outfit.eyes, undefined);

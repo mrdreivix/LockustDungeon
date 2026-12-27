@@ -1986,6 +1986,35 @@
   line-height: 1.4;
 }
 
+/* ---- the keeper's lesson: his face over his intro, the picture of the part each tip explains */
+
+.cardFace {
+  width: 76px;
+  height: 76px;
+  margin-top: -4px;
+  filter: drop-shadow(0 4px 8px rgba(36, 26, 63, 0.35));
+}
+
+.tipIcon {
+  height: 76px;
+  width: auto;
+  max-width: 100%;
+  margin-top: -6px;
+  filter: drop-shadow(0 4px 8px rgba(20, 20, 56, 0.35));
+  animation: tipIn 420ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+.tipBanner {
+  height: 70px;
+}
+
+@keyframes tipIn {
+  from {
+    transform: scale(0.6) rotate(-8deg);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .golemBody,
   .open .golemBody,
@@ -2004,7 +2033,8 @@
   .screen .orb,
   .screen .orbLate,
   .screen .laneRing,
-  .timerHit span {
+  .timerHit span,
+  .tipIcon {
     animation: none;
   }
 
