@@ -217,8 +217,8 @@ export const QUARTERMASTER: Scene = {
   picture: quartermasterUrl,
   w: 864,
   h: 1152,
-  // lamplight: the things only a little warmer
-  tint: 'saturate(1.05) sepia(0.15)',
+  // warm lamplight: the things warmer, as brown as the room's own crates and barrels
+  tint: 'sepia(0.35) saturate(1.3) brightness(0.92)',
   spots: [
     { id: 'barrel', look: 'barrel', stash: 'barrel', x: 0.313, y: 0.697, w: 0.127 },
     { id: 'crate', look: 'crate', stash: 'crate', x: 0.298, y: 0.94, w: 0.233 },
