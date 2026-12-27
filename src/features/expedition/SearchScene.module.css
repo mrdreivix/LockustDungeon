@@ -194,3 +194,55 @@
     animation: none;
   }
 }
+
+/* a thing still in the dark: there, but not to be found or tapped yet */
+.scene .digHidden {
+  pointer-events: none;
+  cursor: default;
+}
+
+/* what stands in front of the things: pieces of the room's own picture */
+.front {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* a dark room's darkness, over the room and its things, lit lamp by lamp */
+.darkness {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* a lamp to light: a round place to tap on its flame, big enough for a finger */
+.scene .lamp {
+  position: absolute;
+  min-width: 44px;
+  min-height: 44px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scene .lamp:not(.lampLit):hover {
+  box-shadow: 0 0 22px 8px rgba(255, 196, 110, 0.3);
+}
+
+.scene .lamp:focus-visible {
+  outline: 2px solid var(--gold, #ffc94d);
+  outline-offset: 2px;
+}
+
+.scene .lampLit {
+  cursor: default;
+}
