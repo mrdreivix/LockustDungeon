@@ -70,6 +70,9 @@ export function DevPanel() {
           >
             {pl.dev.rareKeys}
           </button>
+          <button type="button" onClick={() => actions.dev.restoreKeeper()}>
+            {pl.dev.keeper}
+          </button>
           <button type="button" onClick={() => actions.dev.simulateStreak(6)}>
             {pl.dev.streak}
           </button>

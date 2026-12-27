@@ -12,10 +12,13 @@ interface RoomPanelProps {
   readonly info?: ReactNode;
   /** The room's working actions. Without them the panel lists the planned features as "soon". */
   readonly children?: ReactNode;
+  /** Pufek's line and its lead, when something in the room says something else for now. */
+  readonly heading?: string;
+  readonly lead?: string;
 }
 
 /** Room name, Pufek's line and what the player can do in the room. */
-export function RoomPanel({ room, info, children }: RoomPanelProps) {
+export function RoomPanel({ room, info, children, heading, lead }: RoomPanelProps) {
   const { name } = pl.rooms[room];
   const copy: RoomScreenCopy = pl.roomScreens[room];
 
@@ -25,9 +28,9 @@ export function RoomPanel({ room, info, children }: RoomPanelProps) {
         <p className={typography.eyebrow}>
           {name} · {pl.houseName}
         </p>
-        <h1 className={typography.heading}>{copy.heading}</h1>
+        <h1 className={typography.heading}>{heading ?? copy.heading}</h1>
       </div>
-      <p className={typography.lead}>{copy.lead}</p>
+      <p className={typography.lead}>{lead ?? copy.lead}</p>
       {info && <p className={styles.info}>{info}</p>}
       <div className={styles.actions}>
         {children ?? <PlannedFeatures features={copy.features ?? []} />}

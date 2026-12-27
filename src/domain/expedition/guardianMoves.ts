@@ -103,6 +103,8 @@ export const GUARDIAN_MOVES: Readonly<Record<GuardianId, readonly MoveKind[]>> =
   beetle: ['volley', 'turbo'],
   forge: ['turbo', 'volley'],
   dragon: ['dark', 'volley', 'turbo'],
+  // the keeper shows them all, one of each, in the order his lesson explains them
+  keeper: ['turbo', 'heal', 'volley', 'dark'],
 };
 
 /** From the second round of guardians on, each also makes moves it did not have. */
@@ -112,6 +114,7 @@ const MORE_MOVES: Readonly<Record<GuardianId, readonly MoveKind[]>> = {
   beetle: ['heal'],
   forge: ['dark'],
   dragon: ['heal'],
+  keeper: [],
 };
 
 /** Levels 1–5 are the first round of guardians, 6–10 the second, then the third (the hardest). */

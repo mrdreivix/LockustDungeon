@@ -1,0 +1,6 @@
+/* Klucznik's face in the cellar's tag and button: a round painted medallion. */
+.face {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+}

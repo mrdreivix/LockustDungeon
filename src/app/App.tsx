@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { config } from '../config';
+import { isDungeonOpen } from '../domain/dungeon';
 import { ArmoryScreen } from '../features/armory/ArmoryScreen';
 import { CellarScreen } from '../features/cellar/CellarScreen';
 import { ChronicleScreen } from '../features/chronicle/ChronicleScreen';
@@ -23,12 +24,14 @@ export function App() {
   const [screen, setScreen] = useState<ScreenId>('salon');
   const studying = useGameState((state) => state.session !== null);
   const statuses = useRoomStatuses();
+  const dungeonOpen = useGameState((state) => isDungeonOpen(state.dungeon));
   // A session always happens at the desk in the salon, and the tabs hide to keep focus.
   // A room that is closed (e.g. after a reset) also falls back to the salon; the dungeons
-  // are open as long as the cellar is.
+  // are open as long as the cellar is, and once Klucznik in the cellar is beaten.
   const isOpen =
     screen === 'house' || statuses[screen === 'dungeon' ? 'cellar' : screen] === 'available';
-  const current: ScreenId = studying || !isOpen ? 'salon' : screen;
+  const current: ScreenId =
+    studying || !isOpen ? 'salon' : screen === 'dungeon' && !dungeonOpen ? 'cellar' : screen;
 
   return (
     <ToastProvider>

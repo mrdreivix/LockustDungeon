@@ -593,6 +593,98 @@ const keyring = {
   commonRule: `Normalne otwierają komnaty w lochach – jeden za każde ${formatDuration(KEY_EVERY)} nauki.`,
 };
 
+/**
+ * Klucznik, the troll in the cellar: he keeps the dungeons' door and the key ring in chains until
+ * Pufek beats him, in a fight that shows every move of the dungeons' guardians, one by one.
+ */
+const keeper = {
+  name: 'Klucznik',
+  /** The troll in the cellar's picture, for screen readers. */
+  spot: 'Klucznik strzeże lochów – stuknij, żeby z nim walczyć',
+  /** The chained door and key ring in the picture, for screen readers. */
+  chainedDoor: 'Drzwi do lochów zakute łańcuchami – najpierw pokonaj Klucznika',
+  chainedKeys: 'Pęk kluczy zakuty łańcuchami – najpierw pokonaj Klucznika',
+  /** The cellar panel's buttons while he is there. */
+  fight: 'Pokonaj Klucznika',
+  fightHint: 'Strzeże lochów i kluczy',
+  keysHint: (total: number) => `Zakuty łańcuchem · ${countLabel(total, KEYS)}`,
+  /** The cellar panel while he is there: Pufek's line, its lead and the keys waiting. */
+  heading: 'Drogę zastąpił Klucznik!',
+  lead: 'Troll zakuł drzwi do lochów i pęk kluczy w łańcuchy. Pokonaj go, a zejdziesz na dół – klucze zdobyte za naukę już tam na Ciebie czekają.',
+  info: (keys: number) => `Klucze do lochów: ${keys} – czekają za łańcuchem`,
+  /** The fight's window, for screen readers. */
+  dialog: 'Walka z Klucznikiem',
+  intro: {
+    kicker: 'Strażnik piwnicy',
+    text: 'Zakuł drzwi do lochów i pęk kluczy w łańcuchy. Przepuści Cię dopiero, gdy go pokonasz – a po drodze pokaże wszystkie sztuczki strażników z lochów.',
+    help: 'Przy każdej nowej sztuczce walka stanie na chwilę i dostaniesz podpowiedź.',
+    stats: (hp: number, seconds: number) => `${hp} życia · ${seconds} sekund`,
+    go: 'Do walki!',
+    later: 'Nie teraz',
+  },
+  /** The windows that stop the fight to explain each of its parts. */
+  tips: {
+    kicker: 'Podpowiedź',
+    ok: 'Rozumiem!',
+    start: {
+      title: 'Bij Klucznika',
+      text: 'Stukaj w Klucznika, żeby zadawać mu obrażenia. Niebieska tarcza przyjmuje większość ciosów, więc celuj w złoty celownik na jego świecących miejscach – to słaby punkt, który najszybciej kruszy tarczę.',
+      more: 'Zegar u góry odmierza czas walki, a pasek tur pod nim pokazuje, co Klucznik zrobi za chwilę.',
+    },
+    broken: {
+      title: 'Teraz bij!',
+      text: 'Tarcza pękła, więc przez kilka sekund Klucznik jest odsłonięty: każde stuknięcie wchodzi w całości, wpadają krytyki, a szybka seria buduje combo. Bij, zanim tarcza wróci!',
+      more: null,
+    },
+    lantern: {
+      title: 'Moc Latarni',
+      text: 'Trafienia ładują latarnię na dole ekranu. Jej moc płaci za czary: Iskra kruszy tarczę, Eliksir truje przez tarczę, a Mróz zatrzymuje zegar i Klucznika.',
+      more: 'Pełna latarnia to Blask Latarni: stuknij ją, a tarcza pęknie od razu.',
+    },
+    turbo: {
+      title: 'Turbo atak!',
+      text: 'Klucznik bierze potężny zamach. Przeciągnij palcem przez świecące punkty runy, od pierwszego do ostatniego. Zdążysz – cios pęknie razem z tarczą.',
+      more: 'Nie zdążysz – cios trafi i zegar straci kilka sekund.',
+    },
+    heal: {
+      title: 'Leczenie!',
+      text: 'Wokół Klucznika krążą kule życia. Zbij je stuknięciami, zanim do niego wrócą – każda kula, która ocaleje, leczy go.',
+      more: null,
+    },
+    volley: {
+      title: 'Seria i kontra!',
+      text: 'Klucznik ciska odłamkami w złote kręgi na posadzce. Stuknij krąg, gdy odłamek do niego doleci, a go odbijesz. Przepuszczony odłamek zabiera z zegara 2 sekundy.',
+      more: 'Trafisz idealnie w czas – odłamek wróci do Klucznika i go zrani. To kontra!',
+    },
+    dark: {
+      title: 'Mrok!',
+      text: 'Klucznik zgasił światło. Latarnia i czary milkną, a słabego punktu nie widać. Stukaj po ciemnym lochu, aż znajdziesz ukryte światło – wtedy wszystko wróci.',
+      more: null,
+    },
+    free: {
+      title: 'Teraz sam!',
+      text: 'Znasz już wszystkie sztuczki strażników. Klucznik będzie je teraz powtarzał – pokonaj go, zanim skończy się czas.',
+      more: null,
+    },
+  },
+  won: {
+    title: 'Klucznik pokonany!',
+    text: 'Łańcuchy opadły. Lochy i pęk kluczy są Twoje – każdy klucz za naukę otworzy w lochach jedną komnatę.',
+    back: 'Wracam do piwnicy',
+  },
+  lost: {
+    title: 'Klucznik się obronił',
+    text: 'Nic straconego – spróbuj jeszcze raz. Wszystkie sztuczki już znasz.',
+    again: 'Jeszcze raz',
+    back: 'Wracam do piwnicy',
+  },
+  paused: {
+    flee: 'Uciekam do piwnicy',
+  },
+  /** The toast in the cellar after the fight is won. */
+  freed: 'Łańcuchy opadły! Lochy i klucze są Twoje.',
+};
+
 /** The expedition prototype: test rooms opened from the developer tools. */
 const lab = {
   devButton: 'Komnaty testowe',
@@ -951,6 +1043,12 @@ const lab = {
         name: 'Drzewny smok',
         quirk: 'Prastary: więcej życia, a słaby punkt przeskakuje szybciej.',
         move: 'Gasi światło: latarnia i czary milkną, dopóki nie znajdziesz w ciemności ukrytego światła.',
+      },
+      keeper: {
+        name: 'Klucznik',
+        quirk:
+          'Strażnik drzwi do lochów: nie da się pokonać, zanim nie pokaże wszystkich sztuczek.',
+        move: 'Robi po kolei wszystko, co strażnicy: turbo atak, leczenie, serię odłamków i mrok.',
       },
     } satisfies Readonly<
       Record<
@@ -1837,6 +1935,7 @@ export const pl = {
   rack,
   chest,
   keyring,
+  keeper,
   lab,
   dungeon,
   level,
@@ -2050,6 +2149,7 @@ export const pl = {
     streak: 'Dodaj serię 6 dni',
     keys: '+10 kluczy do lochów',
     rareKeys: 'Rzadsze klucze: +3 rzadkie, +2 epickie, +1 legendarny',
+    keeper: 'Klucznik wraca do piwnicy',
     daylight: (mode: string) => `Pora dnia: ${mode}`,
     daylightModes: { clock: 'pora jak na zegarze', day: 'zawsze dzień', night: 'zawsze noc' },
     reset: 'Wyczyść postęp',

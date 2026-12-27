@@ -57,11 +57,14 @@ import forgeGlowUrl from '../../assets/guardians/forge-glow.webp';
 import forgeUrl from '../../assets/guardians/forge.webp';
 import golemGlowUrl from '../../assets/guardians/golem-glow.webp';
 import golemUrl from '../../assets/guardians/golem.webp';
+import keeperGlowUrl from '../../assets/guardians/keeper-glow.webp';
+import keeperUrl from '../../assets/guardians/keeper.webp';
 import mushroomGlowUrl from '../../assets/guardians/mushroom-glow.webp';
 import mushroomUrl from '../../assets/guardians/mushroom.webp';
 import type { GolemSkill, GuardianId } from '../../domain/expedition/golemFight';
 import type { TurnKind } from '../../domain/expedition/guardianTurns';
 import { GUARDIAN_SHAPES } from './guardianShapes';
+import { KEEPER_SHAPE } from './keeperShape';
 
 /*
  * The pictures of the guardians' clicker and where things are on them: the screen's pieces cut
@@ -289,12 +292,39 @@ export const GUARDIAN_ART: Readonly<Record<GuardianId, GuardianArt>> = {
     muzzle: { x: 0.295, y: 0.351 },
     shot: 'hue-rotate(125deg) saturate(1.25)',
   },
+  // Klucznik, from art/v41/keeper_assets.py: his weak points are his iron and his light
+  keeper: {
+    url: keeperUrl,
+    w: 1000,
+    h: 1218,
+    glow: { url: keeperGlowUrl, padX: 0.0533, padY: 0.0446 },
+    spots: [
+      { x: 0.57, y: 0.672 }, // the big padlock on his belt
+      { x: 0.31, y: 0.305 }, // the iron shoulder plate
+      { x: 0.733, y: 0.655 }, // the lantern on its chain
+      { x: 0.122, y: 0.085 }, // the head of his key staff
+      { x: 0.875, y: 0.57 }, // the key ring in his hand
+      { x: 0.465, y: 0.705 }, // the small padlock
+      { x: 0.73, y: 0.305 }, // the stones on his shoulder
+      { x: 0.15, y: 0.425 }, // the fist on the staff
+    ],
+    chest: { x: 0.53, y: 0.5 },
+    fit: { w: 0.9, h: 1 },
+    mood: null,
+    muzzle: { x: 0.875, y: 0.55 },
+    shot: 'hue-rotate(115deg) saturate(0.75)',
+  },
+};
+
+const SHAPES: Readonly<Record<GuardianId, readonly string[]>> = {
+  ...GUARDIAN_SHAPES,
+  keeper: KEEPER_SHAPE,
 };
 
 /** Whether a point (fractions of the guardian's picture) is on the guardian. */
 export function onGuardian(id: GuardianId, x: number, y: number): boolean {
   if (x < 0 || x >= 1 || y < 0 || y >= 1) return false;
-  const shape = GUARDIAN_SHAPES[id];
+  const shape = SHAPES[id];
   const row = shape[Math.floor(y * shape.length)];
   return row?.[Math.floor(x * row.length)] === '#';
 }

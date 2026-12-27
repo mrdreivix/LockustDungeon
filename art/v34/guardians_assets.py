@@ -88,7 +88,7 @@ def main():
         '// cells wide over its picture (one cell of slack around it), for hit tests.',
         "import type { GuardianId } from '../../domain/expedition/golemFight';",
         '',
-        'export const GUARDIAN_SHAPES: Readonly<Record<GuardianId, readonly string[]>> = {',
+        "export const GUARDIAN_SHAPES: Readonly<Record<Exclude<GuardianId, 'keeper'>, readonly string[]>> = {",
     ]
     for gid, rows in shapes.items():
         lines.append(f'  {gid}: [')

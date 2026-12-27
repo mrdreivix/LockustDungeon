@@ -1,52 +1,88 @@
 import { useMemo, useState } from 'react';
-import { dungeonProgress } from '../../domain/dungeon';
+import keeperFaceUrl from '../../assets/guardians/keeper-face.webp';
+import { dungeonProgress, isDungeonOpen } from '../../domain/dungeon';
 import { keyCounts, totalKeys } from '../../domain/keys';
 import { pl } from '../../i18n/pl';
 import type { Focus } from '../../render/core/fit';
+import { sceneTimeAt } from '../../render/core/sceneClock';
 import {
   CELLAR_DOOR,
   CELLAR_DOOR_TAG,
+  CELLAR_KEEPER,
+  CELLAR_KEEPER_TAG,
   CELLAR_KEYRING,
   CELLAR_KEYRING_TAG,
   cellarScene,
   type CellarSceneProps,
 } from '../../render/scenes/cellar';
-import { useGameState } from '../../state/react/gameContext';
+import { useGameActions, useGameState } from '../../state/react/gameContext';
 import { KeyIcon } from '../../ui/icons/GameIcons';
 import { SceneScreen } from '../../ui/SceneScreen';
+import { useToast } from '../../ui/toast/toastContext';
 import { usePufek } from '../creature/usePufek';
 import { DoorIcon } from '../dungeon/DungeonIcons';
 import type { ScreenId } from '../navigation/screens';
 import { PlannedFeatures, RoomPanel } from '../rooms/RoomPanel';
 import { PanelAction, PictureSpot } from '../rooms/RoomSpots';
+import { KeeperFight } from './KeeperFight';
+import styles from './CellarScreen.module.css';
 import { KeyringIcon } from './KeyringIcon';
 import { KeyringSheet } from './KeyringSheet';
 
 const FOCUS: Focus = { x: 0.5, y: 0.8 };
+/** How long after his fight's window closes the chains begin to drop (s). */
+const FREED_DELAY_S = 0.35;
 
-/** What in the picture can be pointed at: the way down, or the key ring on the wall. */
-type CellarSpot = 'door' | 'keyring';
+/** What in the picture can be pointed at: the way down, the key ring on the wall, Klucznik. */
+type CellarSpot = 'door' | 'keyring' | 'keeper';
 
-/** The cellar: the way down to the dungeons, and the key ring with all of Pufek's keys. */
+/** Klucznik's face, the icon of what leads to his fight. */
+function KeeperFace({ size }: { readonly size: number }) {
+  return <img className={styles.face} src={keeperFaceUrl} alt="" width={size} height={size} />;
+}
+
+/**
+ * The cellar: the way down to the dungeons, and the key ring with all of Pufek's keys. Until
+ * Pufek beats Klucznik, the troll stands in front of the door and both are chained shut: the
+ * door, the key ring and the panel's buttons all lead to his fight.
+ */
 export function CellarScreen({ onNavigate }: { readonly onNavigate: (screen: ScreenId) => void }) {
   const wallet = useGameState((state) => state.wallet);
   const counts = useMemo(() => keyCounts(wallet), [wallet]);
   const dungeon = useGameState((state) => state.dungeon);
   const floor = useMemo(() => dungeonProgress(dungeon).deepest, [dungeon]);
+  const open = isDungeonOpen(dungeon);
+  const actions = useGameActions();
+  const showToast = useToast();
   const [pointed, setPointed] = useState<CellarSpot | null>(null);
   const [focused, setFocused] = useState<CellarSpot | null>(null);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [fightOpen, setFightOpen] = useState(false);
+  /** When the chains fell (scene time), for the moment they drop. */
+  const [freedAt, setFreedAt] = useState<number | null>(null);
   const pufek = usePufek();
   const sceneProps = useMemo<CellarSceneProps>(
     () => ({
       creature: pufek,
       highlight: pointed === 'door' || focused === 'door',
       keyringHighlight: pointed === 'keyring' || focused === 'keyring',
+      keeper: !open,
+      keeperHighlight: pointed === 'keeper' || focused === 'keeper',
+      freedAt,
     }),
-    [pufek, pointed, focused],
+    [pufek, pointed, focused, open, freedAt],
   );
   const goDown = () => onNavigate('dungeon');
   const openKeys = () => setKeysOpen(true);
+  const openFight = () => setFightOpen(true);
+  const fightDone = (won: boolean) => {
+    setFightOpen(false);
+    if (!won) return;
+    actions.beatKeeper();
+    // the chains drop a moment after the window is gone, in front of the player's eyes
+    setFreedAt(sceneTimeAt(performance.now()) + FREED_DELAY_S);
+    showToast(pl.keeper.freed);
+  };
   const pointAt = (spot: CellarSpot) => (on: boolean) =>
     setPointed((current) => (on ? spot : current === spot ? null : current));
   const focusOn = (spot: CellarSpot) => (on: boolean) =>
@@ -61,26 +97,40 @@ export function CellarScreen({ onNavigate }: { readonly onNavigate: (screen: Scr
         focus={FOCUS}
         overlay={
           <>
-            <PictureSpot
-              rect={CELLAR_DOOR}
-              tagAt={CELLAR_DOOR_TAG}
-              scene={cellarScene}
-              label={pl.dungeon.door}
-              name={pl.dungeon.doorName}
-              icon={<DoorIcon size={22} />}
-              opensDialog={false}
-              onOpen={goDown}
-              onHover={pointAt('door')}
-              onFocusChange={focusOn('door')}
-            />
+            {open ? (
+              <PictureSpot
+                rect={CELLAR_DOOR}
+                tagAt={CELLAR_DOOR_TAG}
+                scene={cellarScene}
+                label={pl.dungeon.door}
+                name={pl.dungeon.doorName}
+                icon={<DoorIcon size={22} />}
+                opensDialog={false}
+                onOpen={goDown}
+                onHover={pointAt('door')}
+                onFocusChange={focusOn('door')}
+              />
+            ) : (
+              <PictureSpot
+                rect={CELLAR_KEEPER}
+                tagAt={CELLAR_KEEPER_TAG}
+                scene={cellarScene}
+                label={pl.keeper.spot}
+                name={pl.keeper.name}
+                icon={<KeeperFace size={22} />}
+                onOpen={openFight}
+                onHover={pointAt('keeper')}
+                onFocusChange={focusOn('keeper')}
+              />
+            )}
             <PictureSpot
               rect={CELLAR_KEYRING}
               tagAt={CELLAR_KEYRING_TAG}
               scene={cellarScene}
-              label={pl.keyring.open}
+              label={open ? pl.keyring.open : pl.keeper.chainedKeys}
               name={pl.keyring.name}
               icon={<KeyringIcon size={22} />}
-              onOpen={openKeys}
+              onOpen={open ? openKeys : openFight}
               onHover={pointAt('keyring')}
               onFocusChange={focusOn('keyring')}
             />
@@ -89,29 +139,41 @@ export function CellarScreen({ onNavigate }: { readonly onNavigate: (screen: Scr
       >
         <RoomPanel
           room="cellar"
+          heading={open ? undefined : pl.keeper.heading}
+          lead={open ? undefined : pl.keeper.lead}
           info={
             <>
               <KeyIcon size={22} />
-              {pl.roomInfo.cellar(wallet.keys)}
+              {open ? pl.roomInfo.cellar(wallet.keys) : pl.keeper.info(wallet.keys)}
             </>
           }
         >
-          <PanelAction
-            icon={<DoorIcon size={40} />}
-            name={pl.dungeon.goDown}
-            hint={pl.dungeon.goDownHint(floor, wallet.keys)}
-            onOpen={goDown}
-          />
+          {open ? (
+            <PanelAction
+              icon={<DoorIcon size={40} />}
+              name={pl.dungeon.goDown}
+              hint={pl.dungeon.goDownHint(floor, wallet.keys)}
+              onOpen={goDown}
+            />
+          ) : (
+            <PanelAction
+              icon={<KeeperFace size={40} />}
+              name={pl.keeper.fight}
+              hint={pl.keeper.fightHint}
+              onOpen={openFight}
+            />
+          )}
           <PanelAction
             icon={<KeyringIcon size={40} />}
             name={pl.keyring.title}
-            hint={pl.keyring.hint(totalKeys(counts))}
-            onOpen={openKeys}
+            hint={open ? pl.keyring.hint(totalKeys(counts)) : pl.keeper.keysHint(totalKeys(counts))}
+            onOpen={open ? openKeys : openFight}
           />
           <PlannedFeatures features={pl.roomScreens.cellar.features} />
         </RoomPanel>
       </SceneScreen>
       <KeyringSheet open={keysOpen} counts={counts} onClose={() => setKeysOpen(false)} />
+      <KeeperFight open={fightOpen} onDone={fightDone} />
     </>
   );
 }

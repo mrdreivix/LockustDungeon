@@ -1,3 +1,4 @@
+import keeperFaceUrl from '../../assets/guardians/keeper-face.webp';
 import {
   useContext,
   useEffect,
@@ -32,11 +33,14 @@ import {
   isDark,
   isFrozen,
   isPoisoned,
+  keeperLevel,
   LANTERN_MAX,
+  lessonHolds,
   litWeakPoint,
   SKILL_COST,
-  startGolemLevel,
+  startGolemFight,
   type GolemEvent,
+  type GolemLevel,
   type GolemSkill,
   type GolemState,
   type GolemStep,
@@ -87,6 +91,24 @@ export interface GolemRunResult {
 }
 
 type Phase = 'intro' | 'fight' | 'won' | 'lost';
+
+/**
+ * The windows of the keeper's lesson: each stops the fight the first time its part comes (the
+ * fight's start, the first broken shield, a lantern with power for a spell, each of his moves)
+ * and says what to do; the last one, once he has shown every move, lets the player fight on.
+ */
+type LessonTip = 'start' | 'broken' | 'lantern' | MoveKind | 'free';
+
+const TIP_ICONS: Readonly<Record<LessonTip, string>> = {
+  start: ART.crosshair,
+  broken: ART.banner.url,
+  lantern: ART.lantern.icon.url,
+  turbo: ART.turns.icons.turbo,
+  heal: ART.turns.icons.heal,
+  volley: ART.turns.icons.volley,
+  dark: ART.turns.icons.dark,
+  free: ART.turns.icons.attack,
+};
 
 interface Box {
   readonly x: number;
@@ -371,12 +393,19 @@ export function GolemFight({
   strength,
   agility,
   comboMs,
+  lesson = false,
   onDone,
 }: {
   readonly seed: number;
   readonly strength: number;
   readonly agility: number;
   readonly comboMs: number;
+  /**
+   * Klucznik's fight in the cellar instead of the guardians' levels: one fight, with a window
+   * that explains each part of it the first time it comes. `onDone` says `levelsWon: 1` when he
+   * is beaten.
+   */
+  readonly lesson?: boolean;
   readonly onDone: (result: GolemRunResult) => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -399,6 +428,11 @@ export function GolemFight({
   const [level, setLevel] = useState(1);
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(false);
+  /** The lesson's window on screen (the fight is paused under it), those seen and those waiting. */
+  const [tip, setTip] = useState<LessonTip | null>(null);
+  const tipRef = useRef<LessonTip | null>(null);
+  const tipsSeen = useRef(new Set<LessonTip>());
+  const tipsWaiting = useRef<LessonTip[]>([]);
   const [announcement, setAnnouncement] = useState('');
   const [, render] = useReducer((n: number) => n + 1, 0);
   const tuning = useRef({ strength, agility, comboMs });
@@ -441,6 +475,9 @@ export function GolemFight({
 
   const gameNow = () => (clock.current.pausedAt ?? performance.now()) - clock.current.pausedTotal;
 
+  /** The fight to come: a guardian's level, or the keeper's lesson. */
+  const planFor = (n: number): GolemLevel => (lesson ? keeperLevel() : golemLevel(n));
+
   const changePhase = (next: Phase) => {
     phaseRef.current = next;
     setPhase(next);
@@ -455,6 +492,27 @@ export function GolemFight({
     }
     pausedRef.current = value;
     setPaused(value);
+  };
+
+  /** The lesson's window for a part of the fight, the first time it comes (one at a time). */
+  const teach = (id: LessonTip) => {
+    if (!lesson || tipsSeen.current.has(id)) return;
+    tipsSeen.current.add(id);
+    if (tipRef.current !== null) {
+      tipsWaiting.current.push(id);
+      return;
+    }
+    tipRef.current = id;
+    setTip(id);
+    setPausedBoth(true);
+  };
+
+  /** "Rozumiem!": the next window waiting, or back to the fight. */
+  const dismissTip = () => {
+    const next = tipsWaiting.current.shift() ?? null;
+    tipRef.current = next;
+    setTip(next);
+    if (next === null) setPausedBoth(false);
   };
 
   // ---- layout ------------------------------------------------------------------------------
@@ -770,6 +828,7 @@ export function GolemFight({
           }
           break;
         case 'shieldBroken':
+          teach('broken');
           brokenFrom.current = gameNow() + delay;
           // the lantern's own sound covers a shield it shatters
           if (!events.some((other) => other.kind === 'unleash')) {
@@ -898,6 +957,7 @@ export function GolemFight({
           say(pl.lab.golem.announce.unleash);
           break;
         case 'move':
+          teach(event.move);
           if (event.move === 'turbo') {
             sound('lantern', { volume: 0.45, rate: 0.62, at: chest, delay });
             say(pl.lab.golem.announce.turbo);
@@ -1074,6 +1134,12 @@ export function GolemFight({
           // not found, the dark just lifts by itself, and the turn bar goes on
           say(pl.lab.golem.announce.light);
           break;
+        case 'moveDone': {
+          // the keeper's last lesson move is over: now he can be beaten
+          const state = game.current;
+          if (lesson && state && state.plan.lesson && !lessonHolds(state)) teach('free');
+          break;
+        }
         case 'won':
           sound('victory', { volume: 0.85, delay });
           bits(chest, 18, 'chip', 200, delay);
@@ -1086,6 +1152,18 @@ export function GolemFight({
           endAt.current = gameNow() + delay + LOST_PAUSE_MS;
           break;
       }
+    }
+    // the lantern has power for a spell: told in a quiet moment (no move, the shield up)
+    const g = game.current;
+    if (
+      lesson &&
+      g &&
+      !g.result &&
+      g.move === null &&
+      g.lantern >= SKILL_COST.spark &&
+      !isBroken(g, gameNow())
+    ) {
+      teach('lantern');
     }
   };
 
@@ -1154,10 +1232,15 @@ export function GolemFight({
     dark.current = null;
     lastMove.current = null;
     timeHit.current = 0;
-    game.current = startGolemLevel(level, tuning.current, (seed + level * 7919) >>> 0, gameNow(), {
-      lantern: run.current.lantern,
-    });
+    game.current = startGolemFight(
+      planFor(level),
+      tuning.current,
+      (seed + level * 7919) >>> 0,
+      gameNow(),
+      { lantern: lesson ? 0 : run.current.lantern },
+    );
     changePhase('fight');
+    teach('start');
   };
 
   const nextLevel = () => {
@@ -1202,7 +1285,7 @@ export function GolemFight({
   // the card's main button takes the focus (Enter plays on)
   useEffect(() => {
     if (phase !== 'fight' || paused) primaryRef.current?.focus({ preventScroll: true });
-  }, [phase, paused]);
+  }, [phase, paused, tip]);
 
   // the dark: a veil over the stage with holes of light where the player tapped
   useLayoutEffect(() => {
@@ -1438,6 +1521,12 @@ export function GolemFight({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' || event.key === 'p' || event.key === 'P') {
+        // a window of the lesson goes away first
+        if (tipRef.current !== null) {
+          event.preventDefault();
+          dismissTip();
+          return;
+        }
         if (phaseRef.current !== 'fight' || game.current?.result) return;
         event.preventDefault();
         setPausedBoth(!pausedRef.current);
@@ -1471,7 +1560,7 @@ export function GolemFight({
   // ---- drawing -----------------------------------------------------------------------------
   const now = gameNow();
   const g = game.current;
-  const plan = g?.plan ?? golemLevel(level);
+  const plan = g?.plan ?? planFor(level);
   const hp = g?.hp ?? plan.maxHp;
   const timeLeft = g ? golemTimeLeft(g, now) : plan.durationMs;
   const seconds = Math.ceil(timeLeft / 1000);
@@ -1557,7 +1646,7 @@ export function GolemFight({
           ? { kind: 'dark', text: pl.lab.golem.moves.dark }
           : null;
   // the turn bar; before a level begins, its first turns
-  const turns = golemTurns(g ?? startGolemLevel(level, tuning.current, 0, now), now);
+  const turns = golemTurns(g ?? startGolemFight(planFor(level), tuning.current, 0, now), now);
   const lanternText = darkened
     ? pl.lab.golem.lanternOut
     : full
@@ -1980,19 +2069,23 @@ export function GolemFight({
           <button
             type="button"
             className={cx(styles.pill, styles.pause)}
-            onClick={() => phase === 'fight' && !g?.result && setPausedBoth(!paused)}
+            onClick={() =>
+              phase === 'fight' && !g?.result && tip === null && setPausedBoth(!paused)
+            }
             disabled={phase !== 'fight'}
             aria-label={pl.lab.golem.pause}
           >
             <span className={styles.pauseIcon} aria-hidden="true" />
           </button>
           <div className={styles.hudGap} />
-          <div
-            className={cx(styles.pill, styles.gold)}
-            aria-label={pl.lab.golem.goldLabel(run.current.gold)}
-          >
-            <span aria-hidden="true">🪙</span> {run.current.gold}
-          </div>
+          {!lesson && (
+            <div
+              className={cx(styles.pill, styles.gold)}
+              aria-label={pl.lab.golem.goldLabel(run.current.gold)}
+            >
+              <span aria-hidden="true">🪙</span> {run.current.gold}
+            </div>
+          )}
         </div>
         <div className={cx(styles.frostEdge, frozen && styles.frostEdgeOn)} aria-hidden="true" />
         <div ref={hitRef} className={styles.hitEdge} aria-hidden="true" />
@@ -2001,7 +2094,9 @@ export function GolemFight({
       <div className={styles.panel}>
         <div className={styles.head}>
           <div>
-            <p className={styles.kicker}>{pl.lab.golem.kicker(level)}</p>
+            <p className={styles.kicker}>
+              {lesson ? pl.keeper.intro.kicker : pl.lab.golem.kicker(level)}
+            </p>
             <h2 className={styles.title}>{guardianName}</h2>
           </div>
           <div
@@ -2182,6 +2277,28 @@ export function GolemFight({
       </p>
 
       {phase === 'intro' &&
+        lesson &&
+        card(
+          <>
+            <img className={styles.cardFace} src={keeperFaceUrl} alt="" draggable={false} />
+            <p className={styles.cardKicker}>{pl.keeper.intro.kicker}</p>
+            <h3 className={styles.cardTitle}>{guardianName}</h3>
+            <p className={styles.cardStats}>
+              {pl.keeper.intro.stats(plan.maxHp, Math.round(plan.durationMs / 1000))}
+            </p>
+            <p className={styles.cardText}>{pl.keeper.intro.text}</p>
+            <p className={styles.cardMove}>{pl.keeper.intro.help}</p>
+            <button ref={primaryRef} type="button" className={styles.primary} onClick={begin}>
+              {pl.keeper.intro.go}
+            </button>
+            <button type="button" className={styles.secondary} onClick={finish}>
+              {pl.keeper.intro.later}
+            </button>
+          </>,
+        )}
+
+      {phase === 'intro' &&
+        !lesson &&
         card(
           <>
             <p className={styles.cardKicker}>{pl.lab.golem.intro.title(level)}</p>
@@ -2207,7 +2324,42 @@ export function GolemFight({
           </>,
         )}
 
+      {phase === 'fight' &&
+        tip !== null &&
+        card(
+          <>
+            <img
+              className={cx(styles.tipIcon, tip === 'broken' && styles.tipBanner)}
+              src={TIP_ICONS[tip]}
+              alt=""
+              draggable={false}
+            />
+            <p className={styles.cardKicker}>{pl.keeper.tips.kicker}</p>
+            <h3 className={styles.cardTitle}>{pl.keeper.tips[tip].title}</h3>
+            <p className={styles.cardText}>{pl.keeper.tips[tip].text}</p>
+            {pl.keeper.tips[tip].more && (
+              <p className={styles.cardMove}>{pl.keeper.tips[tip].more}</p>
+            )}
+            <button ref={primaryRef} type="button" className={styles.primary} onClick={dismissTip}>
+              {pl.keeper.tips.ok}
+            </button>
+          </>,
+        )}
+
       {phase === 'won' &&
+        lesson &&
+        card(
+          <>
+            <h3 className={styles.cardTitle}>{pl.keeper.won.title}</h3>
+            <p className={styles.cardText}>{pl.keeper.won.text}</p>
+            <button ref={primaryRef} type="button" className={styles.primary} onClick={finish}>
+              {pl.keeper.won.back}
+            </button>
+          </>,
+        )}
+
+      {phase === 'won' &&
+        !lesson &&
         card(
           <>
             <h3 className={styles.cardTitle}>{pl.lab.golem.won.title}</h3>
@@ -2229,6 +2381,22 @@ export function GolemFight({
         )}
 
       {phase === 'lost' &&
+        lesson &&
+        card(
+          <>
+            <h3 className={styles.cardTitle}>{pl.keeper.lost.title}</h3>
+            <p className={styles.cardText}>{pl.keeper.lost.text}</p>
+            <button ref={primaryRef} type="button" className={styles.primary} onClick={begin}>
+              {pl.keeper.lost.again}
+            </button>
+            <button type="button" className={styles.secondary} onClick={finish}>
+              {pl.keeper.lost.back}
+            </button>
+          </>,
+        )}
+
+      {phase === 'lost' &&
+        !lesson &&
         card(
           <>
             <h3 className={styles.cardTitle}>{pl.lab.golem.lost.title}</h3>
@@ -2244,6 +2412,7 @@ export function GolemFight({
 
       {paused &&
         phase === 'fight' &&
+        tip === null &&
         card(
           <>
             <h3 className={styles.cardTitle}>{pl.lab.golem.paused.title}</h3>
@@ -2256,7 +2425,7 @@ export function GolemFight({
               {pl.lab.golem.paused.resume}
             </button>
             <button type="button" className={styles.secondary} onClick={finish}>
-              {pl.lab.golem.paused.flee}
+              {lesson ? pl.keeper.paused.flee : pl.lab.golem.paused.flee}
             </button>
           </>,
         )}

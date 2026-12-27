@@ -15,7 +15,7 @@ import {
   type GearSlot,
 } from '../domain/armory';
 import type { Book } from '../domain/book';
-import { explore, type Exploration } from '../domain/dungeon';
+import { beatKeeper, explore, isDungeonOpen, type Exploration } from '../domain/dungeon';
 import {
   addCard,
   addDeck,
@@ -143,6 +143,8 @@ export interface GameActions {
    * cannot be explored now.
    */
   explore(floor: number, room: number): Exploration | null;
+  /** Klucznik is beaten: the chains fall off the dungeons' door and the key ring. */
+  beatKeeper(): void;
   /**
    * Writes a task or a date to remember into the salon calendar (and so the alchemist's book).
    * `null` when there is nothing to write (an empty title) or the calendar is full.
@@ -204,6 +206,8 @@ export interface DevActions {
   simulateStreak(days: number): void;
   /** Keys for trying out the dungeons (common ones), or the key ring (the rarer kinds). */
   addKeys(count: number, rarity?: KeyRarity): void;
+  /** Puts Klucznik and his chains back in the cellar, to fight him again. */
+  restoreKeeper(): void;
   reset(): void;
 }
 
@@ -391,6 +395,13 @@ export function createGame({ clock, createId, initialState }: GameDependencies):
     addKeys(count, rarity = 'common') {
       update((state) => ({ ...state, wallet: addKeys(state.wallet, rarity, count) }));
     },
+    restoreKeeper() {
+      update((state) =>
+        state.dungeon.keeperBeaten
+          ? { ...state, dungeon: { ...state.dungeon, keeperBeaten: false } }
+          : state,
+      );
+    },
     reset() {
       update(() => initialGameState);
     },
@@ -511,7 +522,7 @@ export function createGame({ clock, createId, initialState }: GameDependencies):
 
     explore(floor, room) {
       const state = store.getState();
-      if (state.wallet.keys < 1) return null;
+      if (!isDungeonOpen(state.dungeon) || state.wallet.keys < 1) return null;
       const explored = explore(state.dungeon, floor, room, clock.now());
       if (!explored) return null;
       update((current) => ({
@@ -520,6 +531,13 @@ export function createGame({ clock, createId, initialState }: GameDependencies):
         wallet: spendKeys(current.wallet, 1),
       }));
       return explored.result;
+    },
+
+    beatKeeper() {
+      update((state) => {
+        const dungeon = beatKeeper(state.dungeon);
+        return dungeon === state.dungeon ? state : { ...state, dungeon };
+      });
     },
 
     addPlan(draft) {
