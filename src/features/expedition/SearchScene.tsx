@@ -296,6 +296,7 @@ export function SearchScene({
         style={{
           backgroundImage: `url(${scene.picture})`,
           aspectRatio: `${scene.w} / ${scene.h}`,
+          ['--thing-tint' as string]: scene.tint,
         }}
       >
         {scene.spots.map((spot, i) => (
@@ -315,7 +316,11 @@ export function SearchScene({
           />
         ))}
       </div>
-      {!dugAll && <p className={styles.hint}>{pl.lab.scene.hint}</p>}
+      {!dugAll && (
+        <p className={styles.hint}>
+          {pl.lab.scene.hint(scene.spots.map((spot) => pl.lab.scene.looks[spot.look].tap))}
+        </p>
+      )}
       {scene.spots.map((spot) => {
         const what = found[spot.id];
         if (!what) return null;

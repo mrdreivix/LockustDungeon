@@ -50,7 +50,7 @@ import { LockGame } from './LockGame';
 import { ItemCard, RARITY_CLASS } from './Loot';
 import { MirrorsGame } from './MirrorsGame';
 import { RuneGame } from './RuneGame';
-import { STOREROOM, type Scene } from './sceneArt';
+import { QUARTERMASTER, STOREROOM, type Scene } from './sceneArt';
 import { SearchScene } from './SearchScene';
 import { GoldRushGame, SlimesGame } from './SlimesGame';
 import { SphinxGame } from './SphinxGame';
@@ -105,6 +105,7 @@ type RoomId =
   | 'goldRush'
   | 'vault'
   | 'storeroom'
+  | 'quartermaster'
   | 'shrine'
   | 'merchant'
   | 'campfire';
@@ -372,6 +373,16 @@ const ROOMS: readonly TestRoom[] = [
     usesStrength: false,
     stashes: NO_STASHES,
     scene: STOREROOM,
+  },
+  {
+    id: 'quartermaster',
+    group: 'event',
+    emoji: '🛢️',
+    usesKey: true,
+    usesAgility: false,
+    usesStrength: false,
+    stashes: NO_STASHES,
+    scene: QUARTERMASTER,
   },
   {
     id: 'shrine',

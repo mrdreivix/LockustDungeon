@@ -887,6 +887,17 @@ const lab = {
       ],
       keyHint: 'Klucz nie zmienia rzeczy do rozkopania – rzadszy daje lepsze znaleziska.',
     },
+    quartermaster: {
+      name: 'Schowek kwatermistrza',
+      short: 'Przeszukiwanie: rozbij beczkę i skrzynię.',
+      flavor:
+        'Pod sklepieniem wiszą łańcuchy, haki i latarnie. Na regałach leżą beczki z kranikami, słoje i zwoje, pod ścianą piętrzą się skrzynie i worki, a na stoliku przy świecy leży otwarta księga zapasów. Przy taczce stoi stara beczka, a z przodu okuta skrzynia – co kwatermistrz w nich schował?',
+      rules: [
+        'Stukaj w beczkę albo skrzynię: z każdym stuknięciem w górę bucha obłok kurzu, sypie się piasek i lecą drzazgi, a co trzy stuknięcia rzecz pęka coraz bardziej, aż zostaną z niej resztki.',
+        'Gdy rozbijesz coś do końca, zobaczysz, co kryło. W skrzyni bywa więcej, w beczce najczęściej zwykłe rzeczy. Weź je do plecaka.',
+      ],
+      keyHint: 'Klucz nie zmienia rzeczy do rozbicia – rzadszy daje lepsze znaleziska.',
+    },
     shrine: {
       name: 'Kapliczka',
       short: 'Błogosławieństwo: jedno z trzech na resztę drogi.',
@@ -1265,14 +1276,21 @@ const lab = {
   searchHeading: 'Schowki w komnacie',
   /** A painted room with things on it to dig through. */
   scene: {
-    hint: 'Stukaj w cegły, deski, beczkę, skrzynię i rupiecie, żeby zobaczyć, co kryją.',
+    /** What to tap, from the things in the room ("beczkę", "skrzynię"…). */
+    hint: (things: readonly string[]) => `Stukaj w ${listPl(things)}, żeby zobaczyć, co kryją.`,
     /** For each thing to dig through: what tapping does to it, it dug out, and what it hid. */
+    /** For each look: what you tap (in the hint), what you do to it, what it is once done. */
     looks: {
-      bricks: { verb: 'rozkopać', done: 'rozkopana', found: 'Pod cegłami było:' },
-      crate: { verb: 'rozbić', done: 'rozbita', found: 'W skrzyni było:' },
-      junk: { verb: 'przekopać', done: 'przekopana', found: 'Pod rupieciami było:' },
-      barrel: { verb: 'rozbić', done: 'rozbita', found: 'W beczce było:' },
-      planks: { verb: 'rozrzucić', done: 'rozrzucona', found: 'Pod deskami było:' },
+      bricks: { tap: 'cegły', verb: 'rozkopać', done: 'rozkopana', found: 'Pod cegłami było:' },
+      crate: { tap: 'skrzynię', verb: 'rozbić', done: 'rozbita', found: 'W skrzyni było:' },
+      junk: {
+        tap: 'rupiecie',
+        verb: 'przekopać',
+        done: 'przekopana',
+        found: 'Pod rupieciami było:',
+      },
+      barrel: { tap: 'beczkę', verb: 'rozbić', done: 'rozbita', found: 'W beczce było:' },
+      planks: { tap: 'deski', verb: 'rozrzucić', done: 'rozrzucona', found: 'Pod deskami było:' },
     },
     dig: (name: string, verb: string, left: number) =>
       `${name} – stuknij, żeby ${verb} (${

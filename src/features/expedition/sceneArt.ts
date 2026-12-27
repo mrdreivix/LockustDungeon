@@ -15,6 +15,7 @@ import junk0Url from '../../assets/storeroom/junk-0.webp';
 import junk1Url from '../../assets/storeroom/junk-1.webp';
 import junk2Url from '../../assets/storeroom/junk-2.webp';
 import junk3Url from '../../assets/storeroom/junk-3.webp';
+import quartermasterUrl from '../../assets/quartermaster/room.webp';
 import planks0Url from '../../assets/storeroom/planks-0.webp';
 import planks1Url from '../../assets/storeroom/planks-1.webp';
 import planks2Url from '../../assets/storeroom/planks-2.webp';
@@ -43,8 +44,9 @@ import { GOLEM_ART } from './golemArt';
  * to dig through, cut from the player's pictures (docs/komnaty/sklad/) by
  * art/v40/storeroom_assets.py (the room, the bricks, the dust),
  * art/v42/storeroom_things_assets.py (the crate, the junk, splinters and shards) and
- * art/v43/storeroom_wood_assets.py (the barrel, the planks, staves). Sizes are in the pictures' own
- * pixels; places are shares of the room's picture.
+ * art/v43/storeroom_wood_assets.py (the barrel, the planks, staves); Schowek kwatermistrza's picture
+ * by art/v44/quartermaster_assets.py. Sizes are in the pictures' own pixels; places are shares of
+ * the room's picture.
  */
 
 /** A bit that flies off a thing dug through: its picture and size. */
@@ -181,6 +183,8 @@ export interface Scene {
   readonly picture: string;
   readonly w: number;
   readonly h: number;
+  /** How the things are tinted to sit in the room's light (a CSS filter). */
+  readonly tint: string;
   readonly spots: readonly DigSpot[];
 }
 
@@ -193,11 +197,30 @@ export const STOREROOM: Scene = {
   picture: storeroomUrl,
   w: 900,
   h: 1440,
+  // a dim room: the things a little darker and warmer
+  tint: 'brightness(0.86) saturate(0.9) sepia(0.12)',
   spots: [
     { id: 'barrel', look: 'barrel', stash: 'barrel', x: 0.5, y: 0.615, w: 0.2 },
     { id: 'crate', look: 'crate', stash: 'crate', x: 0.73, y: 0.64, w: 0.28 },
     { id: 'planks', look: 'planks', stash: 'planks', x: 0.245, y: 0.665, w: 0.38 },
     { id: 'bricks', look: 'bricks', stash: 'rubble', x: 0.31, y: 0.855, w: 0.44 },
     { id: 'junk', look: 'junk', stash: 'junk', x: 0.745, y: 0.975, w: 0.5 },
+  ],
+};
+
+/**
+ * Schowek kwatermistrza: the player's room, painted once with an old barrel by the wheelbarrow and
+ * an iron-bound chest in front and once without them; our barrel and crate stand where those
+ * stood (the spots from art/v44/quartermaster_assets.py), the barrel further back.
+ */
+export const QUARTERMASTER: Scene = {
+  picture: quartermasterUrl,
+  w: 864,
+  h: 1152,
+  // lamplight: the things only a little warmer
+  tint: 'saturate(1.05) sepia(0.15)',
+  spots: [
+    { id: 'barrel', look: 'barrel', stash: 'barrel', x: 0.313, y: 0.697, w: 0.127 },
+    { id: 'crate', look: 'crate', stash: 'crate', x: 0.298, y: 0.94, w: 0.233 },
   ],
 };
