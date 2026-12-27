@@ -25,6 +25,7 @@ import type { ScreenId } from '../navigation/screens';
 import { PlannedFeatures, RoomPanel } from '../rooms/RoomPanel';
 import { PanelAction, PictureSpot } from '../rooms/RoomSpots';
 import { KeeperFight } from './KeeperFight';
+import { KeeperPrompt } from './KeeperPrompt';
 import styles from './CellarScreen.module.css';
 import { KeyringIcon } from './KeyringIcon';
 import { KeyringSheet } from './KeyringSheet';
@@ -57,6 +58,8 @@ export function CellarScreen({ onNavigate }: { readonly onNavigate: (screen: Scr
   const [pointed, setPointed] = useState<CellarSpot | null>(null);
   const [focused, setFocused] = useState<CellarSpot | null>(null);
   const [keysOpen, setKeysOpen] = useState(false);
+  /** Tapping Klucznik asks first; only "Walcz!" opens his fight. */
+  const [promptOpen, setPromptOpen] = useState(false);
   const [fightOpen, setFightOpen] = useState(false);
   /** When the chains fell (scene time), for the moment they drop. */
   const [freedAt, setFreedAt] = useState<number | null>(null);
@@ -74,7 +77,12 @@ export function CellarScreen({ onNavigate }: { readonly onNavigate: (screen: Scr
   );
   const goDown = () => onNavigate('dungeon');
   const openKeys = () => setKeysOpen(true);
-  const openFight = () => setFightOpen(true);
+  const askToFight = () => setPromptOpen(true);
+  const startFight = () => {
+    setPromptOpen(false);
+    setFightOpen(true);
+  };
+  const keysLocked = () => showToast(pl.keeper.keysLocked);
   const fightDone = (won: boolean) => {
     setFightOpen(false);
     if (!won) return;
@@ -118,22 +126,25 @@ export function CellarScreen({ onNavigate }: { readonly onNavigate: (screen: Scr
                 label={pl.keeper.spot}
                 name={pl.keeper.name}
                 icon={<KeeperFace size={22} />}
-                onOpen={openFight}
+                onOpen={askToFight}
                 onHover={pointAt('keeper')}
                 onFocusChange={focusOn('keeper')}
               />
             )}
-            <PictureSpot
-              rect={CELLAR_KEYRING}
-              tagAt={CELLAR_KEYRING_TAG}
-              scene={cellarScene}
-              label={open ? pl.keyring.open : pl.keeper.chainedKeys}
-              name={pl.keyring.name}
-              icon={<KeyringIcon size={22} />}
-              onOpen={open ? openKeys : openFight}
-              onHover={pointAt('keyring')}
-              onFocusChange={focusOn('keyring')}
-            />
+            {/* the chained cellar's key ring can't be opened: no button on it then */}
+            {open && (
+              <PictureSpot
+                rect={CELLAR_KEYRING}
+                tagAt={CELLAR_KEYRING_TAG}
+                scene={cellarScene}
+                label={pl.keyring.open}
+                name={pl.keyring.name}
+                icon={<KeyringIcon size={22} />}
+                onOpen={openKeys}
+                onHover={pointAt('keyring')}
+                onFocusChange={focusOn('keyring')}
+              />
+            )}
           </>
         }
       >
@@ -160,19 +171,21 @@ export function CellarScreen({ onNavigate }: { readonly onNavigate: (screen: Scr
               icon={<KeeperFace size={40} />}
               name={pl.keeper.fight}
               hint={pl.keeper.fightHint}
-              onOpen={openFight}
+              onOpen={askToFight}
             />
           )}
           <PanelAction
             icon={<KeyringIcon size={40} />}
             name={pl.keyring.title}
             hint={open ? pl.keyring.hint(totalKeys(counts)) : pl.keeper.keysHint(totalKeys(counts))}
-            onOpen={open ? openKeys : openFight}
+            onOpen={open ? openKeys : keysLocked}
+            locked={!open}
           />
           <PlannedFeatures features={pl.roomScreens.cellar.features} />
         </RoomPanel>
       </SceneScreen>
       <KeyringSheet open={keysOpen} counts={counts} onClose={() => setKeysOpen(false)} />
+      <KeeperPrompt open={promptOpen} onFight={startFight} onClose={() => setPromptOpen(false)} />
       <KeeperFight open={fightOpen} onDone={fightDone} />
     </>
   );

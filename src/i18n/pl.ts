@@ -601,9 +601,6 @@ const keeper = {
   name: 'Klucznik',
   /** The troll in the cellar's picture, for screen readers. */
   spot: 'Klucznik strzeże lochów – stuknij, żeby z nim walczyć',
-  /** The chained door and key ring in the picture, for screen readers. */
-  chainedDoor: 'Drzwi do lochów zakute łańcuchami – najpierw pokonaj Klucznika',
-  chainedKeys: 'Pęk kluczy zakuty łańcuchami – najpierw pokonaj Klucznika',
   /** The cellar panel's buttons while he is there. */
   fight: 'Pokonaj Klucznika',
   fightHint: 'Strzeże lochów i kluczy',
@@ -615,14 +612,18 @@ const keeper = {
   heading: 'Drogę zastąpił Klucznik!',
   lead: 'Troll zakuł drzwi do lochów i pęk kluczy w łańcuchy. Pokonaj go, a zejdziesz na dół – klucze zdobyte za naukę już tam na Ciebie czekają.',
   info: (keys: number) => `Klucze do lochów: ${keys} – czekają za łańcuchem`,
-  /** The fight's window, for screen readers. */
+  /** The key ring's button in the panel while it is chained. */
+  keysLocked: 'Pęk kluczy jest zakuty łańcuchem – najpierw pokonaj Klucznika.',
+  /** The fight's window, for screen readers, and the line over his name in it. */
   dialog: 'Walka z Klucznikiem',
-  intro: {
-    kicker: 'Strażnik piwnicy',
-    text: 'Zakuł drzwi do lochów i pęk kluczy w łańcuchy. Przepuści Cię dopiero, gdy go pokonasz – a po drodze pokaże wszystkie sztuczki strażników z lochów.',
-    help: 'Przy każdej nowej sztuczce walka stanie na chwilę i dostaniesz podpowiedź.',
-    stats: (hp: number, seconds: number) => `${hp} życia · ${seconds} sekund`,
-    go: 'Do walki!',
+  kicker: 'Strażnik piwnicy',
+  /** What the cellar asks before the fight. */
+  prompt: {
+    text: 'Zakuł lochy i pęk kluczy w łańcuchy. Przepuści Cię dopiero, gdy go pokonasz.',
+    question: 'Chcesz z nim walczyć?',
+    about: (hp: number, seconds: number) =>
+      `Ma ${hp} życia, a Ty ${seconds} sekund. Pokaże Ci wszystkie sztuczki strażników z lochów – przy każdej nowej walka stanie na chwilę i dostaniesz podpowiedź.`,
+    fight: 'Walcz!',
     later: 'Nie teraz',
   },
   /** The windows that stop the fight to explain each of its parts. */

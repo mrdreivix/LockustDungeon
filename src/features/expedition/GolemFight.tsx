@@ -1,4 +1,3 @@
-import keeperFaceUrl from '../../assets/guardians/keeper-face.webp';
 import {
   useContext,
   useEffect,
@@ -401,9 +400,9 @@ export function GolemFight({
   readonly agility: number;
   readonly comboMs: number;
   /**
-   * Klucznik's fight in the cellar instead of the guardians' levels: one fight, with a window
-   * that explains each part of it the first time it comes. `onDone` says `levelsWon: 1` when he
-   * is beaten.
+   * Klucznik's fight in the cellar instead of the guardians' levels: one fight, begun at once
+   * (no intro card), with a window that explains each part of it the first time it comes.
+   * `onDone` says `levelsWon: 1` when he is beaten.
    */
   readonly lesson?: boolean;
   readonly onDone: (result: GolemRunResult) => void;
@@ -1248,6 +1247,15 @@ export function GolemFight({
     setLevel((before) => before + 1);
     changePhase('intro');
   };
+
+  // the keeper's lesson has no intro card: the cellar asked already, so it begins at once (once:
+  // a development double run of effects must not start it twice)
+  const autoStarted = useRef(false);
+  useLayoutEffect(() => {
+    if (!lesson || autoStarted.current) return;
+    autoStarted.current = true;
+    begin();
+  }, []);
 
   // ---- the frame loop ----------------------------------------------------------------------
   useEffect(() => {
@@ -2095,7 +2103,7 @@ export function GolemFight({
         <div className={styles.head}>
           <div>
             <p className={styles.kicker}>
-              {lesson ? pl.keeper.intro.kicker : pl.lab.golem.kicker(level)}
+              {lesson ? pl.keeper.kicker : pl.lab.golem.kicker(level)}
             </p>
             <h2 className={styles.title}>{guardianName}</h2>
           </div>
@@ -2275,27 +2283,6 @@ export function GolemFight({
       <p className={styles.srOnly} aria-live="polite">
         {announcement}
       </p>
-
-      {phase === 'intro' &&
-        lesson &&
-        card(
-          <>
-            <img className={styles.cardFace} src={keeperFaceUrl} alt="" draggable={false} />
-            <p className={styles.cardKicker}>{pl.keeper.intro.kicker}</p>
-            <h3 className={styles.cardTitle}>{guardianName}</h3>
-            <p className={styles.cardStats}>
-              {pl.keeper.intro.stats(plan.maxHp, Math.round(plan.durationMs / 1000))}
-            </p>
-            <p className={styles.cardText}>{pl.keeper.intro.text}</p>
-            <p className={styles.cardMove}>{pl.keeper.intro.help}</p>
-            <button ref={primaryRef} type="button" className={styles.primary} onClick={begin}>
-              {pl.keeper.intro.go}
-            </button>
-            <button type="button" className={styles.secondary} onClick={finish}>
-              {pl.keeper.intro.later}
-            </button>
-          </>,
-        )}
 
       {phase === 'intro' &&
         !lesson &&

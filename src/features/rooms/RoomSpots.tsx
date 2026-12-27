@@ -89,12 +89,20 @@ interface PanelActionProps {
   readonly name: string;
   readonly hint: string;
   readonly onOpen: () => void;
+  /** Shut for now (faded, and `onOpen` only says why). */
+  readonly locked?: boolean;
 }
 
 /** The same thing as a button on the room's panel, for players who don't tap the picture. */
-export function PanelAction({ icon, name, hint, onOpen }: PanelActionProps) {
+export function PanelAction({ icon, name, hint, onOpen, locked = false }: PanelActionProps) {
   return (
-    <button type="button" className={styles.action} aria-haspopup="dialog" onClick={onOpen}>
+    <button
+      type="button"
+      className={cx(styles.action, locked && styles.actionLocked)}
+      aria-haspopup={locked ? undefined : 'dialog'}
+      aria-disabled={locked || undefined}
+      onClick={onOpen}
+    >
       {icon}
       <span className={styles.actionText}>
         <span className={styles.actionName}>{name}</span>{' '}
