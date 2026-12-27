@@ -779,6 +779,17 @@ const lab = {
       ],
       keyHint: 'Rzadszy klucz: lepsze skrzynie, ale i częściej mimik.',
     },
+    storeroom: {
+      name: 'Zapomniany skład',
+      short: 'Przeszukiwanie: rozkop stertę cegieł, może coś pod nią leży.',
+      flavor:
+        'Pod kamiennym sklepieniem stoją skrzynie, beczki i drabiny, a na posadzce piętrzy się sterta cegieł z dawno zawalonej ściany. Ktoś coś pod nią schował?',
+      rules: [
+        'Stuknij stertę cegieł: z każdym stuknięciem robi się mniejsza, a w górę bucha obłok kurzu.',
+        'Gdy rozkopiesz ją do końca, zobaczysz, co leżało pod spodem. Weź to do plecaka.',
+      ],
+      keyHint: 'Klucz nie zmienia sterty – rzadszy daje lepsze znaleziska.',
+    },
     shrine: {
       name: 'Kapliczka',
       short: 'Błogosławieństwo: jedno z trzech na resztę drogi.',
@@ -1141,6 +1152,16 @@ const lab = {
   score: (score: number, best: number) => `Punkty: ${score} z ${best}`,
   goldEarned: (gold: number) => `+${gold} złota`,
   searchHeading: 'Schowki w komnacie',
+  /** A painted room with things on it to dig through. */
+  scene: {
+    hint: 'Stuknij stertę cegieł, żeby ją rozkopać.',
+    dig: (name: string, left: number) =>
+      `${name} – stuknij, żeby rozkopać (${
+        left === 1 ? 'została 1 warstwa' : `zostały ${left} warstwy`
+      })`,
+    dug: (name: string) => `${name} – rozkopana`,
+    found: 'Pod cegłami było:',
+  },
   lostOnLeave: 'Czego nie weźmiesz do plecaka, zostanie w komnacie.',
   stashes: {
     sack: 'Worek',
@@ -1154,6 +1175,7 @@ const lab = {
     crystal: 'Kryształowa skrytka',
     sarcophagus: 'Sarkofag',
     guardianChest: 'Skrzynia strażnika',
+    rubble: 'Sterta cegieł',
   } satisfies Readonly<Record<StashKind, string>>,
   hidden: 'Coś tu błyszczy…',
   needsStars: (stars: number) =>

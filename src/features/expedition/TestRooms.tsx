@@ -50,6 +50,8 @@ import { LockGame } from './LockGame';
 import { ItemCard, RARITY_CLASS } from './Loot';
 import { MirrorsGame } from './MirrorsGame';
 import { RuneGame } from './RuneGame';
+import { STOREROOM, type Scene } from './sceneArt';
+import { SearchScene } from './SearchScene';
 import { GoldRushGame, SlimesGame } from './SlimesGame';
 import { SphinxGame } from './SphinxGame';
 import { LootPile, StashArea, type Taking } from './Stashes';
@@ -102,6 +104,7 @@ type RoomId =
   | 'golem'
   | 'goldRush'
   | 'vault'
+  | 'storeroom'
   | 'shrine'
   | 'merchant'
   | 'campfire';
@@ -121,7 +124,10 @@ interface TestRoom {
   /** Whether strength matters (the damage of a click in a fight). */
   readonly usesStrength: boolean;
   readonly stashes: (seed: number) => StashSpot[];
-  readonly play: (props: PlayProps) => ReactNode;
+  /** The room's game; a room without one is searched as soon as it is entered. */
+  readonly play?: (props: PlayProps) => ReactNode;
+  /** A painted room with things on it to dig through (searched instead of plain stashes). */
+  readonly scene?: Scene;
 }
 
 const NO_STASHES = (): StashSpot[] => [];
@@ -358,6 +364,16 @@ const ROOMS: readonly TestRoom[] = [
     ),
   },
   {
+    id: 'storeroom',
+    group: 'event',
+    emoji: '🧱',
+    usesKey: true,
+    usesAgility: false,
+    usesStrength: false,
+    stashes: NO_STASHES,
+    scene: STOREROOM,
+  },
+  {
     id: 'shrine',
     group: 'event',
     emoji: '⛩️',
@@ -489,7 +505,9 @@ export function TestRooms({
     setPurse((before) => before + outcome.gold);
     if (outcome.effects) setEffects((before) => withEffects(before, outcome.effects ?? {}));
     const somethingToSearch =
-      (room?.stashes(seed).length ?? 0) > 0 || (outcome.loot?.length ?? 0) > 0;
+      (room?.stashes(seed).length ?? 0) > 0 ||
+      (outcome.loot?.length ?? 0) > 0 ||
+      room?.scene !== undefined;
     setStage(
       somethingToSearch
         ? { kind: 'search', outcome, at: performance.now() }
@@ -528,7 +546,7 @@ export function TestRooms({
             </h2>
             {room &&
               stage.kind !== 'pick' &&
-              (room.stashes(seed).length > 0 || room.id === 'vault') && (
+              (room.stashes(seed).length > 0 || room.id === 'vault' || room.scene) && (
                 <span className={styles.packCount}>
                   <span aria-hidden="true">🎒</span>{' '}
                   {pl.lab.backpackButton(usedSlots(backpack), backpack.slots)}
@@ -660,7 +678,12 @@ export function TestRooms({
                 <button
                   type="button"
                   className={styles.bigButton}
-                  onClick={() => setStage({ kind: 'play' })}
+                  onClick={() =>
+                    // a room with nothing to play is searched at once
+                    room.play
+                      ? setStage({ kind: 'play' })
+                      : finishRoom({ stars: null, gold: 0, summary: '' })
+                  }
                 >
                   {pl.lab.enter}
                 </button>
@@ -673,7 +696,7 @@ export function TestRooms({
 
           {room && stage.kind === 'play' && (
             <section className={styles.card}>
-              {room.play({
+              {room.play?.({
                 seed,
                 keyRarity,
                 agility: playAgility,
@@ -701,15 +724,25 @@ export function TestRooms({
                     {pl.lab.stars(stage.outcome.stars)}
                   </p>
                 )}
-                <p className={styles.gameStatus}>
-                  <span>{stage.outcome.summary}</span>
-                  {stage.outcome.gold > 0 && <span>{pl.lab.goldEarned(stage.outcome.gold)}</span>}
-                </p>
+                {(stage.outcome.summary !== '' || stage.outcome.gold > 0) && (
+                  <p className={styles.gameStatus}>
+                    <span>{stage.outcome.summary}</span>
+                    {stage.outcome.gold > 0 && <span>{pl.lab.goldEarned(stage.outcome.gold)}</span>}
+                  </p>
+                )}
                 {stage.outcome.loot && stage.outcome.loot.length > 0 && (
                   <>
                     <h3 className={styles.heading}>{pl.lab.foundHere}</h3>
                     <LootPile items={stage.outcome.loot} foundAt={stage.at} taking={taking} />
                   </>
+                )}
+                {room.scene && (
+                  <SearchScene
+                    scene={room.scene}
+                    roomSeed={seed}
+                    luck={roomLuck(keyRarity, stage.outcome.stars ?? 0) * effects.luck}
+                    taking={taking}
+                  />
                 )}
                 {room.stashes(seed).length > 0 && (
                   <>
@@ -740,7 +773,9 @@ export function TestRooms({
           {room && stage.kind === 'out' && (
             <section className={styles.card}>
               <h3 className={styles.heading}>{pl.lab.out.title}</h3>
-              {stage.outcome && stage.outcome.stars === null && <p>{stage.outcome.summary}</p>}
+              {stage.outcome && stage.outcome.stars === null && stage.outcome.summary !== '' && (
+                <p>{stage.outcome.summary}</p>
+              )}
               {backpack.items.length === 0 ? (
                 <p className={styles.muted}>{pl.lab.out.nothing}</p>
               ) : (

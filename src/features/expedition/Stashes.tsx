@@ -33,6 +33,7 @@ const STASH_EMOJI: Readonly<Record<StashKind, string>> = {
   crystal: '💎',
   sarcophagus: '⚱️',
   guardianChest: '👑',
+  rubble: '🧱',
 };
 
 export interface Taking {
