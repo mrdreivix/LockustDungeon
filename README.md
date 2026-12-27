@@ -355,13 +355,13 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
       zwykłe (rzadszy klucz daje lepsze). Kolejne takie rzeczy, w kolejnych pokojach, to wpisy w
       `features/expedition/sceneArt.ts` (obrazki etapów, odłamki i ich wielkość, stuk drewna albo
       kamienia, miejsce w pokoju), a pokój ze sceną dopisuje się w `ROOMS` polem `scene`.
-    - **Schowek kwatermistrza** (przeszukiwanie, malowany pokój z grafik gracza): sklepiony
-      schowek z regałami beczek z kranikami, półkami słojów i zwojów, workami, taczką i stolikiem
-      z księgą zapasów. Gracz namalował go dwa razy — ze starą beczką przy taczce i okutą skrzynią
-      z przodu, i bez nich; w grze tło jest bez nich, a w tych samych miejscach stoją nasze beczka
-      i skrzynia ze składu, do rozbicia tak samo (stuk drewna, kurz, klepki i drzazgi, łup do
-      plecaka). Każdy pokój ustala, jak przyciemnić rzeczy do swojego światła: w ciemnym składzie
-      są ciemniejsze, w jasnym od latarni schowku tylko trochę cieplejsze. Podpowiedź („Stukaj w
+    - **Schowek kwatermistrza** (przeszukiwanie, malowany pokój z grafik gracza): sklepiony schowek
+      z regałami beczek z kranikami, półkami słojów i zwojów, workami, taczką i stolikiem z księgą
+      zapasów. Gracz namalował go dwa razy — ze starą beczką przy taczce i okutą skrzynią z przodu,
+      i bez nich; w grze tło jest bez nich, a w tych samych miejscach stoją nasze beczka i skrzynia
+      ze składu, do rozbicia tak samo (stuk drewna, kurz, klepki i drzazgi, łup do plecaka). Każdy
+      pokój ustala, jak przyciemnić rzeczy do swojego światła: w ciemnym składzie są ciemniejsze, w
+      ciepłym świetle latarni w schowku cieplejsze, brązowe jak jego skrzynie. Podpowiedź („Stukaj w
       beczkę i skrzynię…”) składa się z rzeczy w pokoju.
     - **Kapliczka** (jedno z trzech błogosławieństw), **Wędrowny kupiec** (towary za złoto z
       sakiewki) i **Ognisko** (pochodnia albo ostrzejsza broń, potem worek do przeszukania).
