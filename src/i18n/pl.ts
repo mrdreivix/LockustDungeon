@@ -881,7 +881,7 @@ const lab = {
       flavor:
         'Pod kamiennym sklepieniem stoją skrzynie, beczki i drabiny, a na posadzce piętrzy się sterta cegieł z dawno zawalonej ściany. Ktoś coś pod nią schował?',
       rules: [
-        'Stuknij stertę cegieł: z każdym stuknięciem robi się mniejsza, a w górę bucha obłok kurzu.',
+        'Stukaj w stertę cegieł: z każdym stuknięciem w górę bucha obłok kurzu i sypie się piasek, a co trzy stuknięcia sterta robi się mniejsza.',
         'Gdy rozkopiesz ją do końca, zobaczysz, co leżało pod spodem. Weź to do plecaka.',
       ],
       keyHint: 'Klucz nie zmienia sterty – rzadszy daje lepsze znaleziska.',

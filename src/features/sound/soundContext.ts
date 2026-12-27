@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { AudioOutput } from './audioOutput';
+import type { DigSoundName } from './digSounds';
 import type { GuardianSoundName } from './guardianSoundSheet';
 import type { SalonSoundName } from './salonSoundSheet';
 import type { SoundLoop } from './soundLoop';
@@ -22,6 +23,8 @@ export interface GameSounds {
   readonly guardians: () => SoundSprite<GuardianSoundName> | null;
   /** The dungeon's hum under the guardians' fight; made when first asked for, too. */
   readonly dungeon: () => SoundLoop | null;
+  /** Digging through things in the dungeons' rooms (sand trickling); made when first asked for. */
+  readonly digging: () => SoundSprite<DigSoundName> | null;
 }
 
 const NO_SOUNDS: GameSounds = {
@@ -31,6 +34,7 @@ const NO_SOUNDS: GameSounds = {
   salon: null,
   guardians: () => null,
   dungeon: () => null,
+  digging: () => null,
 };
 
 export const SoundContext = createContext<GameSounds>(NO_SOUNDS);

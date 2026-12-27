@@ -17,18 +17,18 @@ import styles from './SearchScene.module.css';
 import { LootPile, type Taking } from './Stashes';
 
 /*
- * A painted room to search: the room's picture with things on it to dig through. A tap on one (a
- * pile of bricks) knocks a layer off: a puff of dust rises, the pile turns into the next, smaller
- * picture while the dust is thickest, stone chips fly and it thuds. Dug out, it glints and shows
- * what lay under it, to be taken into the backpack. More things to dig through, in more rooms,
- * are entries in sceneArt.ts.
+ * A painted room to search: the room's picture with things on it to dig through. Every tap on one
+ * (a pile of bricks) raises a puff of dust with sand trickling, sends stone chips flying and
+ * thuds; every few taps a layer comes off, and the pile turns into the next, smaller picture while
+ * the dust is thickest. Dug out, it glints and shows what lay under it, to be taken into the
+ * backpack. More things to dig through, in more rooms, are entries in sceneArt.ts.
  */
 
 /** The puff of dust plays this long; the pile swaps when it is thickest (its fourth frame). */
 const DUST_MS = 720;
 const SWAP_MS = 240;
-/** A tap waits this long after the last one, so that no layer goes unseen. */
-const TAP_GAP_MS = 300;
+/** Taps closer than this to the last one do nothing (quick digging, but no storm of dust). */
+const TAP_GAP_MS = 140;
 /** Chips fly this long; the found things show up once the dust has settled. */
 const CHIP_MS = 650;
 const FOUND_AFTER_MS = 420;
@@ -85,11 +85,13 @@ function Dig({
 }) {
   const look = DIG_LOOKS[spot.look];
   const last = look.stages.length - 1;
+  /** Taps to dig it out: every layer takes a few. */
+  const allTaps = last * look.tapsPerStage;
   const [stage, setStage] = useState(0);
   const [puffs, setPuffs] = useState<Puff[]>([]);
   const [glint, setGlint] = useState(false);
-  /** The layer the taps have reached (ahead of the picture, which swaps under the dust). */
-  const reached = useRef(0);
+  /** The taps so far (ahead of the picture, which swaps under the dust). */
+  const taps = useRef(0);
   const lastTap = useRef(-Infinity);
   const timers = useRef<number[]>([]);
   const body = useRef<HTMLSpanElement>(null);
@@ -103,41 +105,49 @@ function Dig({
 
   const dig = () => {
     const now = performance.now();
-    if (reached.current >= last || now - lastTap.current < TAP_GAP_MS) return;
+    if (taps.current >= allTaps || now - lastTap.current < TAP_GAP_MS) return;
     lastTap.current = now;
-    reached.current += 1;
-    const layer = reached.current;
+    taps.current += 1;
+    // every few taps a layer comes off; the ones between only knock dust and chips loose
+    const layerOff = taps.current % look.tapsPerStage === 0;
+    const layer = Math.floor(taps.current / look.tapsPerStage);
     const id = nextPuff++;
-    setPuffs((before) => [...before, { id, chips: chipsOf(5) }]);
-    // the pile gives under the blow
+    setPuffs((before) => [...before, { id, chips: chipsOf(layerOff ? 5 : 3) }]);
+    // the pile gives under the blow (more when a layer comes off)
+    const give = layerOff ? 1 : 0.5;
     body.current?.animate(
       [
         { transform: 'scale(1, 1)' },
-        { transform: 'scale(1.05, 0.93)', offset: 0.35 },
+        { transform: `scale(${1 + 0.05 * give}, ${1 - 0.07 * give})`, offset: 0.35 },
         { transform: 'scale(1, 1)' },
       ],
       { duration: 240, easing: 'ease-out' },
     );
-    // a heavy thud and stones crumbling
+    // sand trickles down with every puff of dust; a thud, and stones crumbling as a layer goes
+    sounds.digging()?.play('sand', { volume: 0.9, rate: randomIn(0.92, 1.1) });
     const sheet = sounds.guardians();
-    sheet?.play('crit', { volume: 0.32, rate: randomIn(0.46, 0.54) });
-    sheet?.play('ice', { volume: 0.15, rate: randomIn(0.52, 0.6) });
-    later(SWAP_MS, () => {
-      setStage(layer);
-      if (layer === last) {
-        later(FOUND_AFTER_MS, () => {
-          setGlint(true);
-          onDug();
-        });
-        later(FOUND_AFTER_MS + GLINT_MS, () => setGlint(false));
-      }
-    });
+    sheet?.play('crit', { volume: layerOff ? 0.32 : 0.18, rate: randomIn(0.46, 0.54) });
+    if (layerOff) sheet?.play('ice', { volume: 0.15, rate: randomIn(0.52, 0.6) });
+    if (layerOff) {
+      later(SWAP_MS, () => {
+        setStage(layer);
+        if (layer === last) {
+          later(FOUND_AFTER_MS, () => {
+            setGlint(true);
+            onDug();
+          });
+          later(FOUND_AFTER_MS + GLINT_MS, () => setGlint(false));
+        }
+      });
+    }
     later(Math.max(DUST_MS, CHIP_MS), () =>
       setPuffs((before) => before.filter((puff) => puff.id !== id)),
     );
   };
 
   const dug = stage >= last;
+  /** Layers still on it, as the taps have it. */
+  const layersLeft = last - Math.floor(taps.current / look.tapsPerStage);
   const name = pl.lab.stashes[spot.stash];
   // the box of its pictures, standing on its line
   const height = spot.w * (look.h / look.w) * (scene.w / scene.h);
@@ -153,7 +163,7 @@ function Dig({
       type="button"
       className={cx(styles.dig, dug && styles.digDone)}
       style={box}
-      aria-label={dug ? pl.lab.scene.dug(name) : pl.lab.scene.dig(name, last - reached.current)}
+      aria-label={dug ? pl.lab.scene.dug(name) : pl.lab.scene.dig(name, layersLeft)}
       aria-disabled={dug}
       onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
         if (event.button > 0) return;
@@ -237,9 +247,11 @@ export function SearchScene({
     Readonly<Record<string, { readonly items: readonly Item[]; readonly at: number }>>
   >({});
 
-  // the thuds come from the guardians' sound sheet: fetch it while the room is looked at
+  // the thuds come from the guardians' sound sheet, the sand from its own: fetch them while the
+  // room is looked at
   useEffect(() => {
     sounds.guardians();
+    sounds.digging();
   }, [sounds]);
 
   const dugAll = scene.spots.every((spot) => found[spot.id]);
