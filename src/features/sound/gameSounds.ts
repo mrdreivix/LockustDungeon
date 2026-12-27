@@ -1,4 +1,4 @@
-import digSandUrl from '../../assets/sounds/dig-sand.wav';
+import digSoundsUrl from '../../assets/sounds/dig-sounds.wav';
 import dungeonLoopUrl from '../../assets/sounds/dungeon-loop.wav';
 import fireCrackleUrl from '../../assets/sounds/fire-crackle.wav';
 import guardianSoundsUrl from '../../assets/sounds/guardian-sounds.wav';
@@ -35,6 +35,6 @@ export function createGameSounds(output: AudioOutput): GameSounds {
         fadeInSeconds: 1.6,
         fadeOutSeconds: 0.9,
       })),
-    digging: () => (digging ??= createSoundSprite(output, digSandUrl, DIG_SOUNDS)),
+    digging: () => (digging ??= createSoundSprite(output, digSoundsUrl, DIG_SOUNDS)),
   };
 }

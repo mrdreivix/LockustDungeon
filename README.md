@@ -337,18 +337,23 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
     - **Skarbiec**: trzy skrzynie do wyboru, czasem w jednej mimik do pokonania (za wygraną lepszy
       łup), a potem widać, co było w pozostałych.
     - **Zapomniany skład** (przeszukiwanie, malowany pokój z grafik gracza): sklepiony skład ze
-      skrzyniami i beczkami, a w nim trzy rzeczy do przeklikania: sterta cegieł z przodu po lewej,
-      stara okuta skrzynia dalej po prawej i sterta rupieci (deski, worki, sznury, kamienie,
-      potłuczone dzbany) w prawym przednim rogu. Każde stuknięcie (można stukać szybko, co 0,14 s)
-      wzbija obłok kurzu (12 klatek) z szelestem sypiącego się piasku, lecą odłamki — kamienne
-      z cegieł, drzazgi ze skrzyni, skorupy dzbanów, kamyki i drzazgi z rupieci — i głucho dudni;
-      co trzecie zrzuca warstwę: mocniej dudni, kamienie się kruszą, a rzecz zmienia się
-      w mniejszą (skrzynia pęka, ma dziurę w wieku, wreszcie zostają z niej rozbite resztki; sterty
-      maleją do rozkopanej ziemi). Po dziewięciu stuknięciach coś błyska i widać, co kryła, do
-      zabrania do plecaka: pod cegłami 1–2 rzeczy, częściej rzadkie niż w zwykłych schowkach,
-      w skrzyni 1–3, a w rupieciach 1–2, najczęściej zwykłe (rzadszy klucz daje lepsze). Kolejne
-      takie rzeczy, w kolejnych pokojach, to wpisy w `features/expedition/sceneArt.ts` (obrazki
-      etapów, odłamki, miejsce w pokoju), a pokój ze sceną dopisuje się w `ROOMS` polem `scene`.
+      skrzyniami i beczkami, a w nim pięć rzeczy do przeklikania: dalej sterta połamanych desek
+      po lewej, stara beczka pośrodku i okuta skrzynia po prawej, z przodu sterta cegieł po lewej
+      i sterta rupieci (deski, worki, sznury, kamienie, potłuczone dzbany) w prawym rogu (bliższe
+      stoją przed dalszymi). Każde stuknięcie (można stukać szybko, co 0,14 s) wzbija obłok kurzu
+      (12 klatek) z szelestem sypiącego się piasku i sypie odłamkami — kamiennymi z cegieł,
+      klepkami z beczki, drzazgami ze skrzyni i desek, skorupami dzbanów, kamykami i drzazgami
+      z rupieci. Cegły głucho dudnią, a drewniane rzeczy (beczka, skrzynia, deski, rupiecie) stukają
+      jak drewno — dźwięk gracza „skrzynka_klik_2”. Co trzecie stuknięcie zrzuca warstwę: stuk
+      jest mocniejszy i niższy, cegły i dzbany w rupieciach się kruszą, a rzecz zmienia się
+      w mniejszą (beczka pęka, ma dziurę, wreszcie zostaje z niej rozbite dno w obręczach; skrzynia
+      pęka, ma dziurę w wieku, wreszcie zostają z niej resztki; sterty maleją do gołej ziemi). Po
+      dziewięciu stuknięciach coś błyska i widać, co kryła, do zabrania do plecaka: pod cegłami 1–2
+      rzeczy, częściej rzadkie niż w zwykłych schowkach, w skrzyni 1–3, pod deskami 1–2 trochę
+      zwyklejsze, a w beczce i rupieciach 1–2, najczęściej zwykłe (rzadszy klucz daje lepsze).
+      Kolejne takie rzeczy, w kolejnych pokojach, to wpisy w `features/expedition/sceneArt.ts`
+      (obrazki etapów, odłamki i ich wielkość, stuk drewna albo kamienia, miejsce w pokoju), a pokój
+      ze sceną dopisuje się w `ROOMS` polem `scene`.
     - **Kapliczka** (jedno z trzech błogosławieństw), **Wędrowny kupiec** (towary za złoto z
       sakiewki) i **Ognisko** (pochodnia albo ostrzejsza broń, potem worek do przeszukania).
 - **Zapis postępu** w przeglądarce — wersjonowany, odporny na uszkodzone dane
@@ -667,8 +672,13 @@ jednym wspólnym pudełkiem (stoją w tym samym miejscu) i składa klatki kurzu 
 numerów. Cztery stopnie skrzyni i cztery sterty rupieci — też od gracza (`skrzynia-*.webp`,
 `rupiecie-*.webp`); `art/v42/storeroom_things_assets.py` tnie je tak samo, wspólnym pudełkiem
 każdej rzeczy, a z rozbitej skrzyni i rozkopanych rupieci wycina leżące obok drzazgi, skorupy
-i kamyki na odłamki. Szelest piasku przy kurzu (`src/assets/sounds/dig-sand.wav`) — dźwięk gracza
-„piasek_delikatny_3” (`docs/komnaty/sklad/piasek.wav`), bez zmian.
+i kamyki na odłamki. Cztery stopnie beczki i sterty desek — też od gracza (`beczka-*.webp`,
+`deski-*.webp`); były rysowane w różnych skalach, więc `art/v43/storeroom_wood_assets.py` najpierw
+każdy stopień skaluje i ustawia na wspólnym miejscu, a potem tnie je tak samo, wspólnym pudełkiem
+rzeczy, i wycina z rozbitej beczki leżące obok klepki na odłamki. Dźwięki kopania
+(`src/assets/sounds/dig-sounds.wav`): szelest piasku przy kurzu — „piasek_delikatny_3”
+(`docs/komnaty/sklad/piasek.wav`) — i stuk drewna — „skrzynka_klik_2” (`drewno.wav`) — oba od
+gracza, bez zmian; `art/v43/dig_sounds.py` składa je w jeden arkusz.
 Dźwięki walki ze strażnikami (`src/assets/sounds/guardian-sounds.wav`, `dungeon-loop.wav`) —
 od gracza (`docs/golem/dzwieki/`); skrypt `art/v35/guardian_sounds.py` składa krótkie w jeden
 arkusz (z trzech dźwięków podstawowego ataku wybrany „kremowy pop”, z wygładzonymi dwoma

@@ -18,10 +18,11 @@ import { LootPile, type Taking } from './Stashes';
 
 /*
  * A painted room to search: the room's picture with things on it to dig through. Every tap on one
- * (a pile of bricks, an old crate, a heap of junk) raises a puff of dust with sand trickling, sends
- * its bits flying (stone chips, splinters, shards) and thuds; every few taps a layer comes off, and
- * the thing turns into the next, smaller picture while the dust is thickest. Dug out, it glints and shows what lay under it, to be taken into the
- * backpack. More things to dig through, in more rooms, are entries in sceneArt.ts.
+ * (a pile of bricks or planks, an old crate or barrel, a heap of junk) raises a puff of dust with
+ * sand trickling, sends its bits flying (stone chips, splinters, staves, shards) and thuds on stone
+ * or knocks on wood; every few taps a layer comes off, and the thing turns into the next, smaller
+ * picture while the dust is thickest. Dug out, it glints and shows what lay under it, to be taken
+ * into the backpack. More things to dig through, in more rooms, are entries in sceneArt.ts.
  */
 
 /** The puff of dust plays this long; the pile swaps when it is thickest (its fourth frame). */
@@ -55,7 +56,11 @@ function randomIn(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
-function chipsOf(arts: readonly ChipArt[], count: number): Chip[] {
+function chipsOf(
+  arts: readonly ChipArt[],
+  [least, most]: readonly [number, number],
+  count: number,
+): Chip[] {
   return Array.from({ length: count }, (_, i) => {
     const art = arts[Math.floor(Math.random() * arts.length)];
     const side = i % 2 === 0 ? -1 : 1;
@@ -64,7 +69,7 @@ function chipsOf(arts: readonly ChipArt[], count: number): Chip[] {
       dx: side * randomIn(1.5, 5),
       dy: -randomIn(2.5, 5.5),
       turn: side * randomIn(120, 300),
-      size: randomIn(0.045, 0.075),
+      size: randomIn(least, most),
     };
   });
 }
@@ -112,7 +117,10 @@ function Dig({
     const layerOff = taps.current % look.tapsPerStage === 0;
     const layer = Math.floor(taps.current / look.tapsPerStage);
     const id = nextPuff++;
-    setPuffs((before) => [...before, { id, chips: chipsOf(look.chips, layerOff ? 5 : 3) }]);
+    setPuffs((before) => [
+      ...before,
+      { id, chips: chipsOf(look.chips, look.chipSize, layerOff ? 5 : 3) },
+    ]);
     // the pile gives under the blow (more when a layer comes off)
     const give = layerOff ? 1 : 0.5;
     body.current?.animate(
@@ -123,11 +131,23 @@ function Dig({
       ],
       { duration: 240, easing: 'ease-out' },
     );
-    // sand trickles down with every puff of dust; a thud, and stones crumbling as a layer goes
-    sounds.digging()?.play('sand', { volume: 0.9, rate: randomIn(0.92, 1.1) });
-    const sheet = sounds.guardians();
-    sheet?.play('crit', { volume: layerOff ? 0.32 : 0.18, rate: randomIn(0.46, 0.54) });
-    if (layerOff) sheet?.play('ice', { volume: 0.15, rate: randomIn(0.52, 0.6) });
+    // sand trickles down with every puff of dust; a thud on stone or a knock on wood (deeper and
+    // louder as a layer goes), and stones or pots crumbling as a layer goes
+    const digging = sounds.digging();
+    digging?.play('sand', { volume: 0.9, rate: randomIn(0.92, 1.1) });
+    if (look.knock === 'wood') {
+      digging?.play('wood', {
+        volume: layerOff ? 0.95 : 0.6,
+        rate: layerOff ? randomIn(0.84, 0.92) : randomIn(0.96, 1.08),
+      });
+    } else {
+      sounds
+        .guardians()
+        ?.play('crit', { volume: layerOff ? 0.32 : 0.18, rate: randomIn(0.46, 0.54) });
+    }
+    if (layerOff && look.crumble) {
+      sounds.guardians()?.play('ice', { volume: 0.15, rate: randomIn(0.52, 0.6) });
+    }
     if (layerOff) {
       later(SWAP_MS, () => {
         setStage(layer);
@@ -250,8 +270,8 @@ export function SearchScene({
     Readonly<Record<string, { readonly items: readonly Item[]; readonly at: number }>>
   >({});
 
-  // the thuds come from the guardians' sound sheet, the sand from its own: fetch them while the
-  // room is looked at
+  // the thuds come from the guardians' sound sheet, the sand and the knocks on wood from their
+  // own: fetch them while the room is looked at
   useEffect(() => {
     sounds.guardians();
     sounds.digging();

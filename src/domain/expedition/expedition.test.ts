@@ -79,9 +79,9 @@ describe('loot', () => {
     assert.ok(rarer / found > 0.45);
   });
 
-  it('finds one to three things in an old crate, mostly plain ones in a heap of junk', () => {
+  it('finds one to three things in an old crate, plainer under planks, plainest in junk', () => {
     const random = seeded(23);
-    const rarerShare = (stash: 'crate' | 'junk', min: number, max: number) => {
+    const rarerShare = (stash: 'crate' | 'junk' | 'planks', min: number, max: number) => {
       let rarer = 0;
       let found = 0;
       for (let i = 0; i < 1000; i++) {
@@ -95,8 +95,10 @@ describe('loot', () => {
     };
     const crate = rarerShare('crate', 1, 3);
     const junk = rarerShare('junk', 1, 2);
-    // the junk gives plainer things than the crate, which gives plainer than the rubble
-    assert.ok(junk < crate && crate < 0.55, `${junk} < ${crate}`);
+    const planks = rarerShare('planks', 1, 2);
+    // the junk gives plainer things than the planks, which give plainer than the crate, which
+    // gives plainer than the rubble
+    assert.ok(junk < planks && planks < crate && crate < 0.55, `${junk} < ${planks} < ${crate}`);
   });
 
   it('is the same for the same seed', () => {

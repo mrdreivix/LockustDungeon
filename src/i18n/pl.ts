@@ -877,12 +877,13 @@ const lab = {
     },
     storeroom: {
       name: 'Zapomniany skład',
-      short: 'Przeszukiwanie: rozkop stertę cegieł, rozbij skrzynię, przekop rupiecie.',
+      short:
+        'Przeszukiwanie: rozkop cegły, rozrzuć deski, rozbij beczkę i skrzynię, przekop rupiecie.',
       flavor:
-        'Pod kamiennym sklepieniem stoją skrzynie, beczki i drabiny. Na posadzce piętrzy się sterta cegieł z dawno zawalonej ściany, obok stoi stara okuta skrzynia, a z przodu leży sterta rupieci: deski, worki, sznury i potłuczone dzbany. Ktoś coś tu schował?',
+        'Pod kamiennym sklepieniem stoją skrzynie, beczki i drabiny. Dalej na posadzce leży sterta połamanych desek, stoi stara beczka i okuta skrzynia, z przodu piętrzy się sterta cegieł z dawno zawalonej ściany, a w rogu sterta rupieci: deski, worki, sznury i potłuczone dzbany. Ktoś coś tu schował?',
       rules: [
-        'Stukaj w stertę cegieł, skrzynię albo stertę rupieci: z każdym stuknięciem w górę bucha obłok kurzu, sypie się piasek i lecą odłamki, a co trzy stuknięcia rzecz robi się mniejsza – skrzynia pęka, sterty maleją.',
-        'Gdy rozkopiesz coś do końca, zobaczysz, co kryło. W skrzyni bywa więcej, pod cegłami rzeczy lepsze, a w rupieciach najczęściej zwykłe. Weź je do plecaka.',
+        'Stukaj w cegły, deski, beczkę, skrzynię albo rupiecie: z każdym stuknięciem w górę bucha obłok kurzu, sypie się piasek i lecą odłamki, a co trzy stuknięcia rzecz robi się mniejsza – beczka i skrzynia pękają, sterty maleją. Drewno stuka inaczej niż kamień.',
+        'Gdy rozkopiesz coś do końca, zobaczysz, co kryło. W skrzyni bywa więcej, pod cegłami i deskami rzeczy lepsze, a w beczce i rupieciach najczęściej zwykłe. Weź je do plecaka.',
       ],
       keyHint: 'Klucz nie zmienia rzeczy do rozkopania – rzadszy daje lepsze znaleziska.',
     },
@@ -1264,12 +1265,14 @@ const lab = {
   searchHeading: 'Schowki w komnacie',
   /** A painted room with things on it to dig through. */
   scene: {
-    hint: 'Stukaj w stertę cegieł, starą skrzynię i stertę rupieci, żeby zobaczyć, co kryją.',
+    hint: 'Stukaj w cegły, deski, beczkę, skrzynię i rupiecie, żeby zobaczyć, co kryją.',
     /** For each thing to dig through: what tapping does to it, it dug out, and what it hid. */
     looks: {
       bricks: { verb: 'rozkopać', done: 'rozkopana', found: 'Pod cegłami było:' },
       crate: { verb: 'rozbić', done: 'rozbita', found: 'W skrzyni było:' },
       junk: { verb: 'przekopać', done: 'przekopana', found: 'Pod rupieciami było:' },
+      barrel: { verb: 'rozbić', done: 'rozbita', found: 'W beczce było:' },
+      planks: { verb: 'rozrzucić', done: 'rozrzucona', found: 'Pod deskami było:' },
     },
     dig: (name: string, verb: string, left: number) =>
       `${name} – stuknij, żeby ${verb} (${
@@ -1293,6 +1296,7 @@ const lab = {
     rubble: 'Sterta cegieł',
     crate: 'Stara skrzynia',
     junk: 'Sterta rupieci',
+    planks: 'Sterta desek',
   } satisfies Readonly<Record<StashKind, string>>,
   hidden: 'Coś tu błyszczy…',
   needsStars: (stars: number) =>
