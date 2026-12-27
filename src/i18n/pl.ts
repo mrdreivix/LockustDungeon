@@ -877,14 +877,14 @@ const lab = {
     },
     storeroom: {
       name: 'Zapomniany skład',
-      short: 'Przeszukiwanie: rozkop stertę cegieł, może coś pod nią leży.',
+      short: 'Przeszukiwanie: rozkop stertę cegieł, rozbij skrzynię, przekop rupiecie.',
       flavor:
-        'Pod kamiennym sklepieniem stoją skrzynie, beczki i drabiny, a na posadzce piętrzy się sterta cegieł z dawno zawalonej ściany. Ktoś coś pod nią schował?',
+        'Pod kamiennym sklepieniem stoją skrzynie, beczki i drabiny. Na posadzce piętrzy się sterta cegieł z dawno zawalonej ściany, obok stoi stara okuta skrzynia, a z przodu leży sterta rupieci: deski, worki, sznury i potłuczone dzbany. Ktoś coś tu schował?',
       rules: [
-        'Stukaj w stertę cegieł: z każdym stuknięciem w górę bucha obłok kurzu i sypie się piasek, a co trzy stuknięcia sterta robi się mniejsza.',
-        'Gdy rozkopiesz ją do końca, zobaczysz, co leżało pod spodem. Weź to do plecaka.',
+        'Stukaj w stertę cegieł, skrzynię albo stertę rupieci: z każdym stuknięciem w górę bucha obłok kurzu, sypie się piasek i lecą odłamki, a co trzy stuknięcia rzecz robi się mniejsza – skrzynia pęka, sterty maleją.',
+        'Gdy rozkopiesz coś do końca, zobaczysz, co kryło. W skrzyni bywa więcej, pod cegłami rzeczy lepsze, a w rupieciach najczęściej zwykłe. Weź je do plecaka.',
       ],
-      keyHint: 'Klucz nie zmienia sterty – rzadszy daje lepsze znaleziska.',
+      keyHint: 'Klucz nie zmienia rzeczy do rozkopania – rzadszy daje lepsze znaleziska.',
     },
     shrine: {
       name: 'Kapliczka',
@@ -1264,13 +1264,18 @@ const lab = {
   searchHeading: 'Schowki w komnacie',
   /** A painted room with things on it to dig through. */
   scene: {
-    hint: 'Stuknij stertę cegieł, żeby ją rozkopać.',
-    dig: (name: string, left: number) =>
-      `${name} – stuknij, żeby rozkopać (${
+    hint: 'Stukaj w stertę cegieł, starą skrzynię i stertę rupieci, żeby zobaczyć, co kryją.',
+    /** For each thing to dig through: what tapping does to it, it dug out, and what it hid. */
+    looks: {
+      bricks: { verb: 'rozkopać', done: 'rozkopana', found: 'Pod cegłami było:' },
+      crate: { verb: 'rozbić', done: 'rozbita', found: 'W skrzyni było:' },
+      junk: { verb: 'przekopać', done: 'przekopana', found: 'Pod rupieciami było:' },
+    },
+    dig: (name: string, verb: string, left: number) =>
+      `${name} – stuknij, żeby ${verb} (${
         left === 1 ? 'została 1 warstwa' : `zostały ${left} warstwy`
       })`,
-    dug: (name: string) => `${name} – rozkopana`,
-    found: 'Pod cegłami było:',
+    dug: (name: string, done: string) => `${name} – ${done}`,
   },
   lostOnLeave: 'Czego nie weźmiesz do plecaka, zostanie w komnacie.',
   stashes: {
@@ -1286,6 +1291,8 @@ const lab = {
     sarcophagus: 'Sarkofag',
     guardianChest: 'Skrzynia strażnika',
     rubble: 'Sterta cegieł',
+    crate: 'Stara skrzynia',
+    junk: 'Sterta rupieci',
   } satisfies Readonly<Record<StashKind, string>>,
   hidden: 'Coś tu błyszczy…',
   needsStars: (stars: number) =>

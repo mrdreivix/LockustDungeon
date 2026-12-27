@@ -108,8 +108,9 @@ export interface Item {
  * is hidden first, the vault is behind a door that has to be opened, the niche behind runes that
  * all have to glow (it holds one precious thing, never a plain one), the lost pack lies past the
  * blades, the crystal opens when the light reaches it, the sarcophagus when the sphinx is
- * answered, and the guardian's chest when the guardian is beaten. A pile of rubble is not held
- * but dug through, tap by tap (SearchScene.tsx), and what lay under it is good.
+ * answered, and the guardian's chest when the guardian is beaten. A pile of rubble, an old crate
+ * and a heap of junk are not held but dug through, tap by tap (SearchScene.tsx): what lay under
+ * the rubble is good, the crate holds a little more, the junk mostly plain things.
  */
 export type StashKind =
   | 'sack'
@@ -123,7 +124,9 @@ export type StashKind =
   | 'crystal'
   | 'sarcophagus'
   | 'guardianChest'
-  | 'rubble';
+  | 'rubble'
+  | 'crate'
+  | 'junk';
 
 interface StashRules {
   readonly searchMs: number;
@@ -205,6 +208,19 @@ export const STASHES: Readonly<Record<StashKind, StashRules>> = {
     searchMs: 1500,
     count: [1, 2],
     weights: { common: 45, rare: 38, epic: 14, legendary: 3 },
+    chests: false,
+  },
+  crate: {
+    // smashed open by taps, as the rubble is dug
+    searchMs: 1500,
+    count: [1, 3],
+    weights: { common: 50, rare: 35, epic: 12, legendary: 3 },
+    chests: false,
+  },
+  junk: {
+    searchMs: 1500,
+    count: [1, 2],
+    weights: { common: 62, rare: 29, epic: 8, legendary: 1 },
     chests: false,
   },
 };
