@@ -18,11 +18,21 @@ export interface DigLook {
   readonly stages: readonly string[];
   readonly w: number;
   readonly h: number;
+  /** How many taps each layer takes before the picture turns into the next, smaller one. */
+  readonly tapsPerStage: number;
 }
 
 export const DIG_LOOKS = {
-  /** A pile of bricks, three taps from the tallest heap to a ring of stones on dug-up earth. */
-  bricks: { stages: [bricks0Url, bricks1Url, bricks2Url, bricks3Url], w: 560, h: 340 },
+  /**
+   * A pile of bricks, three layers from the tallest heap to a ring of stones on dug-up earth,
+   * each three taps deep.
+   */
+  bricks: {
+    stages: [bricks0Url, bricks1Url, bricks2Url, bricks3Url],
+    w: 560,
+    h: 340,
+    tapsPerStage: 3,
+  },
 } as const satisfies Record<string, DigLook>;
 
 export type DigLookId = keyof typeof DIG_LOOKS;

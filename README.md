@@ -337,9 +337,11 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
     - **Skarbiec**: trzy skrzynie do wyboru, czasem w jednej mimik do pokonania (za wygraną lepszy
       łup), a potem widać, co było w pozostałych.
     - **Zapomniany skład** (przeszukiwanie, malowany pokój z grafik gracza): sklepiony skład ze
-      skrzyniami i beczkami, a na posadzce sterta cegieł. Każde stuknięcie zrzuca warstwę: bucha
-      obłok kurzu (12 klatek), lecą kamienne odłamki, głucho dudni, a sterta zmienia się w mniejszą,
-      aż zostaje krąg kamieni na rozkopanej ziemi. Wtedy coś błyska i widać, co leżało pod spodem
+      skrzyniami i beczkami, a na posadzce sterta cegieł. Każde stuknięcie (można stukać szybko, co
+      0,14 s) wzbija obłok kurzu (12 klatek) z szelestem sypiącego się piasku, lecą kamienne
+      odłamki i głucho dudni; co trzecie zrzuca warstwę — mocniej dudni, kamienie się kruszą,
+      a sterta zmienia się w mniejszą, aż po dziewięciu stuknięciach zostaje krąg kamieni na
+      rozkopanej ziemi. Wtedy coś błyska i widać, co leżało pod spodem
       (1–2 rzeczy, częściej rzadkie niż w zwykłych schowkach; rzadszy klucz daje lepsze), do
       zabrania do plecaka. To pierwszy taki element do przeklikania: kolejne, w kolejnych pokojach,
       to wpisy w `features/expedition/sceneArt.ts` (obraz pokoju, rzecz do rozkopania i jej miejsce),
@@ -659,7 +661,8 @@ miękkiej łuny latarenki) i mapą trafień, robi okrągły medalion z jego gło
 Zapomniany skład (`src/assets/storeroom/`) — pokój, cztery stopnie sterty cegieł i arkusz 12 klatek
 kurzu od gracza (`docs/komnaty/sklad/`); `art/v40/storeroom_assets.py` przycina pokój, tnie sterty
 jednym wspólnym pudełkiem (stoją w tym samym miejscu) i składa klatki kurzu w jeden pasek bez ich
-numerów.
+numerów. Szelest piasku przy kurzu (`src/assets/sounds/dig-sand.wav`) — dźwięk gracza
+„piasek_delikatny_3” (`docs/komnaty/sklad/piasek.wav`), bez zmian.
 Dźwięki walki ze strażnikami (`src/assets/sounds/guardian-sounds.wav`, `dungeon-loop.wav`) —
 od gracza (`docs/golem/dzwieki/`); skrypt `art/v35/guardian_sounds.py` składa krótkie w jeden
 arkusz (z trzech dźwięków podstawowego ataku wybrany „kremowy pop”, z wygładzonymi dwoma
