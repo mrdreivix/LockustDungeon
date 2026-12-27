@@ -174,8 +174,11 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   **Klucznik** (troll z obrazka gracza, z kosturem, pękami kluczy, kłódkami i latarenką) stoi
   przed drzwiami, a za nim przez całą piwnicę biegną grube łańcuchy z wielką kłódką nad
   drzwiami (też z obrazka gracza); Pufka jeszcze tam nie ma. Póki go nie pokonasz, nie
-  zejdziesz do lochów ani nie otworzysz pęku kluczy: Klucznik, pęk kluczy i przyciski w panelu
-  („Pokonaj Klucznika”) prowadzą do walki, a klucze za naukę czekają. Walka to przedsmak lochów: clicker strażników na cały ekran, ale jako lekcja —
+  zejdziesz do lochów ani nie otworzysz pęku kluczy: na obrazku pęk kluczy nie ma wtedy
+  przycisku, a jego przycisk w panelu jest wyszarzony i mówi tylko, że jest zakuty (klucze za
+  naukę czekają). Stuknięcie w Klucznika (albo „Pokonaj Klucznika” w panelu) najpierw pyta,
+  jeszcze w piwnicy, czy chcesz z nim walczyć; dopiero „Walcz!” przenosi do lochu jego walki,
+  która zaczyna się od razu. Walka to przedsmak lochów: clicker strażników na cały ekran, ale jako lekcja —
   1800 życia, 90 sekund, ruchy co ~4,5 s i po kolei wszystkie: turbo atak, leczenie, seria
   odłamków (z kontrą) i mrok. Za pierwszym razem każda część walki zatrzymuje ją oknem
   z podpowiedzią i obrazkiem: start (stukanie, tarcza, słaby punkt, zegar i pasek tur), pęknięta

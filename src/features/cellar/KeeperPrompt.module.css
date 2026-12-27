@@ -1,0 +1,5 @@
+/* "Walcz!" over "Nie teraz", under the plaque. */
+.buttons {
+  display: grid;
+  gap: 10px;
+}

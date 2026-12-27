@@ -116,6 +116,24 @@
   }
 }
 
+.actionLocked {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.6;
+  filter: grayscale(0.6);
+}
+
+.actionLocked:active {
+  transform: none;
+}
+
+@media (hover: hover) {
+  .actionLocked:hover {
+    border-color: var(--color-chip-border);
+    background: transparent;
+  }
+}
+
 .actionText {
   display: flex;
   flex-direction: column;
