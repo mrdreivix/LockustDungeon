@@ -64,6 +64,21 @@ describe('loot', () => {
     }
   });
 
+  it('finds one or two good things under a pile of rubble', () => {
+    const random = seeded(17);
+    let rarer = 0;
+    let found = 0;
+    for (let i = 0; i < 1000; i++) {
+      const rubble = searchStash(random, 'rubble', 1);
+      assert.ok(rubble.length >= 1 && rubble.length <= 2);
+      assert.ok(rubble.every((item) => ITEMS[item.id].kind !== 'chest'));
+      found += rubble.length;
+      rarer += rubble.filter((item) => rarityRank(ITEMS[item.id].rarity) > 0).length;
+    }
+    // more often than not something better than a plain thing (a sack: one in five)
+    assert.ok(rarer / found > 0.45);
+  });
+
   it('is the same for the same seed', () => {
     const ids = (seed: number) => searchStash(seeded(seed), 'chest', 1).map((item) => item.id);
     assert.deepEqual(ids(42), ids(42));

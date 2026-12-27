@@ -223,7 +223,7 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   jest ukryta, cichnie i pauzuje. Okrągły przycisk z nutką w górnym pasku ją wyłącza i włącza;
   wybór zostaje zapamiętany (osobno od zapisu gry). Plik jest przycięty z ciszy na końcu
   i zmniejszony (MP3 ok. 128 kb/s, 2,5 MB); przy wyłączonej muzyce się nie pobiera.
-- **Prototyp wypraw (komnaty testowe, tylko z panelu DEV)** — 14 pokoi do przetestowania osobno:
+- **Prototyp wypraw (komnaty testowe, tylko z panelu DEV)** — 15 pokoi do przetestowania osobno:
   wybierasz pokój i klucz, którym go otwierasz (rzadszy: trudniej, ale lepszy łup), a tam, gdzie
   to ma znaczenie, także zwinność i siłę (na razie suwakami, później dadzą je zwierzaki).
   Przechodzisz go po swojemu i dostajesz 0–3 gwiazdki i złoto. Potem przeszukujesz schowki,
@@ -316,6 +316,14 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
     - **Złota komnata**: 15 s łapania monet i klejnotów (bomba zdmuchuje złoto).
     - **Skarbiec**: trzy skrzynie do wyboru, czasem w jednej mimik do pokonania (za wygraną lepszy
       łup), a potem widać, co było w pozostałych.
+    - **Zapomniany skład** (przeszukiwanie, malowany pokój z grafik gracza): sklepiony skład ze
+      skrzyniami i beczkami, a na posadzce sterta cegieł. Każde stuknięcie zrzuca warstwę: bucha
+      obłok kurzu (12 klatek), lecą kamienne odłamki, głucho dudni, a sterta zmienia się w mniejszą,
+      aż zostaje krąg kamieni na rozkopanej ziemi. Wtedy coś błyska i widać, co leżało pod spodem
+      (1–2 rzeczy, częściej rzadkie niż w zwykłych schowkach; rzadszy klucz daje lepsze), do
+      zabrania do plecaka. To pierwszy taki element do przeklikania: kolejne, w kolejnych pokojach,
+      to wpisy w `features/expedition/sceneArt.ts` (obraz pokoju, rzecz do rozkopania i jej miejsce),
+      a pokój ze sceną dopisuje się w `ROOMS` polem `scene`.
     - **Kapliczka** (jedno z trzech błogosławieństw), **Wędrowny kupiec** (towary za złoto z
       sakiewki) i **Ognisko** (pochodnia albo ostrzejsza broń, potem worek do przeszukania).
 - **Zapis postępu** w przeglądarce — wersjonowany, odporny na uszkodzone dane
@@ -618,6 +626,10 @@ i zmniejsza do rozmiarów gry. Pasek tur i sześć medalionów tur — od gracza
 `art/v39/turn_bar_assets.py` zamalowuje cztery pierścienie paska (jadą razem z ikonami), wycina
 medalion TERAZ z krążkiem na końcu jako warstwę nad ikonami, jeden pierścień do ikon i okrągłe
 środki medalionów.
+Zapomniany skład (`src/assets/storeroom/`) — pokój, cztery stopnie sterty cegieł i arkusz 12 klatek
+kurzu od gracza (`docs/komnaty/sklad/`); `art/v40/storeroom_assets.py` przycina pokój, tnie sterty
+jednym wspólnym pudełkiem (stoją w tym samym miejscu) i składa klatki kurzu w jeden pasek bez ich
+numerów.
 Dźwięki walki ze strażnikami (`src/assets/sounds/guardian-sounds.wav`, `dungeon-loop.wav`) —
 od gracza (`docs/golem/dzwieki/`); skrypt `art/v35/guardian_sounds.py` składa krótkie w jeden
 arkusz (z trzech dźwięków podstawowego ataku wybrany „kremowy pop”, z wygładzonymi dwoma
