@@ -608,6 +608,9 @@ const keeper = {
   fight: 'Pokonaj Klucznika',
   fightHint: 'Strzeże lochów i kluczy',
   keysHint: (total: number) => `Zakuty łańcuchem · ${countLabel(total, KEYS)}`,
+  /** The cellar's picture while he is there, for screen readers. */
+  sceneLabel:
+    'Piwnica zakuta w łańcuchy: przez całą ścianę biegną grube łańcuchy z wielką kłódką nad drzwiami do lochów, a przed drzwiami stoi Klucznik – rogaty troll z kosturem, pękami kluczy, kłódkami i latarenką.',
   /** The cellar panel while he is there: Pufek's line, its lead and the keys waiting. */
   heading: 'Drogę zastąpił Klucznik!',
   lead: 'Troll zakuł drzwi do lochów i pęk kluczy w łańcuchy. Pokonaj go, a zejdziesz na dół – klucze zdobyte za naukę już tam na Ciebie czekają.',
@@ -2149,7 +2152,7 @@ export const pl = {
     streak: 'Dodaj serię 6 dni',
     keys: '+10 kluczy do lochów',
     rareKeys: 'Rzadsze klucze: +3 rzadkie, +2 epickie, +1 legendarny',
-    keeper: 'Klucznik wraca do piwnicy',
+    keeper: 'Reset piwnicy: Klucznik wraca',
     daylight: (mode: string) => `Pora dnia: ${mode}`,
     daylightModes: { clock: 'pora jak na zegarze', day: 'zawsze dzień', night: 'zawsze noc' },
     reset: 'Wyczyść postęp',

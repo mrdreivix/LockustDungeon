@@ -11,8 +11,8 @@ crossing at a padlock). This script writes
 * src/features/expedition/keeperShape.ts — a coarse map of where he is solid, for hit tests;
 * src/assets/guardians/keeper-face.webp — his head in a round frame (160 px), the icon of the
   cellar's button and tag that lead to his fight;
-* src/assets/rooms/cellar-chains.webp — the chains cropped to what is drawn (640 px wide), laid
-  over the dungeons' door and the key ring in the cellar until he is beaten.
+* src/assets/rooms/cellar-chains.webp — the chains cropped to what is drawn (1280 px wide), laid
+  across the whole cellar, behind him, until he is beaten.
 
 Like art/v34/guardians_assets.py, which cut the other guardians. Run from the repository root:
 python3 art/v41/keeper_assets.py (OpenCV, Pillow).
@@ -26,7 +26,7 @@ OUT = 'src/assets/guardians/'
 SHAPE = 'src/features/expedition/keeperShape.ts'
 CHAINS = 'src/assets/rooms/cellar-chains.webp'
 MAX_W = 1000
-CHAINS_W = 640
+CHAINS_W = 1280
 # the middle of the padlock's body in lancuchy.webp (px)
 PADLOCK = (963, 1026)
 GRID_W = 30
