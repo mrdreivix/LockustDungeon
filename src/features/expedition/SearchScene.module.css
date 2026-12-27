@@ -86,7 +86,7 @@
  * left), however many quick taps have piled up.
  */
 .dustLayer {
-  opacity: 0.5;
+  opacity: 0.4;
 }
 
 /* a puff of dust: the twelve frames of the strip, one after another */
