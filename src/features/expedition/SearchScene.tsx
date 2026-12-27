@@ -12,15 +12,15 @@ import { pl } from '../../i18n/pl';
 import { cx } from '../../ui/cx';
 import { useSounds } from '../sound/soundContext';
 import { GOLEM_ART } from './golemArt';
-import { DIG_LOOKS, DUST, type DigSpot, type Scene } from './sceneArt';
+import { DIG_LOOKS, DUST, type ChipArt, type DigSpot, type Scene } from './sceneArt';
 import styles from './SearchScene.module.css';
 import { LootPile, type Taking } from './Stashes';
 
 /*
  * A painted room to search: the room's picture with things on it to dig through. Every tap on one
- * (a pile of bricks) raises a puff of dust with sand trickling, sends stone chips flying and
- * thuds; every few taps a layer comes off, and the pile turns into the next, smaller picture while
- * the dust is thickest. Dug out, it glints and shows what lay under it, to be taken into the
+ * (a pile of bricks, an old crate, a heap of junk) raises a puff of dust with sand trickling, sends
+ * its bits flying (stone chips, splinters, shards) and thuds; every few taps a layer comes off, and
+ * the thing turns into the next, smaller picture while the dust is thickest. Dug out, it glints and shows what lay under it, to be taken into the
  * backpack. More things to dig through, in more rooms, are entries in sceneArt.ts.
  */
 
@@ -55,9 +55,9 @@ function randomIn(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
-function chipsOf(count: number): Chip[] {
+function chipsOf(arts: readonly ChipArt[], count: number): Chip[] {
   return Array.from({ length: count }, (_, i) => {
-    const art = GOLEM_ART.chips[Math.floor(Math.random() * GOLEM_ART.chips.length)];
+    const art = arts[Math.floor(Math.random() * arts.length)];
     const side = i % 2 === 0 ? -1 : 1;
     return {
       url: art?.url ?? '',
@@ -112,7 +112,7 @@ function Dig({
     const layerOff = taps.current % look.tapsPerStage === 0;
     const layer = Math.floor(taps.current / look.tapsPerStage);
     const id = nextPuff++;
-    setPuffs((before) => [...before, { id, chips: chipsOf(layerOff ? 5 : 3) }]);
+    setPuffs((before) => [...before, { id, chips: chipsOf(look.chips, layerOff ? 5 : 3) }]);
     // the pile gives under the blow (more when a layer comes off)
     const give = layerOff ? 1 : 0.5;
     body.current?.animate(
@@ -149,6 +149,7 @@ function Dig({
   /** Layers still on it, as the taps have it. */
   const layersLeft = last - Math.floor(taps.current / look.tapsPerStage);
   const name = pl.lab.stashes[spot.stash];
+  const words = pl.lab.scene.looks[spot.look];
   // the box of its pictures, standing on its line
   const height = spot.w * (look.h / look.w) * (scene.w / scene.h);
   const box: CSSProperties = {
@@ -163,7 +164,9 @@ function Dig({
       type="button"
       className={cx(styles.dig, dug && styles.digDone)}
       style={box}
-      aria-label={dug ? pl.lab.scene.dug(name) : pl.lab.scene.dig(name, layersLeft)}
+      aria-label={
+        dug ? pl.lab.scene.dug(name, words.done) : pl.lab.scene.dig(name, words.verb, layersLeft)
+      }
       aria-disabled={dug}
       onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
         if (event.button > 0) return;
@@ -288,7 +291,7 @@ export function SearchScene({
         if (!what) return null;
         return (
           <div key={spot.id} className={styles.found}>
-            <h3 className={styles.heading}>{pl.lab.scene.found}</h3>
+            <h3 className={styles.heading}>{pl.lab.scene.looks[spot.look].found}</h3>
             <LootPile items={what.items} foundAt={what.at} taking={taking} />
           </div>
         );

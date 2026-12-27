@@ -79,6 +79,26 @@ describe('loot', () => {
     assert.ok(rarer / found > 0.45);
   });
 
+  it('finds one to three things in an old crate, mostly plain ones in a heap of junk', () => {
+    const random = seeded(23);
+    const rarerShare = (stash: 'crate' | 'junk', min: number, max: number) => {
+      let rarer = 0;
+      let found = 0;
+      for (let i = 0; i < 1000; i++) {
+        const things = searchStash(random, stash, 1);
+        assert.ok(things.length >= min && things.length <= max);
+        assert.ok(things.every((item) => ITEMS[item.id].kind !== 'chest'));
+        found += things.length;
+        rarer += things.filter((item) => rarityRank(ITEMS[item.id].rarity) > 0).length;
+      }
+      return rarer / found;
+    };
+    const crate = rarerShare('crate', 1, 3);
+    const junk = rarerShare('junk', 1, 2);
+    // the junk gives plainer things than the crate, which gives plainer than the rubble
+    assert.ok(junk < crate && crate < 0.55, `${junk} < ${crate}`);
+  });
+
   it('is the same for the same seed', () => {
     const ids = (seed: number) => searchStash(seeded(seed), 'chest', 1).map((item) => item.id);
     assert.deepEqual(ids(42), ids(42));
