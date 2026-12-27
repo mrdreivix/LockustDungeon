@@ -355,6 +355,14 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
       zwykłe (rzadszy klucz daje lepsze). Kolejne takie rzeczy, w kolejnych pokojach, to wpisy w
       `features/expedition/sceneArt.ts` (obrazki etapów, odłamki i ich wielkość, stuk drewna albo
       kamienia, miejsce w pokoju), a pokój ze sceną dopisuje się w `ROOMS` polem `scene`.
+    - **Schowek kwatermistrza** (przeszukiwanie, malowany pokój z grafik gracza): sklepiony
+      schowek z regałami beczek z kranikami, półkami słojów i zwojów, workami, taczką i stolikiem
+      z księgą zapasów. Gracz namalował go dwa razy — ze starą beczką przy taczce i okutą skrzynią
+      z przodu, i bez nich; w grze tło jest bez nich, a w tych samych miejscach stoją nasze beczka
+      i skrzynia ze składu, do rozbicia tak samo (stuk drewna, kurz, klepki i drzazgi, łup do
+      plecaka). Każdy pokój ustala, jak przyciemnić rzeczy do swojego światła: w ciemnym składzie
+      są ciemniejsze, w jasnym od latarni schowku tylko trochę cieplejsze. Podpowiedź („Stukaj w
+      beczkę i skrzynię…”) składa się z rzeczy w pokoju.
     - **Kapliczka** (jedno z trzech błogosławieństw), **Wędrowny kupiec** (towary za złoto z
       sakiewki) i **Ognisko** (pochodnia albo ostrzejsza broń, potem worek do przeszukania).
 - **Zapis postępu** w przeglądarce — wersjonowany, odporny na uszkodzone dane
@@ -680,6 +688,11 @@ rzeczy, i wycina z rozbitej beczki leżące obok klepki na odłamki. Dźwięki k
 (`src/assets/sounds/dig-sounds.wav`): szelest piasku przy kurzu — „piasek_delikatny_3”
 (`docs/komnaty/sklad/piasek.wav`) — i stuk drewna — „skrzynka_klik_2” (`drewno.wav`) — oba od
 gracza, bez zmian; `art/v43/dig_sounds.py` składa je w jeden arkusz.
+Schowek kwatermistrza (`src/assets/quartermaster/room.webp`) — pokój od gracza, w dwóch wersjach
+(`docs/komnaty/kwatermistrz/`: `pokoj-z-rzeczami.webp` z beczką i skrzynią, `pokoj.webp` bez nich);
+`art/v44/quartermaster_assets.py` zapisuje pokój bez nich, a z różnicy obu obrazków odczytuje, gdzie
+stały, i wylicza miejsca dla naszej beczki i skrzyni (ten sam środek i linia podłogi, wielkość
+dopasowana do szerokości i wysokości usuniętej rzeczy).
 Dźwięki walki ze strażnikami (`src/assets/sounds/guardian-sounds.wav`, `dungeon-loop.wav`) —
 od gracza (`docs/golem/dzwieki/`); skrypt `art/v35/guardian_sounds.py` składa krótkie w jeden
 arkusz (z trzech dźwięków podstawowego ataku wybrany „kremowy pop”, z wygładzonymi dwoma
