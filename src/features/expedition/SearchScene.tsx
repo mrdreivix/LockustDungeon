@@ -6,12 +6,14 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from 'react';
+import { isSeen } from '../../domain/expedition/darkRoom';
 import { searchStash, type Item } from '../../domain/expedition/items';
 import { seeded } from '../../domain/expedition/random';
 import { pl } from '../../i18n/pl';
 import { cx } from '../../ui/cx';
 import { useSounds } from '../sound/soundContext';
 import { GOLEM_ART } from './golemArt';
+import { RoomDarkness } from './RoomDarkness';
 import { DIG_LOOKS, DUST, type ChipArt, type DigSpot, type Scene } from './sceneArt';
 import styles from './SearchScene.module.css';
 import { LootPile, type Taking } from './Stashes';
@@ -22,7 +24,10 @@ import { LootPile, type Taking } from './Stashes';
  * sand trickling, sends its bits flying (stone chips, splinters, staves, shards) and thuds on stone
  * or knocks on wood; every few taps a layer comes off, and the thing turns into the next, smaller
  * picture while the dust is thickest. Dug out, it glints and shows what lay under it, to be taken
- * into the backpack. More things to dig through, in more rooms, are entries in sceneArt.ts.
+ * into the backpack. What stands in front of a thing (a plank leaning on the crates) is a piece of
+ * the room's own picture drawn over it. A room may be dark (RoomDarkness.tsx): its lamps are lit
+ * with a tap, and its things can only be seen, and dug, where enough light falls; a thing coming
+ * into the light glints. More things to dig through, in more rooms, are entries in sceneArt.ts.
  */
 
 /**
@@ -81,14 +86,23 @@ function percent(value: number): string {
   return `${(value * 100).toFixed(3)}%`;
 }
 
-/** One thing to dig through, standing in the room. */
+/** The box of a thing's pictures, standing on its line (shares of the room). */
+function boxOf(spot: DigSpot, scene: Scene) {
+  const look = DIG_LOOKS[spot.look];
+  const height = spot.w * (look.h / look.w) * (scene.w / scene.h);
+  return { left: spot.x - spot.w / 2, top: spot.y - height, height };
+}
+
+/** One thing to dig through, standing in the room (in a dark room, maybe not seen yet). */
 function Dig({
   spot,
   scene,
+  hidden,
   onDug,
 }: {
   readonly spot: DigSpot;
   readonly scene: Scene;
+  readonly hidden: boolean;
   readonly onDug: () => void;
 }) {
   const look = DIG_LOOKS[spot.look];
@@ -111,9 +125,19 @@ function Dig({
     timers.current.push(window.setTimeout(run, ms));
   };
 
+  // coming into the light, it glints
+  const wasHidden = useRef(hidden);
+  useEffect(() => {
+    if (wasHidden.current && !hidden) {
+      setGlint(true);
+      later(GLINT_MS, () => setGlint(false));
+    }
+    wasHidden.current = hidden;
+  }, [hidden]);
+
   const dig = () => {
     const now = performance.now();
-    if (taps.current >= allTaps || now - lastTap.current < TAP_GAP_MS) return;
+    if (hidden || taps.current >= allTaps || now - lastTap.current < TAP_GAP_MS) return;
     lastTap.current = now;
     taps.current += 1;
     // every few taps a layer comes off; the ones between only knock dust and chips loose
@@ -173,11 +197,10 @@ function Dig({
   const layersLeft = last - Math.floor(taps.current / look.tapsPerStage);
   const name = pl.lab.stashes[spot.stash];
   const words = pl.lab.scene.looks[spot.look];
-  // the box of its pictures, standing on its line
-  const height = spot.w * (look.h / look.w) * (scene.w / scene.h);
+  const { left, top } = boxOf(spot, scene);
   const box: CSSProperties = {
-    left: percent(spot.x - spot.w / 2),
-    top: percent(spot.y - height),
+    left: percent(left),
+    top: percent(top),
     width: percent(spot.w),
     aspectRatio: `${look.w} / ${look.h}`,
   };
@@ -185,12 +208,14 @@ function Dig({
   return (
     <button
       type="button"
-      className={cx(styles.dig, dug && styles.digDone)}
+      className={cx(styles.dig, dug && styles.digDone, hidden && styles.digHidden)}
       style={box}
       aria-label={
         dug ? pl.lab.scene.dug(name, words.done) : pl.lab.scene.dig(name, words.verb, layersLeft)
       }
       aria-disabled={dug}
+      aria-hidden={hidden || undefined}
+      tabIndex={hidden ? -1 : undefined}
       onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
         if (event.button > 0) return;
         event.preventDefault();
@@ -279,15 +304,45 @@ export function SearchScene({
   const [found, setFound] = useState<
     Readonly<Record<string, { readonly items: readonly Item[]; readonly at: number }>>
   >({});
+  const dark = scene.dark;
+  /** When each lamp of a dark room was lit, or null while it is not. */
+  const [litAt, setLitAt] = useState<readonly (number | null)[]>(() =>
+    (dark?.lamps ?? []).map(() => null),
+  );
 
-  // the thuds come from the guardians' sound sheet, the sand and the knocks on wood from their
-  // own: fetch them while the room is looked at
+  // the thuds and a lamp catching come from the guardians' sound sheet, the sand and the knocks
+  // on wood from their own: fetch them while the room is looked at
   useEffect(() => {
     sounds.guardians();
     sounds.digging();
   }, [sounds]);
 
+  const burning = litAt.map((at) => at !== null);
+  const litCount = burning.filter(Boolean).length;
+  /** Whether a thing can be seen: always in a lit room, in a dark one where light falls on it. */
+  const seen = (spot: DigSpot) => {
+    if (!dark) return true;
+    const { top, height } = boxOf(spot, scene);
+    return isSeen(dark.lamps, burning, spot.x, top + height / 2, scene.h / scene.w);
+  };
+
+  const light = (lamp: number) => {
+    if (!dark || litAt[lamp] !== null) return;
+    const kind = dark.lamps[lamp]?.kind;
+    const sheet = sounds.guardians();
+    // a spark, and the flame catching (a candle's smaller and higher); the last fills the room
+    sheet?.play('spark', { volume: 0.2, rate: randomIn(1.5, 1.7) });
+    sheet?.play('lantern', {
+      volume: kind === 'candle' ? 0.3 : 0.45,
+      rate: kind === 'candle' ? randomIn(1.3, 1.4) : randomIn(1, 1.1),
+    });
+    if (litCount + 1 === dark.lamps.length) sheet?.play('lantern', { volume: 0.35, rate: 0.72 });
+    setLitAt((before) => before.map((at, i) => (i === lamp ? performance.now() : at)));
+  };
+
   const dugAll = scene.spots.every((spot) => found[spot.id]);
+  /** The things to dig now: in sight and not dug yet. */
+  const toDig = scene.spots.filter((spot) => seen(spot) && !found[spot.id]);
 
   return (
     <div className={styles.wrap}>
@@ -304,6 +359,7 @@ export function SearchScene({
             key={spot.id}
             spot={spot}
             scene={scene}
+            hidden={!seen(spot)}
             onDug={() =>
               setFound((before) => ({
                 ...before,
@@ -315,10 +371,30 @@ export function SearchScene({
             }
           />
         ))}
+        {scene.front?.map((piece) => (
+          <img
+            key={piece.url}
+            className={styles.front}
+            src={piece.url}
+            alt=""
+            draggable={false}
+            aria-hidden="true"
+            style={{
+              left: percent(piece.left),
+              top: percent(piece.top),
+              width: percent(piece.w),
+              height: percent(piece.h),
+            }}
+          />
+        ))}
+        {dark && <RoomDarkness dark={dark} litAt={litAt} onLight={light} />}
       </div>
-      {!dugAll && (
+      {dark && litCount < dark.lamps.length && (
+        <p className={styles.hint}>{pl.lab.scene.darkHint(litCount, dark.lamps.length)}</p>
+      )}
+      {!dugAll && toDig.length > 0 && (
         <p className={styles.hint}>
-          {pl.lab.scene.hint(scene.spots.map((spot) => pl.lab.scene.looks[spot.look].tap))}
+          {pl.lab.scene.hint(toDig.map((spot) => pl.lab.scene.looks[spot.look].tap))}
         </p>
       )}
       {scene.spots.map((spot) => {

@@ -355,14 +355,25 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
       zwykłe (rzadszy klucz daje lepsze). Kolejne takie rzeczy, w kolejnych pokojach, to wpisy w
       `features/expedition/sceneArt.ts` (obrazki etapów, odłamki i ich wielkość, stuk drewna albo
       kamienia, miejsce w pokoju), a pokój ze sceną dopisuje się w `ROOMS` polem `scene`.
-    - **Schowek kwatermistrza** (przeszukiwanie, malowany pokój z grafik gracza): sklepiony schowek
-      z regałami beczek z kranikami, półkami słojów i zwojów, workami, taczką i stolikiem z księgą
-      zapasów. Gracz namalował go dwa razy — ze starą beczką przy taczce i okutą skrzynią z przodu,
-      i bez nich; w grze tło jest bez nich, a w tych samych miejscach stoją nasze beczka i skrzynia
-      ze składu, do rozbicia tak samo (stuk drewna, kurz, klepki i drzazgi, łup do plecaka). Każdy
-      pokój ustala, jak przyciemnić rzeczy do swojego światła: w ciemnym składzie są ciemniejsze, w
-      ciepłym świetle latarni w schowku cieplejsze, brązowe jak jego skrzynie. Podpowiedź („Stukaj w
-      beczkę i skrzynię…”) składa się z rzeczy w pokoju.
+    - **Schowek kwatermistrza** (przeszukiwanie w mroku, malowany pokój z grafik gracza): sklepiony
+      schowek z regałami beczek z kranikami, półkami słojów i zwojów, workami, taczką i stolikiem z
+      księgą zapasów. Gracz namalował go dwa razy — ze starą beczką przy taczce i okutą skrzynią z
+      przodu, i bez nich; w grze tło jest bez nich, a w tych samych miejscach stoją nasze beczka i
+      skrzynia ze składu, do rozbicia tak samo (stuk drewna, kurz, klepki i drzazgi, łup do
+      plecaka). Deska oparta o skrzynie po lewej i deski na podłodze to wycięty kawałek tego samego
+      obrazka, rysowany nad skrzynią — deska zasłania jej róg tak jak zasłaniała skrzynię gracza.
+      Schowek tonie w mroku: sześć lamp (dwie wiszące latarnie, trzy na ścianach i świeca na
+      stoliku) zapala się stuknięciem — z iskrą i buchnięciem płomienia — i każda rozświetla kawałek
+      pokoju wokół siebie (światło rozchodzi się, potem migocze), a cały pokój robi się trochę
+      jaśniejszy; po zapaleniu ostatniej mrok znika. Zgaszona lampa tli się słabym żarem, żeby dało
+      się ją znaleźć, a namalowany płomień jest przygaszony, więc nie wygląda na zapaloną, nawet gdy
+      pada na nią światło innej. Rzeczy do rozbicia widać i da się stukać dopiero, gdy padnie na nie
+      dość światła (wtedy błyskają): beczkę oświetla latarnia na filarze, skrzynię w ciemnym
+      przednim rogu dopiero pięć zapalonych lamp. Ile światła gdzie pada, liczy
+      `domain/expedition/darkRoom.ts`, a rysuje `RoomDarkness.tsx`. Każdy pokój ustala też, jak
+      przyciemnić rzeczy do swojego światła: w ciemnym składzie są ciemniejsze, w ciepłym świetle
+      latarni w schowku cieplejsze, brązowe jak jego skrzynie. Podpowiedź („Stukaj w beczkę…”)
+      wymienia rzeczy, które widać i których jeszcze nie rozbito.
     - **Kapliczka** (jedno z trzech błogosławieństw), **Wędrowny kupiec** (towary za złoto z
       sakiewki) i **Ognisko** (pochodnia albo ostrzejsza broń, potem worek do przeszukania).
 - **Zapis postępu** w przeglądarce — wersjonowany, odporny na uszkodzone dane
@@ -692,7 +703,10 @@ Schowek kwatermistrza (`src/assets/quartermaster/room.webp`) — pokój od gracz
 (`docs/komnaty/kwatermistrz/`: `pokoj-z-rzeczami.webp` z beczką i skrzynią, `pokoj.webp` bez nich);
 `art/v44/quartermaster_assets.py` zapisuje pokój bez nich, a z różnicy obu obrazków odczytuje, gdzie
 stały, i wylicza miejsca dla naszej beczki i skrzyni (ten sam środek i linia podłogi, wielkość
-dopasowana do szerokości i wysokości usuniętej rzeczy).
+dopasowana do szerokości i wysokości usuniętej rzeczy). `art/v46/quartermaster_front.py` wycina
+z pokoju deskę opartą o skrzynie i deski na podłodze (każda zaznaczona wzdłuż swojej osi, brzegi
+znajduje GrabCut) do `front-planks.webp` — bezstratnie, więc tam, gdzie nic za nimi nie stoi,
+zgadzają się z pokojem co do piksela.
 Dźwięki walki ze strażnikami (`src/assets/sounds/guardian-sounds.wav`, `dungeon-loop.wav`) —
 od gracza (`docs/golem/dzwieki/`); skrypt `art/v35/guardian_sounds.py` składa krótkie w jeden
 arkusz (z trzech dźwięków podstawowego ataku wybrany „kremowy pop”, z wygładzonymi dwoma

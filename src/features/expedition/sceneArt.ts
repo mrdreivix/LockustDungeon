@@ -15,6 +15,7 @@ import junk0Url from '../../assets/storeroom/junk-0.webp';
 import junk1Url from '../../assets/storeroom/junk-1.webp';
 import junk2Url from '../../assets/storeroom/junk-2.webp';
 import junk3Url from '../../assets/storeroom/junk-3.webp';
+import frontPlanksUrl from '../../assets/quartermaster/front-planks.webp';
 import quartermasterUrl from '../../assets/quartermaster/room.webp';
 import planks0Url from '../../assets/storeroom/planks-0.webp';
 import planks1Url from '../../assets/storeroom/planks-1.webp';
@@ -36,6 +37,7 @@ import stave1Url from '../../assets/storeroom/stave-1.webp';
 import stave2Url from '../../assets/storeroom/stave-2.webp';
 import stave3Url from '../../assets/storeroom/stave-3.webp';
 import stave4Url from '../../assets/storeroom/stave-4.webp';
+import type { Lamp } from '../../domain/expedition/darkRoom';
 import type { StashKind } from '../../domain/expedition/items';
 import { GOLEM_ART } from './golemArt';
 
@@ -45,8 +47,9 @@ import { GOLEM_ART } from './golemArt';
  * art/v40/storeroom_assets.py (the room, the bricks, the dust),
  * art/v42/storeroom_things_assets.py (the crate, the junk, splinters and shards) and
  * art/v43/storeroom_wood_assets.py (the barrel, the planks, staves); Schowek kwatermistrza's picture
- * by art/v44/quartermaster_assets.py. Sizes are in the pictures' own pixels; places are shares of
- * the room's picture.
+ * by art/v44/quartermaster_assets.py, the planks in front of its crate by
+ * art/v46/quartermaster_front.py. Sizes are in the pictures' own pixels; places are shares of the
+ * room's picture.
  */
 
 /** A bit that flies off a thing dug through: its picture and size. */
@@ -179,6 +182,35 @@ export interface DigSpot {
   readonly w: number;
 }
 
+/** A piece of the room's own picture drawn over its things: what stands in front of them. */
+export interface ScenePiece {
+  readonly url: string;
+  /** Its box: the left and top edges, the width and height (shares of the room's picture). */
+  readonly left: number;
+  readonly top: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/** The lamps of the dark rooms (each named in pl.lab.scene.lamps). */
+export type LampId =
+  'bigHanging' | 'smallHanging' | 'pillarWall' | 'shelfWall' | 'doorWall' | 'deskCandle';
+
+/** A lamp of a dark room, lit with a tap (how its light falls: domain/expedition/darkRoom.ts). */
+export interface SceneLamp extends Lamp {
+  readonly id: LampId;
+  /** A lantern catches with a whoosh, a candle with a smaller, higher one. */
+  readonly kind: 'lantern' | 'candle';
+  /** The size of the place to tap round it (a share of the room's width). */
+  readonly size: number;
+}
+
+/** A room in the dark, to light lamp by lamp: how dark it is with none lit, and its lamps. */
+export interface SceneDark {
+  readonly depth: number;
+  readonly lamps: readonly SceneLamp[];
+}
+
 export interface Scene {
   readonly picture: string;
   readonly w: number;
@@ -186,6 +218,9 @@ export interface Scene {
   /** How the things are tinted to sit in the room's light (a CSS filter). */
   readonly tint: string;
   readonly spots: readonly DigSpot[];
+  readonly front?: readonly ScenePiece[];
+  /** A dark room: its things are seen (and dug) only where its lit lamps throw enough light. */
+  readonly dark?: SceneDark;
 }
 
 /**
@@ -211,7 +246,11 @@ export const STOREROOM: Scene = {
 /**
  * Schowek kwatermistrza: the player's room, painted once with an old barrel by the wheelbarrow and
  * an iron-bound chest in front and once without them; our barrel and crate stand where those
- * stood (the spots from art/v44/quartermaster_assets.py), the barrel further back.
+ * stood (the spots from art/v44/quartermaster_assets.py), the barrel further back, and the plank
+ * leaning on the crates on the left with the boards on the floor stand in front of the crate.
+ * It is dark: its six lamps (two hanging lanterns, three on the walls, a candle on the desk) are
+ * lit one by one; the barrel is in the left wall lantern's light, the crate in the front corner
+ * only shows once most of the room is lit.
  */
 export const QUARTERMASTER: Scene = {
   picture: quartermasterUrl,
@@ -223,4 +262,16 @@ export const QUARTERMASTER: Scene = {
     { id: 'barrel', look: 'barrel', stash: 'barrel', x: 0.313, y: 0.697, w: 0.127 },
     { id: 'crate', look: 'crate', stash: 'crate', x: 0.298, y: 0.94, w: 0.233 },
   ],
+  front: [{ url: frontPlanksUrl, left: 0.1493, top: 0.8203, w: 0.2662, h: 0.1797 }],
+  dark: {
+    depth: 0.93,
+    lamps: [
+      { id: 'bigHanging', kind: 'lantern', x: 0.3889, y: 0.2535, reach: 0.5, size: 0.085 },
+      { id: 'smallHanging', kind: 'lantern', x: 0.6019, y: 0.3533, reach: 0.4, size: 0.06 },
+      { id: 'pillarWall', kind: 'lantern', x: 0.397, y: 0.4861, reach: 0.42, size: 0.06 },
+      { id: 'shelfWall', kind: 'lantern', x: 0.5324, y: 0.4974, reach: 0.3, size: 0.05 },
+      { id: 'doorWall', kind: 'lantern', x: 0.6806, y: 0.4757, reach: 0.36, size: 0.06 },
+      { id: 'deskCandle', kind: 'candle', x: 0.7188, y: 0.665, reach: 0.3, size: 0.055 },
+    ],
+  },
 };

@@ -889,11 +889,12 @@ const lab = {
     },
     quartermaster: {
       name: 'Schowek kwatermistrza',
-      short: 'Przeszukiwanie: rozbij beczkę i skrzynię.',
+      short: 'Przeszukiwanie w mroku: zapal lampy, rozbij beczkę i skrzynię.',
       flavor:
-        'Pod sklepieniem wiszą łańcuchy, haki i latarnie. Na regałach leżą beczki z kranikami, słoje i zwoje, pod ścianą piętrzą się skrzynie i worki, a na stoliku przy świecy leży otwarta księga zapasów. Przy taczce stoi stara beczka, a z przodu okuta skrzynia – co kwatermistrz w nich schował?',
+        'Schowek tonie w mroku – ledwo widać zarysy regałów z beczkami, skrzyń i worków. Pod sklepieniem wiszą zgaszone latarnie, kilka czeka na ścianach, a na stoliku przy księdze zapasów stoi świeca. Kto je zapali, zobaczy, co kwatermistrz tu schował.',
       rules: [
-        'Stukaj w beczkę albo skrzynię: z każdym stuknięciem w górę bucha obłok kurzu, sypie się piasek i lecą drzazgi, a co trzy stuknięcia rzecz pęka coraz bardziej, aż zostaną z niej resztki.',
+        'Stukaj w latarnie i świecę, żeby je zapalić: każda rozświetla kawałek pokoju wokół siebie, a cały schowek robi się trochę jaśniejszy. Gdy zapalisz wszystkie, zrobi się zupełnie jasno.',
+        'Rzeczy do rozbicia widać dopiero, gdy padnie na nie dość światła. Stukaj w nie: z każdym stuknięciem bucha kurz i lecą drzazgi, a co trzy stuknięcia rzecz pęka coraz bardziej.',
         'Gdy rozbijesz coś do końca, zobaczysz, co kryło. W skrzyni bywa więcej, w beczce najczęściej zwykłe rzeczy. Weź je do plecaka.',
       ],
       keyHint: 'Klucz nie zmienia rzeczy do rozbicia – rzadszy daje lepsze znaleziska.',
@@ -1277,7 +1278,23 @@ const lab = {
   /** A painted room with things on it to dig through. */
   scene: {
     /** What to tap, from the things in the room ("beczkę", "skrzynię"…). */
-    hint: (things: readonly string[]) => `Stukaj w ${listPl(things)}, żeby zobaczyć, co kryją.`,
+    hint: (things: readonly string[]) =>
+      `Stukaj w ${listPl(things)}, żeby zobaczyć, co ${things.length > 1 ? 'kryją' : 'kryje'}.`,
+    /** A dark room, while some of its lamps are not lit. */
+    darkHint: (lit: number, lamps: number) =>
+      lit === 0
+        ? 'Tu panuje mrok. Stukaj w latarnie i świecę, żeby je zapalić i zobaczyć, co kryje pokój.'
+        : `Zapalone: ${lit} z ${lamps}. Każda lampa rozświetla kawałek pokoju – zapal kolejne, żeby zobaczyć resztę.`,
+    lamps: {
+      bigHanging: 'Duża wisząca latarnia',
+      smallHanging: 'Mała wisząca latarnia',
+      pillarWall: 'Latarnia na filarze',
+      shelfWall: 'Latarnia przy regałach',
+      doorWall: 'Latarnia przy drzwiach',
+      deskCandle: 'Świeca na stoliku',
+    },
+    lampOff: (name: string) => `${name} – stuknij, żeby zapalić`,
+    lampLit: (name: string) => `${name} – pali się`,
     /** For each thing to dig through: what tapping does to it, it dug out, and what it hid. */
     /** For each look: what you tap (in the hint), what you do to it, what it is once done. */
     looks: {
