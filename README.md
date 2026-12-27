@@ -337,23 +337,24 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
     - **Skarbiec**: trzy skrzynie do wyboru, czasem w jednej mimik do pokonania (za wygraną lepszy
       łup), a potem widać, co było w pozostałych.
     - **Zapomniany skład** (przeszukiwanie, malowany pokój z grafik gracza): sklepiony skład ze
-      skrzyniami i beczkami, a w nim pięć rzeczy do przeklikania: dalej sterta połamanych desek
-      po lewej, stara beczka pośrodku i okuta skrzynia po prawej, z przodu sterta cegieł po lewej
-      i sterta rupieci (deski, worki, sznury, kamienie, potłuczone dzbany) w prawym rogu (bliższe
+      skrzyniami i beczkami, a w nim pięć rzeczy do przeklikania: dalej sterta połamanych desek po
+      lewej, stara beczka pośrodku i okuta skrzynia po prawej, z przodu sterta cegieł po lewej i
+      sterta rupieci (deski, worki, sznury, kamienie, potłuczone dzbany) w prawym rogu (bliższe
       stoją przed dalszymi). Każde stuknięcie (można stukać szybko, co 0,14 s) wzbija obłok kurzu
-      (12 klatek) z szelestem sypiącego się piasku i sypie odłamkami — kamiennymi z cegieł,
-      klepkami z beczki, drzazgami ze skrzyni i desek, skorupami dzbanów, kamykami i drzazgami
-      z rupieci. Cegły głucho dudnią, a drewniane rzeczy (beczka, skrzynia, deski, rupiecie) stukają
-      jak drewno — dźwięk gracza „skrzynka_klik_2”. Co trzecie stuknięcie zrzuca warstwę: stuk
-      jest mocniejszy i niższy, cegły i dzbany w rupieciach się kruszą, a rzecz zmienia się
-      w mniejszą (beczka pęka, ma dziurę, wreszcie zostaje z niej rozbite dno w obręczach; skrzynia
-      pęka, ma dziurę w wieku, wreszcie zostają z niej resztki; sterty maleją do gołej ziemi). Po
-      dziewięciu stuknięciach coś błyska i widać, co kryła, do zabrania do plecaka: pod cegłami 1–2
-      rzeczy, częściej rzadkie niż w zwykłych schowkach, w skrzyni 1–3, pod deskami 1–2 trochę
-      zwyklejsze, a w beczce i rupieciach 1–2, najczęściej zwykłe (rzadszy klucz daje lepsze).
-      Kolejne takie rzeczy, w kolejnych pokojach, to wpisy w `features/expedition/sceneArt.ts`
-      (obrazki etapów, odłamki i ich wielkość, stuk drewna albo kamienia, miejsce w pokoju), a pokój
-      ze sceną dopisuje się w `ROOMS` polem `scene`.
+      (12 klatek, półprzezroczysty — nawet kilka obłoków naraz z szybkiego stukania zasłania rzecz
+      tylko do połowy, więc widać, jak pęka i maleje) z szelestem sypiącego się piasku i sypie
+      odłamkami — kamiennymi z cegieł, klepkami z beczki, drzazgami ze skrzyni i desek, skorupami
+      dzbanów, kamykami i drzazgami z rupieci. Cegły głucho dudnią, a drewniane rzeczy (beczka,
+      skrzynia, deski, rupiecie) stukają jak drewno — dźwięk gracza „skrzynka_klik_2”. Co trzecie
+      stuknięcie zrzuca warstwę: stuk jest mocniejszy i niższy, cegły i dzbany w rupieciach się
+      kruszą, a rzecz zmienia się w mniejszą (beczka pęka, ma dziurę, wreszcie zostaje z niej
+      rozbite dno w obręczach; skrzynia pęka, ma dziurę w wieku, wreszcie zostają z niej resztki;
+      sterty maleją do gołej ziemi). Po dziewięciu stuknięciach coś błyska i widać, co kryła, do
+      zabrania do plecaka: pod cegłami 1–2 rzeczy, częściej rzadkie niż w zwykłych schowkach, w
+      skrzyni 1–3, pod deskami 1–2 trochę zwyklejsze, a w beczce i rupieciach 1–2, najczęściej
+      zwykłe (rzadszy klucz daje lepsze). Kolejne takie rzeczy, w kolejnych pokojach, to wpisy w
+      `features/expedition/sceneArt.ts` (obrazki etapów, odłamki i ich wielkość, stuk drewna albo
+      kamienia, miejsce w pokoju), a pokój ze sceną dopisuje się w `ROOMS` polem `scene`.
     - **Kapliczka** (jedno z trzech błogosławieństw), **Wędrowny kupiec** (towary za złoto z
       sakiewki) i **Ognisko** (pochodnia albo ostrzejsza broń, potem worek do przeszukania).
 - **Zapis postępu** w przeglądarce — wersjonowany, odporny na uszkodzone dane
