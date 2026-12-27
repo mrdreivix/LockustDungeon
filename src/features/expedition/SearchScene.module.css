@@ -56,6 +56,11 @@
   transform-origin: 50% 92%;
 }
 
+.body,
+.shadow {
+  transition: opacity 500ms ease-out;
+}
+
 .layer {
   position: absolute;
   inset: 0;
@@ -195,10 +200,16 @@
   }
 }
 
-/* a thing still in the dark: there, but not to be found or tapped yet */
+/* a thing still in the dark: not found yet, so not seen nor tapped; found, it comes out of the
+   dark (and glints) */
 .scene .digHidden {
   pointer-events: none;
   cursor: default;
+}
+
+.digHidden .body,
+.digHidden .shadow {
+  opacity: 0;
 }
 
 /* what stands in front of the things: pieces of the room's own picture */
