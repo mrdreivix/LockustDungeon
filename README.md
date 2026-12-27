@@ -341,8 +341,8 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
       lewej, stara beczka pośrodku i okuta skrzynia po prawej, z przodu sterta cegieł po lewej i
       sterta rupieci (deski, worki, sznury, kamienie, potłuczone dzbany) w prawym rogu (bliższe
       stoją przed dalszymi). Każde stuknięcie (można stukać szybko, co 0,14 s) wzbija obłok kurzu
-      (12 klatek, półprzezroczysty — nawet kilka obłoków naraz z szybkiego stukania zasłania rzecz
-      tylko do połowy, więc widać, jak pęka i maleje) z szelestem sypiącego się piasku i sypie
+      (12 klatek, przezroczysty — nawet kilka obłoków naraz z szybkiego stukania zasłania rzecz
+      najwyżej w 40%, więc widać, jak pęka i maleje) z szelestem sypiącego się piasku i sypie
       odłamkami — kamiennymi z cegieł, klepkami z beczki, drzazgami ze skrzyni i desek, skorupami
       dzbanów, kamykami i drzazgami z rupieci. Cegły głucho dudnią, a drewniane rzeczy (beczka,
       skrzynia, deski, rupiecie) stukają jak drewno — dźwięk gracza „skrzynka_klik_2”. Co trzecie
