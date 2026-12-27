@@ -43,8 +43,8 @@ function KeeperFace({ size }: { readonly size: number }) {
 
 /**
  * The cellar: the way down to the dungeons, and the key ring with all of Pufek's keys. Until
- * Pufek beats Klucznik, the troll stands in front of the door and both are chained shut: the
- * door, the key ring and the panel's buttons all lead to his fight.
+ * Pufek beats Klucznik, the troll stands in front of the door, chains bar the whole cellar and
+ * Pufek is not there yet: the troll, the key ring and the panel's buttons all lead to his fight.
  */
 export function CellarScreen({ onNavigate }: { readonly onNavigate: (screen: ScreenId) => void }) {
   const wallet = useGameState((state) => state.wallet);
@@ -93,7 +93,7 @@ export function CellarScreen({ onNavigate }: { readonly onNavigate: (screen: Scr
       <SceneScreen
         scene={cellarScene}
         sceneProps={sceneProps}
-        label={pl.roomScreens.cellar.sceneLabel}
+        label={open ? pl.roomScreens.cellar.sceneLabel : pl.keeper.sceneLabel}
         focus={FOCUS}
         overlay={
           <>

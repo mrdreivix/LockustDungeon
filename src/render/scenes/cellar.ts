@@ -9,7 +9,6 @@ import {
   easeOut,
   hash01,
   hashRange,
-  lerp,
   loopPhase,
   progress,
   TAU,
@@ -40,9 +39,9 @@ import { blink, drawStandIn, ROOM_HEIGHT, ROOM_WIDTH, type RoomSceneProps } from
  * ready for an expedition. The passage can be tapped (it leads to the dungeons), and so can
  * the key ring (it shows the keys); pointed at, they glow brighter.
  *
- * Until Pufek beats him, Klucznik the troll stands in front of the door, the door and the key
- * ring are chained shut, and Pufek waits to one side. When he is beaten the chains drop, the
- * troll fades away and Pufek walks up to the door.
+ * Until Pufek beats him, Klucznik the troll stands in front of the door and great chains bar the
+ * whole cellar behind him (Pufek is not there yet). When he is beaten the chains drop, the troll
+ * fades away and Pufek appears at the door.
  */
 
 export interface CellarSceneProps extends RoomSceneProps {
@@ -115,20 +114,19 @@ export const CELLAR_KEEPER: Rect = { x: 232, y: 432, width: 324, height: 418 };
 export const CELLAR_KEEPER_TAG: readonly [number, number] = [0.52, 0.84];
 
 /**
- * The chains (640 × 535 px, crossing at a padlock): hung by the padlock in the doorway, above
- * Klucznik's horns, and smaller over the key ring.
+ * The chains (1280 × 1069 px, crossing at a padlock) bar the whole cellar: the padlock hangs in
+ * the arch over the door, above Klucznik's horns, and the chains reach out past the walls.
  */
-const CHAINS_RATIO = 535 / 640;
+const CHAINS_RATIO = 1069 / 1280;
 const CHAINS_PADLOCK: Point = [0.4854, 0.6192];
-const DOOR_CHAINS = { padlock: [393, 402] as Point, width: 252 };
-const KEYRING_CHAINS = { padlock: [622, 404] as Point, width: 142 };
+const ROOM_CHAINS = { padlock: [393, 372] as Point, width: 1000 };
 /**
  * Once he is beaten (from `freedAt`, a moment after his fight's window closes): how long the
- * chains take to drop and the troll to fade, and when Pufek walks up to the door (s).
+ * chains take to drop and the troll to fade, and when Pufek appears at the door (s).
  */
 const FREED_CHAINS_S = 1.4;
 const FREED_KEEPER_S = 1.2;
-const FREED_WALK = { from: 0.9, to: 2.1 } as const;
+const FREED_PUFEK = { from: 1.0, to: 1.7 } as const;
 
 export const cellarScene: Scene<CellarSceneProps> = {
   width: ROOM_WIDTH,
@@ -155,8 +153,6 @@ const TREASURE: readonly Point[] = [
   [551, 789],
 ];
 const PUFEK_FEET: Point = [393, 860];
-/** While Klucznik blocks the door, Pufek waits to the left of him, looking up at him. */
-const PUFEK_WAITING: Point = [128, 886];
 /** Twinkles along the arch and the door while the way down is pointed at. */
 const ARCH_SPARKLES: readonly Point[] = [
   [300, 300],
@@ -174,45 +170,38 @@ export function drawCellar(ctx: Ctx, t: number, props: CellarSceneProps): void {
   }
   painting.draw(ctx, 0, 0, ROOM_WIDTH, ROOM_HEIGHT);
   const keeper = props.keeper === true;
-  // since he was beaten, in seconds: the chains drop, he fades, Pufek walks to the door. A still
-  // picture (reduced motion) has a time of its own, far from the moment: it shows them gone.
+  // since he was beaten, in seconds: the chains drop, he fades, Pufek appears. A still picture
+  // (reduced motion) has a time of its own, far from the moment: it shows them gone.
   let since = keeper ? -Infinity : props.freedAt != null ? t - props.freedAt : Infinity;
   if (!keeper && since < -1) since = Infinity;
   drawPassage(ctx, t, props.highlight === true && !keeper);
   addGlow(ctx, ...CRYSTALS, 90, '#8FD8FF', 0.2 + 0.12 * wave(t, 1));
   const flicker = 0.5 + 0.3 * wave(t, 5) + 0.2 * wave(t, 11, 1.7);
   addGlow(ctx, ...LANTERN_FLAME, 60 + 10 * flicker, '#FFC46B', 0.25 + 0.2 * flicker);
-  const chainsDrop = clamp(since / FREED_CHAINS_S);
-  if (chainsDrop < 1) drawChains(ctx, DOOR_CHAINS, chainsDrop, 0);
   drawKeyring(ctx, t, props.keyringHighlight === true && !keeper);
-  if (chainsDrop < 1) drawChains(ctx, KEYRING_CHAINS, chainsDrop, 1);
   drawTreasure(ctx, t);
+  const chainsDrop = clamp(since / FREED_CHAINS_S);
+  if (chainsDrop < 1) drawChains(ctx, chainsDrop);
   const gone = clamp(since / FREED_KEEPER_S);
   if (gone < 1) drawKeeper(ctx, t, flicker, gone, props.keeperHighlight === true && keeper);
-  if (props.showCreature !== false) {
-    drawExplorer(ctx, t, props, progress(since, FREED_WALK.from, FREED_WALK.to));
-  }
+  const appear = progress(since, FREED_PUFEK.from, FREED_PUFEK.to);
+  if (props.showCreature !== false && appear > 0) drawExplorer(ctx, t, props, appear);
   vignette(ctx, ROOM_WIDTH, ROOM_HEIGHT, 0.32, 393, 480, '20,10,40');
 }
 
 /**
- * The chains crossing at their padlock, hung by it. `drop` 0 … 1: once Klucznik is beaten they
- * slip down and fade away, swinging a little (`side` sends the two sets different ways).
+ * The chains across the whole cellar, hung by their padlock. `drop` 0 … 1: once Klucznik is
+ * beaten they slip down and fade away, swinging a little.
  */
-function drawChains(
-  ctx: Ctx,
-  { padlock, width }: { readonly padlock: Point; readonly width: number },
-  drop: number,
-  side: number,
-): void {
+function drawChains(ctx: Ctx, drop: number): void {
   if (!chains.ready) return;
+  const { padlock, width } = ROOM_CHAINS;
   const height = width * CHAINS_RATIO;
-  const fall = drop * drop;
   const [px, py] = padlock;
   ctx.save();
   fade(ctx, 1 - clamp(drop) ** 1.6);
-  ctx.translate(0, fall * 140);
-  rotateAround(ctx, padlock, (side === 0 ? -1 : 1) * 0.12 * easeOut(clamp(drop * 1.4)));
+  ctx.translate(0, drop * drop * 260);
+  rotateAround(ctx, padlock, -0.06 * easeOut(clamp(drop * 1.4)));
   chains.draw(ctx, px - CHAINS_PADLOCK[0] * width, py - CHAINS_PADLOCK[1] * height, width, height);
   ctx.restore();
 }
@@ -317,13 +306,31 @@ function drawTreasure(ctx: Ctx, t: number): void {
 }
 
 /**
- * Pufek, ready for an expedition, looking at the way down — or, while Klucznik blocks it,
- * waiting to one side and looking up at him. `walk` 0 … 1 takes him from there to the door.
+ * Pufek, ready for an expedition, looking at the way down. `appear` 0 … 1: once the cellar is
+ * free he shows up at the door with a little hop, among twinkles.
  */
-function drawExplorer(ctx: Ctx, t: number, props: CellarSceneProps, walk: number): void {
-  const step = easeInOut(clamp(walk));
-  const x = lerp(PUFEK_WAITING[0], PUFEK_FEET[0], step);
-  const y = lerp(PUFEK_WAITING[1], PUFEK_FEET[1], step) - 10 * bump(clamp(walk), 0, 1);
-  const look: Point = [lerp(0.55, 0.1, step), lerp(-0.45, -0.35, step)];
-  drawPufek(ctx, x, y, 1.15, props.creature, { t, look, blink: blink(t, 0.8) });
+function drawExplorer(ctx: Ctx, t: number, props: CellarSceneProps, appear: number): void {
+  const [x, y] = PUFEK_FEET;
+  ctx.save();
+  fade(ctx, easeOut(appear));
+  drawPufek(ctx, x, y - 18 * bump(appear, 0, 1), 1.15, props.creature, {
+    t,
+    look: [0.1, -0.35],
+    blink: blink(t, 0.8),
+  });
+  ctx.restore();
+  if (appear >= 1) return;
+  for (let i = 0; i < 6; i++) {
+    const k = clamp(appear * 1.4 - i * 0.07);
+    const angle = (i / 6) * TAU + 0.4;
+    sparkle(
+      ctx,
+      x + Math.cos(angle) * 120,
+      y - 150 + Math.sin(angle) * 130,
+      9 + 9 * k,
+      k,
+      '#FFF6E0',
+      bump(k, 0, 1),
+    );
+  }
 }

@@ -172,10 +172,10 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   otwiera okno z liczbą kluczy każdego rodzaju: normalnych (to klucze do lochów), rzadkich,
   epickich i legendarnych. Rzadszych na razie nic w grze nie daje — są już liczone w zapisie.
   **Klucznik** (troll z obrazka gracza, z kosturem, pękami kluczy, kłódkami i latarenką) stoi
-  przed drzwiami, a drzwi i pęk kluczy są zakute łańcuchami z kłódką (też z obrazka gracza).
-  Póki go nie pokonasz, nie zejdziesz do lochów ani nie otworzysz pęku kluczy: Klucznik, pęk
-  kluczy i przyciski w panelu („Pokonaj Klucznika”) prowadzą do walki, a klucze za naukę
-  czekają. Walka to przedsmak lochów: clicker strażników na cały ekran, ale jako lekcja —
+  przed drzwiami, a za nim przez całą piwnicę biegną grube łańcuchy z wielką kłódką nad
+  drzwiami (też z obrazka gracza); Pufka jeszcze tam nie ma. Póki go nie pokonasz, nie
+  zejdziesz do lochów ani nie otworzysz pęku kluczy: Klucznik, pęk kluczy i przyciski w panelu
+  („Pokonaj Klucznika”) prowadzą do walki, a klucze za naukę czekają. Walka to przedsmak lochów: clicker strażników na cały ekran, ale jako lekcja —
   1800 życia, 90 sekund, ruchy co ~4,5 s i po kolei wszystkie: turbo atak, leczenie, seria
   odłamków (z kontrą) i mrok. Za pierwszym razem każda część walki zatrzymuje ją oknem
   z podpowiedzią i obrazkiem: start (stukanie, tarcza, słaby punkt, zegar i pasek tur), pęknięta
@@ -183,8 +183,9 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   się pokonać, zanim nie pokaże wszystkich ruchów (zostaje mu wtedy 20% życia), a gdy przyjdzie
   pora na ruch, otrząsa się z oszołomienia, żeby lekcja szła swoim rytmem. Po przegranej można
   od razu spróbować jeszcze raz. Po wygranej łańcuchy opadają, Klucznik znika wśród iskier,
-  a Pufek podchodzi do drzwi; zwycięstwo zapisuje się w grze (`dungeon.keeperBeaten`), a w DEV
-  przycisk „Klucznik wraca do piwnicy” przywraca go do testów.
+  a przy drzwiach pojawia się Pufek; zwycięstwo zapisuje się w grze (`dungeon.keeperBeaten`),
+  a w DEV przycisk „Reset piwnicy: Klucznik wraca” przywraca Klucznika i łańcuchy, żeby walczyć
+  jeszcze raz.
 - **Sklep (na razie bez zakupów)** — malowany sklepik: za drewnianą ladą stoi sklepikarz
   w kapturze i rzeźbionej drewnianej masce, z latarenką, w której pali się niebieski płomień.
   Ogień w kominku i latarnie migoczą, biżuteria w gablocie i monety w kasetce błyskają,
@@ -647,7 +648,8 @@ medalion TERAZ z krążkiem na końcu jako warstwę nad ikonami, jeden pierście
 środki medalionów.
 Klucznik i łańcuchy z kłódką (`src/assets/guardians/keeper*.webp`, `src/assets/rooms/cellar-chains.webp`)
 — od gracza (`docs/klucznik/`); `art/v41/keeper_assets.py` wycina trolla z poświatą tarczy (bez
-miękkiej łuny latarenki) i mapą trafień, robi okrągły medalion z jego głową i przycina łańcuchy.
+miękkiej łuny latarenki) i mapą trafień, robi okrągły medalion z jego głową i przycina łańcuchy
+(1280 px, bo w piwnicy rozciągają się na cały pokój).
 Zapomniany skład (`src/assets/storeroom/`) — pokój, cztery stopnie sterty cegieł i arkusz 12 klatek
 kurzu od gracza (`docs/komnaty/sklad/`); `art/v40/storeroom_assets.py` przycina pokój, tnie sterty
 jednym wspólnym pudełkiem (stoją w tym samym miejscu) i składa klatki kurzu w jeden pasek bez ich
