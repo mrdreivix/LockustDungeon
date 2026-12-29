@@ -6,7 +6,8 @@ written in it (titles, tasks, notes, labels) is taken out, as the game writes it
 Into src/assets/book/:
 
 * book-spread.webp: the open book, empty, on a transparent ground (the desk taken away), with
-  the ribbons hanging from it (2484 x 1521, the design's box from (25, 15)). On its pages the
+  the ribbons hanging from it and, under the pages, the cover's leather band, gold corners and
+  the strap at the spine (2484 x 1521, the design's box from (25, 15)). On its pages the
   writing, the cards, the banners, the bookmarks and the page numbers are gone and parchment is
   back: its smooth colour spread in from the paper round them (push-pull) with the grain of a
   clean stretch of the page over it. Under the bookmarks on the right the book's side is the left
@@ -17,9 +18,10 @@ Into src/assets/book/:
 * banner-plan.webp, banner-knowledge.webp: the banners of the two pages, their titles taken
   out (the sky filled in from round the letters); soft where their sky fades into the paper.
 * tag.webp (the tag before a section), button.webp (a leather button), checkbox.webp,
-  frame-thin.webp (a light card with a thin border), frame-gems.webp (a gold frame with gems),
-  card.webp (a sheet of paper), panel.webp ("add a new block": its sky, plaque, compass and four
-  empty gem buttons), page-number.webp (the flourished line round a page number, made even).
+  panel.webp ("add a new block": its sky, plaque, compass and four empty gem buttons),
+  page-number.webp (the flourished line round a page number, made even). The light card, the
+  gold frame with gems and the sheet of paper are still cut but no longer written (RETIRED):
+  since 0.48 the cards are the third design's sheets (art/v48).
 * tab-*.webp: the six bookmarks with their names (the open one's glow toned down: the game
   lights the open one itself).
 * icon-*.webp and pin-crystal.webp: the painted icons.
@@ -96,7 +98,13 @@ def rounded(w, h, r, feather=0.8):
     return cv2.GaussianBlur(m, (0, 0), feather)
 
 
+# pieces the game no longer uses (since 0.48 the cards are the third design's sheets, art/v48)
+RETIRED = {'card.webp', 'frame-thin.webp', 'frame-gems.webp'}
+
+
 def save(name, bgr, alpha, lossless=False):
+    if name in RETIRED:
+        return
     rgba = np.dstack([np.clip(bgr, 0, 255)[..., ::-1], np.clip(alpha * 255, 0, 255)]).astype(np.uint8)
     Image.fromarray(rgba, 'RGBA').save(OUT / name, lossless=lossless, quality=88, alpha_quality=100, method=6)
 
@@ -192,7 +200,28 @@ def silhouette():
     filled = np.zeros_like(keep)
     cv2.drawContours(filled, contours, -1, 1, -1)
     big = cv2.resize(filled.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
-    return np.clip(cv2.GaussianBlur(big, (0, 0), 1.0), 0, 1)
+    big = np.clip(cv2.GaussianBlur(big, (0, 0), 1.0), 0, 1)
+    # under the pages the book goes on: the edges of the pages, the cover's leather band with its
+    # stitches, the gold corners and the strap at the spine. They are as dark as the desk, so
+    # GrabCut took them for it; their outline is drawn instead (supersampled for a soft edge).
+    bottom = np.array([
+        (27, 1400), (27, 1476), (31, 1484), (40, 1489), (206, 1489), (214, 1484), (219, 1479),
+        (1170, 1479), (1174, 1487), (1190, 1494), (1230, 1498), (1300, 1498), (1340, 1494),
+        (1356, 1487), (1360, 1479), (2318, 1479), (2324, 1485), (2333, 1489), (2490, 1489),
+        (2500, 1486), (2506, 1478), (2508, 1400)], np.float32)
+    fine = np.zeros((H * 4, W * 4), np.uint8)
+    cv2.fillPoly(fine, [np.int32(bottom * 4)], 255)
+    cover = cv2.resize(fine, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    cover = cv2.GaussianBlur(cover, (0, 0), 0.6)
+    alpha = np.maximum(big, cover)
+    # the red ribbon on the right reaches the picture's bottom edge, so filling the outline closed
+    # the notch of its forked end over the desk: opened again
+    notch = np.array([(1437, 1503), (1452, 1515), (1464, 1526), (1469, 1536), (1420, 1536), (1424, 1525),
+                      (1430, 1515)], np.float32)
+    fine[:] = 0
+    cv2.fillPoly(fine, [np.int32(notch * 4)], 255)
+    cut = cv2.GaussianBlur(cv2.resize(fine, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255, (0, 0), 0.6)
+    return alpha * (1 - cut)
 
 
 BANNERS = {

@@ -348,13 +348,15 @@
   }
 }
 
-/* where the writing goes: on the paper, from the banner down to the page numbers */
+/* where the writing goes: on the paper, from the banner down to above the flourishes of its
+   bottom margin (the corner sprigs on a phone, the page numbers on a wide screen), so that
+   what scrolls fades out on clean paper */
 .pages {
   position: absolute;
   z-index: 1;
   top: calc(39 * var(--k));
   right: max(calc(150 * var(--k)), 40px);
-  bottom: calc(170 * var(--k));
+  bottom: calc(224 * var(--k));
   left: calc(150 * var(--k));
   display: flex;
   outline: none;
@@ -363,7 +365,7 @@
 @media (min-width: 860px) {
   .pages {
     right: calc(189 * var(--k));
-    bottom: calc(191 * var(--k));
+    bottom: calc(204 * var(--k));
     left: calc(160 * var(--k));
   }
 }
@@ -626,10 +628,11 @@
     );
   }
 
-  /* the page number in the lower margin, in the gap of a flourished line */
+  /* the page number in the lower margin, in the gap of a flourished line (its middle at the
+     picture's y 1356, where the design has it) */
   .pageNumber {
     position: absolute;
-    bottom: calc(-26 * var(--k));
+    bottom: calc(-39 * var(--k));
     left: 50%;
     display: grid;
     place-items: center;

@@ -12,6 +12,8 @@ import styles from './BookLight.module.css';
 const GLINTS: readonly (readonly [x: number, y: number, size: number])[] = [
   [30, 29, 1],
   [2453, 29, 1],
+  [30, 1443, 0.9],
+  [2453, 1443, 0.9],
   [150, 97, 0.75],
   [2332, 95, 0.85],
   [150, 1345, 0.75],

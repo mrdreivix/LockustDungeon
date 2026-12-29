@@ -382,7 +382,11 @@ python3 art/v47/book_assets.py
 ```
 
 - **Pusta księga** (`book-spread.webp`, 2484 × 1521 px, prostokąt projektu od (25, 15)):
-  biurko zdjęte (sylwetka księgi z GrabCut), wstążki zakładek pod spodem zostają. Karty,
+  biurko zdjęte (sylwetka księgi z GrabCut), wstążki zakładek pod spodem zostają. Dół okładki
+  pod stronami (krawędzie kartek, skórzany pas ze ściegiem, złote narożniki z klejnotami
+  i pasek przy grzbiecie) jest tak ciemny jak biurko, więc GrabCut brał go za biurko; od wersji
+  0.48.2 jego obrys jest wpisany w skrypt (wycięcie między końcami czerwonej wstążki zostaje
+  otwarte). Karty,
   banery, zakładki i numery stron są zdjęte, a papier w ich miejscu odtworzony: gładki ton
   wciągnięty z jasnego papieru dookoła (push-pull po piramidzie obrazów) i na nim ziarno
   przeniesione z czystego kawałka strony. Kałamarz z piórem, ornamenty w rogach i gwiazdozbiory
