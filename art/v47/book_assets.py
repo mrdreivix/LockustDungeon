@@ -17,9 +17,9 @@ Into src/assets/book/:
   without the diamonds on its sides (a phone stretches the sides).
 * banner-plan.webp, banner-knowledge.webp: the banners of the two pages, their titles taken
   out (the sky filled in from round the letters); soft where their sky fades into the paper. The
-  page's corner vines drawn over their faded ends are painted out (the game draws the vines over
-  the banners itself, art/v49), and nothing of the page's top edge or of the binding that their
-  boxes reach is kept.
+  page's corner vines drawn over their faded ends are painted out (in the game the banners lie
+  below the vines), and nothing of the page's top edge or of the binding that their boxes reach
+  is kept.
 * tag.webp (the tag before a section), button.webp (a leather button), checkbox.webp,
   panel.webp ("add a new block": its sky, plaque, compass and four empty gem buttons),
   page-number.webp (the flourished line round a page number, made even). The light card, the
@@ -244,8 +244,7 @@ def banner(name):
     P = parchment_low(mask)[y0:y1, x0:x1]
     img = MOCK[y0:y1, x0:x1].copy()
     # the page's vines drawn over the banner's faded end: painted out of it, the sky (or the paper)
-    # round them spread over them, so that the banner's end fades evenly (the game draws the vines
-    # over the banner itself, see art/v49)
+    # round them spread over them, so that the banner's end fades evenly
     for vx0, vy0, vx1, vy1 in vines:
         region = np.zeros(img.shape[:2], np.uint8)
         region[vy0 - y0:vy1 - y0, vx0 - x0:vx1 - x0] = 1

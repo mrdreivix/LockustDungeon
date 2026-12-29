@@ -429,7 +429,16 @@ python3 art/v48/book_concept3_assets.py
 - **Kartka o postrzępionych brzegach** (`card-torn.webp`): kartka spotkań, wzór wszystkich
   pozostałych kart (dwie takie kartki jedna na drugiej to talie fiszek).
 - **Sterta notatek** (`pile-parchment.webp`) i **jej wierzchnia kartka** (`pile-parchment-top.webp`,
-  na tym samym płótnie): stare, przypalone kartki szybkiej notatki.
+  na tym samym płótnie): stare, przypalone kartki szybkiej notatki. Od wersji 0.48.5 sztylet na
+  górnych brzegach jest zamalowany tym, co jest po obu jego stronach, odbitym w lustrze (lewa
+  połowa z lewej, prawa z prawej, każda podniesiona albo opuszczona tak, żeby brzegi kartek
+  spotkały się w środku na tej samej wysokości, złączone wzdłuż szwu o najmniejszej różnicy);
+  środek wierzchniej kartki to jej własny papier wygładzony (jaśniejszy w środku, ciemniejszy ku
+  brzegom, z drobnym ziarnem), łagodnie przechodzący w postrzępiony brzeg i zawinięte rogi;
+  a sterta jest wyższa (552 × 469 px): pas jej środka (wiersze 84–184) jest wstawiony jeszcze
+  dwa razy, raz odbity do góry nogami, raz prosto, więc każde złączenie to lustro i boki kartek
+  biegną dalej bez skoku. Gra ma stertę prawie tak wysoką jak szeroką i wcześniej ją rozciągała,
+  a wtedy boki kartek się rozmazywały.
 - **Drobiazgi**: `chest-cards.webp` (skrzynka z fiszkami), `hourglass.webp`,
   `notebook-quill.webp` (notes i pióro).
 
@@ -437,7 +446,7 @@ Napisy, ikonki i rysunki z kartek są zdjęte: papier wciągnięty z czystego pa
 (push-pull), z ziarnem przeniesionym z czystego kawałka kartki zadań. Brzeg kartki to
 najciemniejsza linia w pasie wokół zaokrąglonego prostokąta (programowanie dynamiczne: ścieżka
 o najmniejszej jasności, przesuwająca się najwyżej o 1 px na krok); tam, gdzie na brzegu leżało
-coś innego (klepsydra, sztylet sterty), najpierw przesuwa się na to miejsce kawałek brzegu obok.
+coś innego (klepsydra), najpierw przesuwa się na to miejsce kawałek brzegu obok.
 Wierzchnia kartka sterty ma obrys wyznaczony ręcznie i dociągnięty do jej przypalonej krawędzi.
 Drobiazgi tnie GrabCut w obrysach narysowanych wokół nich, z miękką krawędzią tam, gdzie
 różnią się od papieru pod spodem.
@@ -449,34 +458,19 @@ niż miejsce, które zajmują, żeby tekst zaczynał się obok okuć; sterta w
 `frame-thin.webp`, `frame-gems.webp`) i sterta z wersji 0.27 nie są już używane, więc nie ma ich
 w `src/assets`.
 
-## Ozdoby w rogach stron (od wersji 0.48.3)
+## Ozdoby w rogach stron
 
 W zewnętrznych rogach stron księgi są ozdoby: klejnot w ramce z gałązkami. Są częścią obrazka
-księgi, więc to, co jest zapisane na stronie, przewijało się nad nimi. Teraz gra rysuje je
-jeszcze raz nad stronami: to ten sam obrazek księgi (`book-spread.webp` na komputerze,
-`book-page.webp` na telefonie) w tym samym miejscu, wycięty maską ich kresek. Skrypt
-`art/v49/book_corners.py` robi z pustej księgi maskę każdego rogu (`corner-*-strokes.webp`,
-sam kanał przezroczystości, kilka KB): ozdobę z wąskim, miękkim brzegiem i wypełnionymi
-listkami.
+księgi, a treść stron nigdy na nie nie wchodzi (`.pages` w `BookDialog.module.css`): zaczyna się
+pod górnymi gałązkami (y 140 w pikselach obrazka; gałązki sięgają do y 130), kończy nad dolnymi
+(nad numerami stron) i trzyma się z dala od ich boków (od x 185 i do x 2295 na otwartej księdze;
+boki ozdób są do x 172 i od x 2314). To, co się przewija, łagodnie zanika u góry i u dołu, na
+czystym papierze. W wersjach 0.48.3–0.48.4 ozdoby były rysowane jeszcze raz nad treścią
+(maskami z obrazka księgi), ale gałązki leżące na napisach wyglądały źle.
 
-```
-python3 art/v49/book_corners.py
-```
-
-Ozdoba to piksele ciemniejsze od papieru wokół (albo kolorowe: klejnot) wewnątrz zarysu jej
-dwóch ramion, więc krawędzie kartek i linie marginesu do niej nie należą. Warstwa z maską ma
-rozmiar całej księgi, tak jak sam obrazek pod nią (`BookCorners.tsx`, `BookDialog.module.css`).
-Dzięki temu przeglądarka rysuje ją dokładnie tak samo. Mniejszy element z tym samym obrazkiem
-wypadał o ułamek piksela obok i krawędzie kresek się rozjeżdżały. Skrypt wypisuje, gdzie leży
-każda maska.
-
-Od wersji 0.48.4 treść stron w ogóle nie wchodzi pod boki ozdób. Na komputerze kolumny stron leżą
-dokładnie tam, gdzie na projekcie są banery (x 175–1221 i 1261–2305 w pikselach obrazka), więc
-banery stoją w skali 1:1 pod gałązkami, jak na projekcie. To, co się przewija, zanika u góry
-strony pod górnymi gałązkami. Na telefonie treść zaczyna się dopiero pod górnymi gałązkami.
 Z banerów (`art/v47`) wymalowane są gałązki, które projekt rysował na ich wyblakłych końcach,
-i nie ma w nich już skrawków górnej krawędzi strony ani grzbietu: wcześniej było widać je obok
-gałązek jako dziwne brzegi.
+i nie ma w nich skrawków górnej krawędzi strony ani grzbietu (wcześniej było je widać obok
+gałązek jako dziwne brzegi).
 
 ## Sterta przypiętych notatek (od wersji 0.27)
 
