@@ -63,7 +63,7 @@
 
 .overdue {
   margin: 8px 0 0;
-  color: #b23c26;
+  color: #82251a;
   font: 700 12px/1.2 var(--font-ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -277,7 +277,7 @@
 
 .sheetCount {
   margin-top: auto;
-  color: #8a6c48;
+  color: #5d4730;
   font: 700 12px/1 var(--font-ui);
   letter-spacing: 0.08em;
 }
@@ -446,7 +446,7 @@
 
 .more {
   margin: 2px 0 0 20px;
-  color: #957b5f;
+  color: #5a4634;
   font: 400 13px/1.2 var(--font-ui);
 }
 
@@ -956,7 +956,7 @@
 .blankLine {
   display: flex;
   align-items: center;
-  color: #9a8164;
+  color: #604c37;
   font: 400 15.5px/1.2 var(--font-book-hand);
 }
 

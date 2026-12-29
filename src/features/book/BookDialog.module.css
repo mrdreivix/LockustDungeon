@@ -28,27 +28,29 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  /* a dark wooden desk under lamplight, with a few motes of gold in the air */
+  /* a dark wooden desk at night, lit only by the candle behind the book (the further from it,
+     the darker), with a few motes of gold in the air */
   background:
     radial-gradient(1.6px 1.6px at 7% 18%, rgba(255, 214, 130, 0.9), transparent),
     radial-gradient(1.4px 1.4px at 93% 22%, rgba(255, 214, 130, 0.8), transparent),
     radial-gradient(1.8px 1.8px at 96% 64%, rgba(255, 200, 110, 0.85), transparent),
     radial-gradient(1.3px 1.3px at 3% 72%, rgba(255, 214, 130, 0.7), transparent),
     radial-gradient(1.5px 1.5px at 48% 97%, rgba(255, 200, 110, 0.8), transparent),
-    radial-gradient(120% 85% at 50% 42%, rgba(255, 178, 92, 0.14), transparent 62%),
+    radial-gradient(70% 60% at 50% 6%, rgba(255, 176, 90, 0.17), transparent 70%),
+    radial-gradient(130% 115% at 50% 4%, transparent 38%, rgba(0, 0, 0, 0.5)),
     repeating-linear-gradient(180deg, transparent 0 132px, rgba(0, 0, 0, 0.28) 132px 135px),
     repeating-linear-gradient(
       91deg,
       rgba(255, 220, 170, 0.025) 0 3px,
       rgba(0, 0, 0, 0.035) 3px 7px
     ),
-    linear-gradient(180deg, #3d2618, #2b1a10 70%, #24160d);
+    linear-gradient(180deg, #33200f, #22150b 70%, #1a0f08);
   color: #f3e3c3;
   font-family: var(--font-ui);
 }
 
 .dialog::backdrop {
-  background: #24160d;
+  background: #1a0f08;
 }
 
 .dialog[open] {
@@ -70,7 +72,7 @@
 
 .frame {
   --book-ink: #3f2a1c;
-  --book-ink-soft: #7a6450;
+  --book-ink-soft: #5a4634;
   --book-line: #e2d2b6;
 
   display: flex;
@@ -529,8 +531,6 @@
   min-width: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #c9a66e transparent;
-  scrollbar-width: thin;
   animation: pageIn 280ms ease-out;
   /* what scrolls under the bottom of the page fades into the paper */
   mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent);
@@ -538,6 +538,57 @@
 
 .spread[data-scrolled] {
   mask-image: linear-gradient(180deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+
+/* the scrollbar of what scrolls (on a phone the page, on a wide screen each of the two): no
+   arrows and no track, only a faint stroke of ink fading out at its ends, so that beside the
+   writing there is nothing but paper (where a browser cannot draw it so, a thin one in that ink) */
+.spread::-webkit-scrollbar,
+.page::-webkit-scrollbar {
+  width: 6px;
+}
+
+.spread::-webkit-scrollbar-button,
+.page::-webkit-scrollbar-button {
+  display: none;
+}
+
+.spread::-webkit-scrollbar-track,
+.spread::-webkit-scrollbar-corner,
+.page::-webkit-scrollbar-track,
+.page::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.spread::-webkit-scrollbar-thumb,
+.page::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(106, 74, 44, 0.34) 22%,
+    rgba(106, 74, 44, 0.34) 78%,
+    transparent
+  );
+}
+
+.spread::-webkit-scrollbar-thumb:hover,
+.page::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(106, 74, 44, 0.58) 16%,
+    rgba(106, 74, 44, 0.58) 84%,
+    transparent
+  );
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .spread,
+  .page {
+    scrollbar-color: rgba(106, 74, 44, 0.4) transparent;
+    scrollbar-width: thin;
+  }
 }
 
 @keyframes pageIn {
@@ -567,7 +618,7 @@
 
 .rightPage {
   --banner: url('../../assets/book/banner-knowledge.webp');
-  --banner-ratio: 1044 / 184;
+  --banner-ratio: 1044 / 192;
   --banner-pad: 0 20% 0.8%;
   --sun-and-moon: none;
   --shooting-stars: block;
@@ -609,8 +660,6 @@
     padding: 0 6px 22px 2px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-color: #c9a66e transparent;
-    scrollbar-width: thin;
     mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent);
   }
 
@@ -639,7 +688,7 @@
     width: calc(760 * var(--k));
     height: calc(30 * var(--k));
     background: url('../../assets/book/page-number.webp') center / 100% 100% no-repeat;
-    color: #8a6a46;
+    color: #553e27;
     font: 600 clamp(11px, calc(30 * var(--k)), 17px) / 1 var(--font-ui);
     letter-spacing: 0.04em;
     transform: translate(-50%, 50%);

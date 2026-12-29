@@ -93,12 +93,16 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   kartce w brązowych okuciach, z pieczęcią z kluczami i czerwoną pieczęcią na sznurkach,
   reszta na kartkach o postrzępionych brzegach, szybka notatka na stercie starych,
   przypalonych kartek; leżą na nich klepsydra (pod kursorem się przewraca), skrzynka pełna
-  fiszek (unosi się, świeci i sypie iskrami) i skórzany notes z piórem. Nad księgą wisi lampa:
-  ciepłe światło drga i lekko się kołysze, rogi są w cieniu, w świetle unoszą się drobinki
-  kurzu, a złoto i szkło księgi co jakiś czas błyska. Ozdoby w zewnętrznych rogach stron
-  (klejnot w ramce z gałązkami) są zawsze na czystym papierze: treść stron zaczyna się pod
-  górnymi, kończy nad dolnymi i nie wchodzi pod ich boki, a to, co się przewija, łagodnie
-  zanika u góry i u dołu. Słońce na banerze rozjaśnia się pod
+  fiszek (unosi się, świeci i sypie iskrami) i skórzany notes z piórem. Księga leży w półmroku
+  i oświetla ją świeca stojąca za jej górną krawędzią (na szerokim ekranie widać ją nad
+  grzbietem): najjaśniej jest przy płomieniu, im dalej, tym ciemniej i cieplej, a najciemniej
+  na brzegach i okładce; płomień drga i lekko się chwieje, w świetle unoszą się drobinki kurzu,
+  a złoto i szkło księgi co jakiś czas błyska. Tam, gdzie jest pismo, światło przygasa tylko
+  tyle, żeby wszystko dalej dobrze się czytało (jaśniejsze, drobne napisy mają ciemniejszy
+  atrament), a paski przewijania stron to tylko blada smuga atramentu, bez strzałek. Ozdoby
+  w zewnętrznych rogach stron (klejnot w ramce z gałązkami) są zawsze na czystym papierze:
+  treść stron zaczyna się pod górnymi, kończy nad dolnymi i nie wchodzi pod ich boki, a to,
+  co się przewija, łagodnie zanika u góry i u dołu. Słońce na banerze rozjaśnia się pod
   kursorem (obracają się jego promienie), księżyc chłodno świeci, a nad nauką przelatują
   spadające gwiazdy (pod kursorem częściej). Kto woli mniej ruchu, ma światło nieruchome. Na szerokim ekranie księga leży otwarta na dwóch
   stronach, zawsze w swoich proporcjach, na telefonie pokazuje jedną. U góry: znaczek

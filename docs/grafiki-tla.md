@@ -395,7 +395,10 @@ python3 art/v47/book_assets.py
 - **Jedna strona** (`book-page.webp`, 1264 × 1521 px) na telefon: zewnętrzne połowy obu stron
   sklejone w jedną; romby na bocznych liniach zdjęte, bo na telefonie boki się rozciągają.
 - **Banery** (`banner-plan.webp`, `banner-knowledge.webp`): bez tytułów — pas, w którym był
-  napis, wypełniony ciemnym niebem z okolicy liter, z szumem i drobnymi gwiazdkami.
+  napis, wypełniony ciemnym niebem z okolicy liter, z szumem i drobnymi gwiazdkami. Od wersji
+  0.49 są wycięte tuż przy ramie (jej ostatni piksel czy dwa miękko): bez cienia, który
+  projekt miał wokół ramy, bo położony na stronie gry był przy grzbiecie jaśniejszą albo
+  ciemniejszą smugą z wyraźnym brzegiem.
 - **Zakładki** (`tab-today.webp` … `tab-progress.webp`): sześć malowanych zakładek z nazwami;
   poświata otwartej przygaszona, bo otwartą podświetla gra.
 - **Części** (`tag.webp`, `button.webp`, `checkbox.webp`, `frame-thin.webp`,
@@ -471,6 +474,28 @@ czystym papierze. W wersjach 0.48.3–0.48.4 ozdoby były rysowane jeszcze raz n
 Z banerów (`art/v47`) wymalowane są gałązki, które projekt rysował na ich wyblakłych końcach,
 i nie ma w nich skrawków górnej krawędzi strony ani grzbietu (wcześniej było je widać obok
 gałązek jako dziwne brzegi).
+
+## Światło świecy nad księgą (od wersji 0.49)
+
+Księgę oświetla świeca stojąca za jej górną krawędzią, pośrodku (`BookLight.tsx`,
+`BookLight.module.css`; świeca to mały SVG z płomieniem z CSS, widać ją od 1200 px szerokości,
+gdzie nad grzbietem jest miejsce między tytułem a szukaniem). Samo światło to trzy warstwy
+bezpośrednio w `.book`, przycięte maską do kształtu księgi (na szerokim ekranie obrazek
+otwartej księgi, na telefonie jedna strona jako 9-slice z tymi samymi cięciami):
+
+- **półmrok** (`mix-blend-mode: multiply`): gradient od białego przy płomieniu do ciepłego
+  brązu w najdalszych rogach, plus ciemniejsze brzegi (okładki, krawędzie kartek, marginesy
+  poza pismem);
+- **ciepło** (`soft-light`): pomarańczowe światło na papierze bliżej płomienia;
+- **blask** (`screen`): jasna plama tuż przy płomieniu, na górnym marginesie, gdzie nic nie jest
+  napisane.
+
+Tam, gdzie jest pismo, półmrok jest dobrany tak, żeby atramenty księgi miały na papierze
+kontrast około 4,5 : 1 lub większy, i dlatego jaśniejsze atramenty drobnych napisów są od
+wersji 0.49 ciemniejsze (np. `--book-ink-soft` #5a4634, czerwień zaległych #82251a). Płomień
+i światło lekko drgają i się chwieją; kto woli mniej ruchu, ma je nieruchome. Biurko wokół też
+jest ciemniejsze, z poświatą świecy u góry, a paski przewijania stron to blada smuga atramentu
+bez strzałek i bez toru (`::-webkit-scrollbar`; Firefox dostaje cienki pasek w tym samym kolorze).
 
 ## Sterta przypiętych notatek (od wersji 0.27)
 

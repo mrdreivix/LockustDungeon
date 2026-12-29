@@ -18,7 +18,7 @@
   border-radius: 8px;
   background: linear-gradient(180deg, #fffdf6, #f6e9cf);
   box-shadow: 2px 2px 0 #e8d8ba;
-  color: #8a5a1c;
+  color: #6a4311;
 }
 
 .dueBadge {
@@ -63,7 +63,7 @@
 }
 
 .back {
-  color: #6b5139;
+  color: #57432f;
   font: 400 16.5px/1.35 var(--font-book-hand);
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -71,7 +71,7 @@
 
 .back::before {
   content: '→ ';
-  color: #b39773;
+  color: #8a7052;
 }
 
 .stage {
@@ -86,15 +86,15 @@
 
 .new {
   background: #e3eefb;
-  color: #3f6aa6;
+  color: #34598e;
 }
 
 .learning {
   background: #fbe9c8;
-  color: #8a5a1c;
+  color: #6a4311;
 }
 
 .known {
   background: #dcefd0;
-  color: #3f7a34;
+  color: #2a5a23;
 }
