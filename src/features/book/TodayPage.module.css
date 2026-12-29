@@ -37,6 +37,13 @@
   margin-top: 12px;
 }
 
+/* on the sealed sheet the last row keeps clear of the red seal in its corner (--s is the
+   sheet's scale; elsewhere there is no seal) */
+.buttons,
+.quickAdd {
+  padding-right: calc(170 * var(--s, 0px));
+}
+
 .checklist {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -885,8 +892,9 @@
     grid-column: 1 / -1;
   }
 
+  /* (the bar a rune's half narrower at each end: the runes at its ends stay on the panel) */
   .runeRow:not(.runeRowSmall) .runeMeter {
-    margin-top: 46px;
+    margin: 46px 13px 0;
   }
 
   .runes {

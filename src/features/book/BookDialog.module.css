@@ -255,7 +255,9 @@
 }
 
 @media (min-width: 640px) {
+  /* one row: the search field gives way first */
   .top {
+    flex-wrap: nowrap;
     gap: 8px 12px;
   }
 
@@ -272,6 +274,7 @@
   .search {
     flex: 0 1 300px;
     order: 0;
+    min-width: 150px;
   }
 
   .streakLong {
@@ -280,6 +283,17 @@
 
   .streakShort {
     display: none;
+  }
+}
+
+/* not much room yet: the streak only as its number */
+@media (min-width: 640px) and (max-width: 1099px) {
+  .streakLong {
+    display: none;
+  }
+
+  .streakShort {
+    display: inline;
   }
 }
 
@@ -563,6 +577,12 @@
 .pageNumber,
 .blankPage {
   display: none;
+}
+
+/* a page that does not begin with a banner begins below the paper's top edge (and below the
+   sprig in the right page's corner) */
+.page:not(:has(> header:first-child)) {
+  padding-top: max(calc(60 * var(--k)), 14px);
 }
 
 @media (min-width: 860px) {
