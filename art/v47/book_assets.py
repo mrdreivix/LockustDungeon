@@ -6,13 +6,16 @@ written in it (titles, tasks, notes, labels) is taken out, as the game writes it
 Into src/assets/book/:
 
 * book-spread.webp: the open book, empty, on a transparent ground (the desk taken away), with
-  the ribbons hanging from it and, under the pages, the cover's leather band, gold corners and
-  the strap at the spine (2484 x 1521, the design's box from (25, 15)). On its pages the
-  writing, the cards, the banners, the bookmarks and the page numbers are gone and parchment is
-  back: its smooth colour spread in from the paper round them (push-pull) with the grain of a
-  clean stretch of the page over it. Under the bookmarks on the right the book's side is the left
-  side mirrored (binding, gold corners, edges of the pages), but for the loose sheet sticking out
-  on the left.
+  the ribbons hanging from it, over the pages the cover's leather band (dipping at the spine,
+  where the pages' top edges curve down into the gutter) and, under the pages, the cover's
+  leather band, gold corners and the strap at the spine (2484 x 1521, the design's box from
+  (25, 15)). On its pages the writing, the cards, the banners, the bookmarks and the page
+  numbers are gone and parchment is back: its smooth colour spread in from the paper round them
+  (push-pull) with the grain of a clean stretch of the page over it (round the spine, only below
+  the pages' top edges); the dotted line the design draws down the left page by the gutter is
+  painted out too. Under the bookmarks on the right the book's side is the left side mirrored
+  (binding, gold corners, edges of the pages), but for the loose sheet sticking out on the
+  left.
 * book-page.webp: one page for phones, the outer halves of the two pages joined (1264 x 1521),
   without the diamonds on its sides (a phone stretches the sides).
 * banner-plan.webp, banner-knowledge.webp: the banners of the two pages, their titles taken
@@ -216,7 +219,12 @@ def silhouette():
     cv2.fillPoly(fine, [np.int32(bottom * 4)], 255)
     cover = cv2.resize(fine, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     cover = cv2.GaussianBlur(cover, (0, 0), 0.6)
+    # over the pages, the same: the cover's leather band with its stitches between the top gold
+    # corners, rising at the spine's shoulders and dipping between them, where the pages' top
+    # edges curve down into the gutter. Its top edge is the dark line where it meets the desk,
+    # found down each column (the desk's tone above it, the line darker than that)
     alpha = np.maximum(big, cover)
+    alpha = np.maximum(alpha, top_band())
     # the red ribbon on the right reaches the picture's bottom edge, so filling the outline closed
     # the notch of its forked end over the desk: opened again
     notch = np.array([(1437, 1503), (1452, 1515), (1464, 1526), (1469, 1536), (1420, 1536), (1424, 1525),
@@ -225,6 +233,61 @@ def silhouette():
     cv2.fillPoly(fine, [np.int32(notch * 4)], 255)
     cut = cv2.GaussianBlur(cv2.resize(fine, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255, (0, 0), 0.6)
     return alpha * (1 - cut)
+
+
+TOP_BAND = (60, 2470)  # across the top, with the gold corners' arms along it
+SPARK = (2120, 2166)  # a spark of light on the desk at the band's edge, on the right
+
+
+def top_band():
+    """The cover's leather band over the pages (as alpha): down to below the pages' top edges,
+    its top edge traced along the dark line where it meets the desk, smoothed, supersampled."""
+    x0, x1 = TOP_BAND
+    xs = np.arange(x0, x1)
+    edge = np.full(len(xs), np.nan)
+    for i, x in enumerate(xs):
+        column = LUMA[0:60, x].astype(np.float32)
+        threshold = min(np.median(column[4:11]) - 9, 44)
+        below = np.nonzero(column[10:50] < threshold)[0]
+        if len(below):
+            edge[i] = 10 + below[0]
+    edge[(xs >= SPARK[0]) & (xs < SPARK[1])] = np.nan  # (the spark's glow hides the line)
+    known = ~np.isnan(edge)  # (and a faint stretch of it)
+    edge = np.interp(xs, xs[known], edge[known])
+    edge = cv2.medianBlur(edge.astype(np.float32).reshape(1, -1), 5).ravel()
+    edge = np.convolve(np.pad(edge, 2, mode='edge'), np.ones(5) / 5, mode='valid')
+    # (not above the picture's box, which starts at the gold corners' top: BOX)
+    edge = np.maximum(edge, BOX[1] + 1.6)
+    outline = [(x, y - 0.5) for x, y in zip(xs, edge)] + [(x1 - 1, 70), (x0, 70)]
+    fine = np.zeros((H * 4, W * 4), np.uint8)
+    cv2.fillPoly(fine, [np.int32(np.array(outline, np.float32) * 4)], 255)
+    band = cv2.resize(fine, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    return cv2.GaussianBlur(band, (0, 0), 0.6)
+
+
+def no_rule(img):
+    """The dotted line the design draws down the left page right by the gutter (with its star map):
+    in the game it ran beside the writing like a crease of its own. Painted out, the paper round
+    it spread over it."""
+    x0, x1, y0, y1 = 1219, 1234, 360, 890
+    area = np.clip(img[y0:y1, x0:x1], 0, 255).astype(np.uint8)
+    luma = cv2.cvtColor(area, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    paper = cv2.medianBlur(luma.astype(np.uint8), 9).astype(np.float32)
+    line = ((paper - luma) > 5).astype(np.uint8)
+    line[:, :5] = 0
+    line[:, -5:] = 0
+    line = cv2.dilate(line, np.ones((3, 3), np.uint8))
+    img[y0:y1, x0:x1] = cv2.inpaint(area, line, 3, cv2.INPAINT_TELEA).astype(np.float32)
+    return img
+
+
+def no_spark(img):
+    """The spark of light on the desk at the band's top edge, on the right (its glow lies over the
+    band's edge): the band there taken from either side of it."""
+    (x0, x1), y0, y1 = SPARK, 8, 28
+    t = np.linspace(0, 1, x1 - x0)[None, :, None]
+    img[y0:y1, x0:x1] = img[y0:y1, x0 - 1:x0] * (1 - t) + img[y0:y1, x1:x1 + 1] * t
+    return img
 
 
 BANNERS = {
@@ -371,6 +434,23 @@ def page_trace(img, P, filled, d, name, origin):
     return cv2.GaussianBlur(alpha, (0, 0), 0.6)
 
 
+SPINE_DIP = (1100, 1440)  # where the pages' top edges curve down into the gutter
+
+
+def under_the_band():
+    """Where the pages may be painted over: everywhere but, round the spine, above the pages' top
+    edges (the leather band dipping into the gutter, and the edge's own line just below it). The
+    banners' boxes reach up there, and painting them over had cut the dip into a square notch."""
+    x0, x1 = SPINE_DIP
+    allowed = np.ones((H, W), np.float32)
+    ys = np.arange(H, dtype=np.float32)
+    for x in range(x0, x1):
+        paper = np.nonzero(LUMA[20:120, x] > 150)[0]
+        top = 20 + paper[0] if len(paper) else 46
+        allowed[:, x] = np.clip((ys - (top + 4)) / 3, 0, 1)
+    return allowed
+
+
 def empty_book(alpha, banner_alphas):
     """The spread without what is on its pages and without the bookmarks."""
     rects = [
@@ -407,7 +487,8 @@ def empty_book(alpha, banner_alphas):
         a[vine & ((xs < 340) | (xs > 2200))[None, :]] = 0
         mask[y0:y0 + h, x0:x0 + w] = np.maximum(mask[y0:y0 + h, x0:x0 + w], a)
     fill = parchment_low((mask > 0).astype(np.uint8)) + tiled(GRAIN, H, W)
-    soft = cv2.GaussianBlur(mask, (0, 0), 2.0)[..., None]
+    soft = cv2.GaussianBlur(mask, (0, 0), 2.0) * under_the_band()
+    soft = soft[..., None]
     out = MOCK * (1 - soft) + fill * soft
 
     # the right side under the bookmarks: the left side mirrored, but rows from further down
@@ -442,7 +523,7 @@ def empty_book(alpha, banner_alphas):
     out[90:360, 2290:2400] = cv2.inpaint(np.clip(area, 0, 255).astype(np.uint8),
                                          cv2.dilate(specks, np.ones((5, 5), np.uint8)), 4,
                                          cv2.INPAINT_TELEA).astype(np.float32)
-    return out, alpha
+    return no_rule(no_spark(out)), alpha
 
 
 def spread_and_page(out, alpha):

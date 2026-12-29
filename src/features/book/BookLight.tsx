@@ -1,12 +1,12 @@
-import { useId, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import styles from './BookLight.module.css';
 
 /*
- * Candlelight over the alchemist's book: the book dim, lit by a candle standing behind its top
- * edge (seen where there is room for it), brightest near the flame and warmer and darker the
- * further from it, flickering and leaning a little; specks of dust drifting in the light, and
- * the gold and glass of the book catching it now and then. Only a picture: it takes no clicks
- * and none of it moves for those who prefer less motion.
+ * Candlelight over the alchemist's book: the book dim, lit by a candle above its top edge, out of
+ * sight, brightest near it and warmer and darker the further from it, flickering and leaning a
+ * little; specks of dust drifting in the light, and the gold and glass of the book catching it
+ * now and then. Only a picture: it takes no clicks and none of it moves for those who prefer less
+ * motion.
  */
 
 /** Gems, gold and glass on the open book's picture (its px), with how big their glint is. */
@@ -78,62 +78,6 @@ export function BookLight() {
         ))}
       </div>
     </>
-  );
-}
-
-/** The candle, behind the book's top edge: its wax, its flame and the light round it. */
-export function Candle() {
-  const id = useId();
-  const wax = `${id}-wax`;
-  const lit = `${id}-lit`;
-  return (
-    <div className={styles.candle} aria-hidden="true">
-      <span className={styles.halo} />
-      <svg className={styles.wax} viewBox="0 0 60 120" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id={wax} x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" stopColor="#6b4c2e" />
-            <stop offset="0.16" stopColor="#c9a777" />
-            <stop offset="0.42" stopColor="#f6e4bf" />
-            <stop offset="0.6" stopColor="#efd7a8" />
-            <stop offset="0.86" stopColor="#a9834f" />
-            <stop offset="1" stopColor="#5a3e24" />
-          </linearGradient>
-          <linearGradient id={lit} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#ffd88a" stopOpacity="0.75" />
-            <stop offset="0.45" stopColor="#ffc56a" stopOpacity="0.12" />
-            <stop offset="1" stopColor="#000" stopOpacity="0.35" />
-          </linearGradient>
-        </defs>
-        {/* the wax, its melted top, drips down its sides and the wick */}
-        <path d="M8 17 C8 13 18 11 30 11 C42 11 52 13 52 17 V120 H8 Z" fill={`url(#${wax})`} />
-        <path d="M8 17 C8 13 18 11 30 11 C42 11 52 13 52 17 V120 H8 Z" fill={`url(#${lit})`} />
-        <path
-          d="M12 16 C11 27 12 41 14 52 C15 58 20 58 20 51 C20 40 19 27 21 17 Z"
-          fill="#f7e8c6"
-          stroke="#b48d5a"
-          strokeWidth="0.8"
-          strokeOpacity="0.6"
-        />
-        <path
-          d="M39 17 C40 24 39 31 41 36 C42 40 46 40 46 35 C46 28 45 22 45 17 Z"
-          fill="#f2dfb7"
-          stroke="#b48d5a"
-          strokeWidth="0.8"
-          strokeOpacity="0.6"
-        />
-        <ellipse cx="30" cy="16" rx="21" ry="5.5" fill="#fff4d8" />
-        <ellipse cx="30" cy="16.6" rx="13" ry="3" fill="#ffe1a0" opacity="0.8" />
-        <path
-          d="M30 16 C30 12 31 9 30 5"
-          stroke="#24160c"
-          strokeWidth="2.2"
-          fill="none"
-          strokeLinecap="round"
-        />
-      </svg>
-      <span className={styles.flame} />
-    </div>
   );
 }
 

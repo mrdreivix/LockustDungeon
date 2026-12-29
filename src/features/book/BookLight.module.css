@@ -1,10 +1,10 @@
 /* Candlelight over the alchemist's book (BookLight.tsx): the book in the dark, lit by a candle
-   standing behind its top edge, brightest near the flame; specks of dust in the light and the
-   gold catching it. Only a picture: it takes no pointer, and for those who prefer less motion
-   nothing in it moves. */
+   above its top edge, out of sight, brightest near it; specks of dust in the light and the gold
+   catching it. Only a picture: it takes no pointer, and for those who prefer less motion nothing
+   in it moves. */
 
 /* the light's layers, over the whole book (their gradients reach a little beyond it, so that they
-   can sway, and are centred where the flame is: in the middle, just above the book's top edge) */
+   can sway, and are centred where the candle is: in the middle, just above the book's top edge) */
 .dim,
 .warm,
 .bloom,
@@ -43,7 +43,7 @@
 }
 
 /* the book in the dark, as far as the candle does not reach: darker, and warmer, the further
-   from the flame, and darkest at its edges, beyond the writing (multiplied over the book; where
+   from it, and darkest at its edges, beyond the writing (multiplied over the book; where
    there is writing, never so dark that its inks would read at less than 4.5 to 1) */
 .dim {
   mix-blend-mode: multiply;
@@ -79,7 +79,7 @@
   content: '';
 }
 
-/* its warm light on the paper near the flame */
+/* its warm light on the paper near it */
 .warm {
   mix-blend-mode: soft-light;
 }
@@ -99,7 +99,7 @@
     sway 7s ease-in-out infinite alternate;
 }
 
-/* and right by the flame, on the top of the pages (where nothing is written), its glare */
+/* and right below it, on the top of the pages (where nothing is written), its glare */
 .bloom {
   mix-blend-mode: screen;
 }
@@ -261,116 +261,8 @@
   }
 }
 
-/* ----- the candle: behind the book's top edge, in the middle (where there is room above the
-   book for it, between the heading and the search) ----- */
-
-.candle {
-  --cw: clamp(22px, calc(54 * var(--k)), 34px);
-
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  z-index: -1;
-  display: none;
-  width: var(--cw);
-  height: calc(var(--cw) * 2.2);
-  margin-bottom: calc(-34 * var(--k));
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-@media (min-width: 1200px) and (min-height: 600px) {
-  .candle {
-    display: block;
-  }
-}
-
-.wax {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: calc(var(--cw) * 2);
-  overflow: visible;
-}
-
-/* its light round it, on the desk */
-.halo {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: calc(var(--cw) * 9);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(255, 214, 140, 0.5),
-    rgba(255, 168, 70, 0.2) 30%,
-    rgba(255, 150, 60, 0.06) 55%,
-    transparent 72%
-  );
-  transform: translate(-50%, -50%);
-  animation: candle-warm 2.9s infinite;
-}
-
-/* the flame: a bright core, yellow round it, blue at its foot, leaning and stretching */
-.flame {
-  position: absolute;
-  top: calc(var(--cw) * -0.62);
-  left: 50%;
-  width: calc(var(--cw) * 0.42);
-  height: calc(var(--cw) * 0.95);
-  margin-left: calc(var(--cw) * -0.21);
-  border-radius: 50% 50% 46% 46% / 64% 64% 36% 36%;
-  background: radial-gradient(
-    ellipse 60% 55% at 50% 70%,
-    #fffdf2 0 22%,
-    #ffeaa0 40%,
-    #ffb84a 70%,
-    rgba(255, 130, 30, 0.4) 88%,
-    transparent
-  );
-  filter: drop-shadow(0 0 3px rgba(255, 190, 90, 0.95)) drop-shadow(0 0 9px rgba(255, 150, 50, 0.7));
-  transform-origin: 50% 100%;
-  animation: flame 1.6s ease-in-out infinite;
-}
-
-.flame::after {
-  position: absolute;
-  bottom: 4%;
-  left: 30%;
-  width: 40%;
-  height: 22%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 70%, rgba(90, 140, 255, 0.75), transparent 75%);
-  content: '';
-}
-
-@keyframes flame {
-  0%,
-  100% {
-    transform: scale(1, 1) skewX(0deg);
-  }
-
-  18% {
-    transform: scale(0.96, 1.07) skewX(-3deg);
-  }
-
-  37% {
-    transform: scale(1.03, 0.94) skewX(2deg);
-  }
-
-  55% {
-    transform: scale(0.97, 1.1) skewX(-1.5deg);
-  }
-
-  74% {
-    transform: scale(1.02, 0.97) skewX(3deg);
-  }
-}
-
 /* the candle's light on the desk round the book (from above the book's area too, behind the
-   heading, so that it has no edge there; its middle at the top of the book, where the candle is) */
+   heading, so that it has no edge there; its middle at the top of the book, below the candle) */
 .desk {
   position: absolute;
   inset: -50% 0 0;
@@ -384,8 +276,6 @@
   .dim::before,
   .warm::before,
   .bloom::before,
-  .halo,
-  .flame,
   .desk {
     animation: none;
   }

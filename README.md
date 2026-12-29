@@ -94,12 +94,13 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   reszta na kartkach o postrzępionych brzegach, szybka notatka na stercie starych,
   przypalonych kartek; leżą na nich klepsydra (pod kursorem się przewraca), skrzynka pełna
   fiszek (unosi się, świeci i sypie iskrami) i skórzany notes z piórem. Księga leży w półmroku
-  i oświetla ją świeca stojąca za jej górną krawędzią (na szerokim ekranie widać ją nad
-  grzbietem): najjaśniej jest przy płomieniu, im dalej, tym ciemniej i cieplej, a najciemniej
-  na brzegach i okładce; płomień drga i lekko się chwieje, w świetle unoszą się drobinki kurzu,
-  a złoto i szkło księgi co jakiś czas błyska. Tam, gdzie jest pismo, światło przygasa tylko
-  tyle, żeby wszystko dalej dobrze się czytało (jaśniejsze, drobne napisy mają ciemniejszy
-  atrament), a paski przewijania stron to tylko blada smuga atramentu, bez strzałek. Ozdoby
+  i oświetla ją świeca nad jej górną krawędzią (samej świecy nie widać): najjaśniej jest przy
+  grzbiecie u góry, im dalej, tym ciemniej i cieplej, a najciemniej na brzegach i okładce;
+  światło drga i lekko się chwieje, unoszą się w nim drobinki kurzu, a złoto i szkło księgi co
+  jakiś czas błyska. Tam, gdzie jest pismo, światło przygasa tylko tyle, żeby wszystko dalej
+  dobrze się czytało (jaśniejsze, drobne napisy mają ciemniejszy atrament). Nad stronami biegnie
+  skórzany pas okładki ze ściegiem, który przy grzbiecie łagodnie opada, a strony nie mają
+  pasków przewijania (że jest więcej, widać po piśmie zanikającym u dołu). Ozdoby
   w zewnętrznych rogach stron (klejnot w ramce z gałązkami) są zawsze na czystym papierze:
   treść stron zaczyna się pod górnymi, kończy nad dolnymi i nie wchodzi pod ich boki, a to,
   co się przewija, łagodnie zanika u góry i u dołu. Słońce na banerze rozjaśnia się pod
