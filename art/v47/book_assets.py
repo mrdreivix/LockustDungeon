@@ -229,16 +229,26 @@ def silhouette():
 
 BANNERS = {
     # name: (box, the frame's box, regions where the page's vines are painted out of it, title,
-    #        the ornament on the frame's top bar (x0, x1): above the bar nothing else is the banner's)
+    #        the ornaments outside the frame (boxes), the ends where its sky fades into the paper)
     'banner-plan': ((200, 54, 1246, 250), (296, 82, 1232, 214), [(200, 54, 340, 118)], (380, 108, 1012, 182),
-                    (640, 760)),
-    'banner-knowledge': ((1286, 54, 2330, 238), (1300, 82, 2262, 214),
-                         [(2205, 54, 2330, 130), (2290, 54, 2330, 250)], (1520, 108, 2095, 182), (1670, 1950)),
+                    [(600, 54, 720, 100), (600, 200, 720, 250)], [(200, 54, 330, 250)]),
+    'banner-knowledge': ((1286, 54, 2330, 246), (1300, 82, 2262, 214),
+                         [(2205, 54, 2330, 130), (2290, 54, 2330, 250)], (1520, 108, 2095, 182),
+                         [(1670, 54, 1950, 100), (1760, 205, 1960, 236), (1296, 200, 1320, 246)],
+                         [(2240, 54, 2330, 246)]),
 }
 
 
+def disc(radius):
+    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
+
+
 def banner(name):
-    (x0, y0, x1, y1), (cx0, cy0, cx1, cy1), vines, (tx0, ty0, tx1, ty1), (ox0, ox1) = BANNERS[name]
+    """A banner of night sky, its title taken out. Only the banner itself is kept: its frame and
+    what is right next to it, its ornaments, and the ends where its sky fades into the paper (in
+    the sky's own colour, thinning out towards the picture's edge), so that laid on any page it
+    joins the paper smoothly, with nothing of the design's page round it."""
+    (x0, y0, x1, y1), (cx0, cy0, cx1, cy1), vines, (tx0, ty0, tx1, ty1), ornaments, ends = BANNERS[name]
     mask = np.zeros((H, W), np.uint8)
     mask[y0:y1, x0:x1] = 1
     P = parchment_low(mask)[y0:y1, x0:x1]
@@ -252,8 +262,9 @@ def banner(name):
         brown = (img[..., 2] - img[..., 0]) - (P[..., 2] - P[..., 0])
         vine = cv2.dilate(((darker > 30) & (brown > -6) & (region == 1)).astype(np.uint8), np.ones((5, 5), np.uint8))
         img = np.where(vine[..., None] == 1, push_pull(img, (vine == 0).astype(np.float32)), img)
+    h, w = img.shape[:2]
     d = np.sqrt(((img - P) ** 2).sum(-1))
-    blue = (img[..., 0] - img[..., 2]) - (P[..., 0] - P[..., 2])
+    img_before_title = img.copy()
     # the framed part: far from the paper, its largest blob, holes filled
     solid = (d > 55).astype(np.uint8)
     inside = np.zeros_like(solid)
@@ -264,25 +275,51 @@ def banner(name):
     contours, _ = cv2.findContours(solid, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     filled = np.zeros_like(solid)
     cv2.drawContours(filled, contours, -1, 1, -1)
-    # its ornaments and edges, softly; and the end where its sky fades into the paper, by blueness
-    fade = np.clip((blue - 8) / 50, 0, 1)
-    near = cv2.dilate(filled, np.ones((41, 41), np.uint8)) | cv2.dilate((fade > 0.05).astype(np.uint8), np.ones((15, 15), np.uint8))
-    soft = np.clip((d - 16) / (60 - 16), 0, 1) * near
-    alpha = np.maximum(filled.astype(np.float32), np.maximum(soft, fade))
-    # only the banner itself: bits of the page's top edge and the binding that its box reaches are
-    # not joined to it (they would show where the game sets the banner elsewhere, as on a phone)
-    count, labels, stats, _ = cv2.connectedComponentsWithStats((alpha > 0.15).astype(np.uint8), 8)
-    body = (labels == 1 + np.argmax(stats[1:, 4])).astype(np.uint8)
-    alpha = alpha * np.clip(cv2.GaussianBlur(cv2.dilate(body, np.ones((9, 9), np.uint8)).astype(np.float32), (0, 0), 2) * 1.5, 0, 1)
-    # above the frame's top bar: its sky fading out (light: the dark binding at the spine is bluer
-    # than the paper too) and the ornament on the bar, not the page's edge
-    above = np.zeros(alpha.shape, np.float32)
-    above[:cy0 - y0 - 4] = 1
-    above[:, ox0 - x0:ox1 - x0] = 0
-    above = cv2.GaussianBlur(above, (0, 0), 2)
-    sky_end = np.clip(fade * 4, 0, 1) * np.clip((img.mean(-1) - 80) / 30, 0, 1)
-    alpha = alpha * (1 - above * (1 - sky_end))
-    alpha = cv2.GaussianBlur(alpha, (0, 0), 0.6)
+    # the frame's own edge (its last pixel or two, softly) and its ornaments in their boxes; not
+    # the shade the design's page has round the frame, which laid on another page would be a
+    # smudge round the banner's ends (nor the shade of the gutter, the edge of the page)
+    allowed = cv2.dilate(filled, disc(2))
+    for ox0, oy0, ox1, oy1 in ornaments:
+        allowed[oy0 - y0:oy1 - y0, ox0 - x0:ox1 - x0] = 1
+    soft = np.clip((d - 18) / (60 - 18), 0, 1) * allowed
+    # the ends where the sky fades into the paper: how far each pixel is from the paper towards the
+    # night sky next to it, and the little stars in it
+    night = (filled & (img.mean(-1) < 105)).astype(np.float32)
+    S = push_pull(img, night)
+    fade_zone = np.zeros((h, w), np.uint8)
+    for ex0, ey0, ex1, ey1 in ends:
+        fade_zone[ey0 - y0:ey1 - y0, ex0 - x0:ex1 - x0] = 1
+    fade_zone &= 1 - filled
+    toward = P - S
+    t = ((P - img) * toward).sum(-1) / np.maximum((toward ** 2).sum(-1), 1)
+    fade = np.clip((t - 0.06) / 0.94, 0, 1) * fade_zone
+    stars = np.clip((img.mean(-1) - P.mean(-1) - 14) / 30, 0, 1) * fade_zone
+    xs = np.arange(w)[None, :].astype(np.float32)
+    outer = np.ones((h, w), np.float32)
+    for ex0, ey0, ex1, ey1 in ends:  # (thinning out towards the picture's outer end)
+        if ex0 - x0 <= 2:
+            outer = np.minimum(outer, np.clip(xs / 46, 0, 1) ** 1.3)
+        if x1 - ex1 <= 2:
+            outer = np.minimum(outer, np.clip((w - 1 - xs) / 46, 0, 1) ** 1.3)
+    fade, stars = fade * outer, stars * outer
+    alpha = np.maximum(filled.astype(np.float32), np.maximum(soft, np.maximum(fade, stars)))
+    # what the frame and its ornaments enclose is the banner's (as the full moon on the top bar)
+    body = (alpha > 0.45).astype(np.uint8)
+    contours, hierarchy = cv2.findContours(body, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    holes = np.zeros_like(body)
+    for contour, (_, _, _, parent) in zip(contours, hierarchy[0]):
+        if parent >= 0 and cv2.contourArea(contour) < 4000:
+            cv2.drawContours(holes, [contour], -1, 1, -1)
+    alpha = np.maximum(alpha, holes.astype(np.float32))
+    # nothing at the picture's own edges
+    ramp = np.ones((h, w), np.float32)
+    for i in range(6):
+        k = (i + 0.5) / 6
+        ramp[i, :] = np.minimum(ramp[i, :], k)
+        ramp[-1 - i, :] = np.minimum(ramp[-1 - i, :], k)
+        ramp[:, i] = np.minimum(ramp[:, i], k)
+        ramp[:, -1 - i] = np.minimum(ramp[:, -1 - i], k)
+    alpha = cv2.GaussianBlur(alpha * ramp, (0, 0), 0.6)
     # the title goes: the whole band it is written in, filled from the sky above and below it,
     # with a little grain and a few small stars so that the sky goes on
     band = np.zeros(img.shape[:2], np.uint8)
@@ -291,17 +328,47 @@ def banner(name):
     img = erase(img, band, sky)
     rng = np.random.default_rng(7)
     noise = cv2.GaussianBlur(rng.normal(0, 3.2, img.shape[:2]).astype(np.float32), (0, 0), 0.7)
-    stars = np.zeros(img.shape[:2], np.float32)
+    starfield = np.zeros(img.shape[:2], np.float32)
     bh, bw = ty1 - ty0, tx1 - tx0
     for _ in range(bw * bh // 2600):
         sx, sy = rng.integers(tx0 - x0, tx1 - x0), rng.integers(ty0 - y0 + 4, ty1 - y0 - 4)
-        stars[sy, sx] = rng.uniform(90, 200)
-    stars = cv2.GaussianBlur(stars, (0, 0), 0.8) * 3
-    texture = (noise + stars)[..., None] * np.array([1.0, 0.95, 0.85])[None, None, :]
+        starfield[sy, sx] = rng.uniform(90, 200)
+    starfield = cv2.GaussianBlur(starfield, (0, 0), 0.8) * 3
+    texture = (noise + starfield)[..., None] * np.array([1.0, 0.95, 0.85])[None, None, :]
     img = np.where(band[..., None] == 1, img + texture, img)
-    save(f'{name}.webp', unmix(img, P, alpha), alpha)
+    color = unmix(img, P, alpha)
+    # in the fade, the sky's own colour (the stars as they are), not a grey mixed with the paper
+    sky_share = np.clip((1 - alpha) * 1.6, 0, 1) * (fade_zone == 1) * (stars < 0.2)
+    color = color * (1 - sky_share[..., None]) + S * sky_share[..., None]
+    save(f'{name}.webp', color, alpha)
     report(name, (x0, y0), (x1 - x0, y1 - y0))
-    return alpha, (x0, y0)
+    return page_trace(img_before_title, P, filled, d, name, (x0, y0, cy0)), (x0, y0)
+
+
+# the ornament on each banner's top bar (x0, x1): above the bar the empty book keeps the page
+TOP_ORNAMENT = {'banner-plan': (640, 760), 'banner-knowledge': (1670, 1950)}
+
+
+def page_trace(img, P, filled, d, name, origin):
+    """What the empty book paints over where a banner was on the design's page: everything of it,
+    broadly (its frame and what is near it, its faded sky), but not the page's edge above it."""
+    x0, y0, cy0 = origin
+    blue = (img[..., 0] - img[..., 2]) - (P[..., 0] - P[..., 2])
+    fade = np.clip((blue - 8) / 50, 0, 1)
+    near = cv2.dilate(filled, np.ones((41, 41), np.uint8)) | cv2.dilate((fade > 0.05).astype(np.uint8), np.ones((15, 15), np.uint8))
+    soft = np.clip((d - 16) / (60 - 16), 0, 1) * near
+    alpha = np.maximum(filled.astype(np.float32), np.maximum(soft, fade))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats((alpha > 0.15).astype(np.uint8), 8)
+    body = (labels == 1 + np.argmax(stats[1:, 4])).astype(np.uint8)
+    alpha = alpha * np.clip(cv2.GaussianBlur(cv2.dilate(body, np.ones((9, 9), np.uint8)).astype(np.float32), (0, 0), 2) * 1.5, 0, 1)
+    ox0, ox1 = TOP_ORNAMENT[name]
+    above = np.zeros(alpha.shape, np.float32)
+    above[:cy0 - y0 - 4] = 1
+    above[:, ox0 - x0:ox1 - x0] = 0
+    above = cv2.GaussianBlur(above, (0, 0), 2)
+    sky_end = np.clip(fade * 4, 0, 1) * np.clip((img.mean(-1) - 80) / 30, 0, 1)
+    alpha = alpha * (1 - above * (1 - sky_end))
+    return cv2.GaussianBlur(alpha, (0, 0), 0.6)
 
 
 def empty_book(alpha, banner_alphas):

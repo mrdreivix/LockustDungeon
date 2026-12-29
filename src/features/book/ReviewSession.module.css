@@ -27,7 +27,7 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: #8a6a4a;
+  color: #614832;
   cursor: pointer;
 }
 
@@ -94,7 +94,7 @@
   position: absolute;
   top: 12px;
   left: 16px;
-  color: #a08668;
+  color: #64503a;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -111,7 +111,7 @@
 
 .faceSmall {
   margin: 0;
-  color: #957b5f;
+  color: #5a4634;
   font: 400 16px/1.3 var(--font-book-hand);
   white-space: pre-line;
 }
@@ -191,13 +191,13 @@
 .hard {
   border-color: #e6c27e;
   background: #fbefd2;
-  color: #8a5a1c;
+  color: #6a4311;
 }
 
 .good {
   border-color: #a9cf95;
   background: #e2f2d8;
-  color: #3f7a34;
+  color: #2a5a23;
 }
 
 /* ----- the end of the review ----- */
@@ -224,6 +224,6 @@
 .doneText {
   max-width: 34ch;
   margin: 0;
-  color: #6b5139;
+  color: #5a4634;
   font: 400 17px/1.45 var(--font-book-hand);
 }

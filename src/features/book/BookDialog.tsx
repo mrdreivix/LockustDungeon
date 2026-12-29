@@ -24,7 +24,7 @@ import {
   type BookTab,
   type PageRequest,
 } from './bookContext';
-import { BookLight, DeskGlow } from './BookLight';
+import { BookLight, Candle, DeskGlow } from './BookLight';
 import { DatesPage } from './DatesPage';
 import { FlashcardsPage } from './FlashcardsPage';
 import { NotesPage } from './NotesPage';
@@ -193,6 +193,7 @@ function OpenBook({
         <div className={styles.bookArea}>
           <DeskGlow />
           <div className={styles.book}>
+            <Candle />
             <div className={styles.art} aria-hidden="true" />
             <div
               ref={panelRef}

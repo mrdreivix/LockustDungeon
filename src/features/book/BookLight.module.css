@@ -1,107 +1,191 @@
-/* Lamplight over the alchemist's book (BookLight.tsx). Over the pages, under nothing that is
-   clicked: it takes no pointer. */
+/* Candlelight over the alchemist's book (BookLight.tsx): the book in the dark, lit by a candle
+   standing behind its top edge, brightest near the flame; specks of dust in the light and the
+   gold catching it. Only a picture: it takes no pointer, and for those who prefer less motion
+   nothing in it moves. */
 
-.light {
+/* the light's layers, over the whole book (their gradients reach a little beyond it, so that they
+   can sway, and are centred where the flame is: in the middle, just above the book's top edge) */
+.dim,
+.warm,
+.bloom,
+.sparkle {
   position: absolute;
   inset: 0;
   z-index: 4;
   pointer-events: none;
 }
 
-/* the lamp hangs above the middle of the book: its warm light, brightest near the top */
-.glow {
-  position: absolute;
-  inset: -6% -4% -4%;
-  background: radial-gradient(
-    58% 56% at 50% 24%,
-    rgba(255, 206, 128, 0.27),
-    rgba(255, 190, 110, 0.09) 48%,
-    transparent 74%
-  );
-  animation:
-    flicker 4.3s infinite,
-    sway 11s ease-in-out infinite alternate;
+/* cut to the book's own shape: on a phone its single page, stretched as it is (where a browser
+   cannot stretch a mask so, the page's picture stretched whole), on a wide screen the open book */
+.dim,
+.warm,
+.bloom {
+  overflow: hidden;
+  -webkit-mask-box-image: var(--page-art) 270 310 330 320 / calc(270 * var(--k))
+    calc(310 * var(--k)) calc(330 * var(--k)) calc(320 * var(--k)) stretch;
 }
 
-/* the corners further from the lamp, in shadow */
-.shade {
+@supports not (-webkit-mask-box-image: none) {
+  .dim,
+  .warm,
+  .bloom {
+    mask: var(--page-art) 0 0 / 100% 100% no-repeat;
+  }
+}
+
+@media (min-width: 860px) {
+  .dim,
+  .warm,
+  .bloom {
+    -webkit-mask-box-image: none;
+    mask: var(--spread-art) 0 0 / 100% 100% no-repeat;
+  }
+}
+
+/* the book in the dark, as far as the candle does not reach: darker, and warmer, the further
+   from the flame, and darkest at its edges, beyond the writing (multiplied over the book; where
+   there is writing, never so dark that its inks would read at less than 4.5 to 1) */
+.dim {
+  mix-blend-mode: multiply;
+}
+
+.dim::before {
+  position: absolute;
+  inset: -4%;
+  background: radial-gradient(
+    ellipse 78% 130% at 50% 1%,
+    #fff 0%,
+    #fef4e2 22%,
+    #f2dbb8 44%,
+    #dcbb90 62%,
+    #bf9b70 80%,
+    #936c48 90%,
+    #5e4128 100%
+  );
+  content: '';
+  animation:
+    candle 2.9s infinite,
+    sway 7s ease-in-out infinite alternate;
+}
+
+/* its edges: the covers, the page edges and the margins outside the writing */
+.dim::after {
   position: absolute;
   inset: 0;
-  background: radial-gradient(80% 85% at 50% 34%, transparent 58%, rgba(28, 14, 4, 0.2) 100%);
-  animation: flicker-shade 4.3s infinite;
+  background:
+    linear-gradient(90deg, rgba(56, 32, 16, 0.6), rgba(56, 32, 16, 0) calc(170 * var(--k))),
+    linear-gradient(270deg, rgba(56, 32, 16, 0.5), rgba(56, 32, 16, 0) calc(130 * var(--k))),
+    linear-gradient(0deg, rgba(56, 32, 16, 0.55), rgba(56, 32, 16, 0) calc(190 * var(--k)));
+  content: '';
 }
 
-/* the flame breathes unevenly */
-@keyframes flicker {
+/* its warm light on the paper near the flame */
+.warm {
+  mix-blend-mode: soft-light;
+}
+
+.warm::before {
+  position: absolute;
+  inset: -4%;
+  background: radial-gradient(
+    ellipse 50% 64% at 50% 1%,
+    rgba(255, 178, 80, 1),
+    rgba(255, 165, 70, 0.45) 45%,
+    transparent 80%
+  );
+  content: '';
+  animation:
+    candle-warm 2.9s infinite,
+    sway 7s ease-in-out infinite alternate;
+}
+
+/* and right by the flame, on the top of the pages (where nothing is written), its glare */
+.bloom {
+  mix-blend-mode: screen;
+}
+
+.bloom::before {
+  position: absolute;
+  inset: -4%;
+  background: radial-gradient(
+    ellipse 20% 9% at 50% 3%,
+    rgba(255, 214, 150, 0.55),
+    rgba(255, 190, 110, 0.18) 55%,
+    transparent
+  );
+  content: '';
+  animation:
+    candle-warm 2.9s infinite,
+    sway 7s ease-in-out infinite alternate;
+}
+
+/* a candle's flame: small, quick, uneven changes */
+@keyframes candle {
   0%,
   100% {
-    opacity: 0.9;
-  }
-
-  8% {
-    opacity: 0.68;
-  }
-
-  12% {
     opacity: 1;
   }
 
-  30% {
-    opacity: 0.82;
+  11% {
+    opacity: 0.93;
   }
 
-  46% {
+  19% {
+    opacity: 0.99;
+  }
+
+  34% {
+    opacity: 0.9;
+  }
+
+  41% {
     opacity: 0.97;
   }
 
-  51% {
-    opacity: 0.62;
+  58% {
+    opacity: 0.92;
   }
 
-  57% {
+  66% {
     opacity: 1;
   }
 
-  75% {
-    opacity: 0.88;
-  }
-
-  88% {
-    opacity: 0.96;
+  83% {
+    opacity: 0.94;
   }
 }
 
-@keyframes flicker-shade {
+@keyframes candle-warm {
   0%,
   100% {
     opacity: 0.9;
   }
 
-  8% {
+  11% {
     opacity: 1;
   }
 
-  12% {
-    opacity: 0.8;
-  }
-
-  51% {
-    opacity: 1;
-  }
-
-  57% {
+  34% {
     opacity: 0.82;
+  }
+
+  58% {
+    opacity: 0.96;
+  }
+
+  83% {
+    opacity: 0.86;
   }
 }
 
-/* and the lamp sways a little on its chain */
+/* and it leans a little this way and that */
 @keyframes sway {
   from {
-    transform: translate(-2.5%, 0);
+    transform: translateX(-0.8%);
   }
 
   to {
-    transform: translate(2.5%, 1%);
+    transform: translateX(0.8%);
   }
 }
 
@@ -177,18 +261,131 @@
   }
 }
 
-/* the light on the desk round the book */
+/* ----- the candle: behind the book's top edge, in the middle (where there is room above the
+   book for it, between the heading and the search) ----- */
+
+.candle {
+  --cw: clamp(22px, calc(54 * var(--k)), 34px);
+
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  z-index: -1;
+  display: none;
+  width: var(--cw);
+  height: calc(var(--cw) * 2.2);
+  margin-bottom: calc(-34 * var(--k));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+@media (min-width: 1200px) and (min-height: 600px) {
+  .candle {
+    display: block;
+  }
+}
+
+.wax {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: calc(var(--cw) * 2);
+  overflow: visible;
+}
+
+/* its light round it, on the desk */
+.halo {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(var(--cw) * 9);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 214, 140, 0.5),
+    rgba(255, 168, 70, 0.2) 30%,
+    rgba(255, 150, 60, 0.06) 55%,
+    transparent 72%
+  );
+  transform: translate(-50%, -50%);
+  animation: candle-warm 2.9s infinite;
+}
+
+/* the flame: a bright core, yellow round it, blue at its foot, leaning and stretching */
+.flame {
+  position: absolute;
+  top: calc(var(--cw) * -0.62);
+  left: 50%;
+  width: calc(var(--cw) * 0.42);
+  height: calc(var(--cw) * 0.95);
+  margin-left: calc(var(--cw) * -0.21);
+  border-radius: 50% 50% 46% 46% / 64% 64% 36% 36%;
+  background: radial-gradient(
+    ellipse 60% 55% at 50% 70%,
+    #fffdf2 0 22%,
+    #ffeaa0 40%,
+    #ffb84a 70%,
+    rgba(255, 130, 30, 0.4) 88%,
+    transparent
+  );
+  filter: drop-shadow(0 0 3px rgba(255, 190, 90, 0.95)) drop-shadow(0 0 9px rgba(255, 150, 50, 0.7));
+  transform-origin: 50% 100%;
+  animation: flame 1.6s ease-in-out infinite;
+}
+
+.flame::after {
+  position: absolute;
+  bottom: 4%;
+  left: 30%;
+  width: 40%;
+  height: 22%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 70%, rgba(90, 140, 255, 0.75), transparent 75%);
+  content: '';
+}
+
+@keyframes flame {
+  0%,
+  100% {
+    transform: scale(1, 1) skewX(0deg);
+  }
+
+  18% {
+    transform: scale(0.96, 1.07) skewX(-3deg);
+  }
+
+  37% {
+    transform: scale(1.03, 0.94) skewX(2deg);
+  }
+
+  55% {
+    transform: scale(0.97, 1.1) skewX(-1.5deg);
+  }
+
+  74% {
+    transform: scale(1.02, 0.97) skewX(3deg);
+  }
+}
+
+/* the candle's light on the desk round the book (from above the book's area too, behind the
+   heading, so that it has no edge there; its middle at the top of the book, where the candle is) */
 .desk {
   position: absolute;
-  inset: 0;
-  background: radial-gradient(55% 60% at 50% 40%, rgba(255, 178, 92, 0.14), transparent 72%);
+  inset: -50% 0 0;
+  z-index: -2;
+  background: radial-gradient(70% 42% at 50% 33.3%, rgba(255, 170, 84, 0.18), transparent 72%);
   pointer-events: none;
-  animation: flicker 4.3s infinite;
+  animation: candle-warm 2.9s infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .glow,
-  .shade,
+  .dim::before,
+  .warm::before,
+  .bloom::before,
+  .halo,
+  .flame,
   .desk {
     animation: none;
   }
