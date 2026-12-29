@@ -1,30 +1,42 @@
 /* ----- headings ----- */
 
+/* a page's heading: written in a banner of night sky (the page's own: --banner) */
 .pageHeading {
-  margin: 0 0 clamp(10px, 1.6vh, 20px);
+  margin: 0 0 clamp(8px, 1.4vh, 16px);
   text-align: center;
+  container-type: inline-size;
 }
 
+/* the words between the pictures at the banner's ends, on the middle of the sky */
+.banner {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: var(--banner-ratio, 1046 / 196);
+  padding: var(--banner-pad, 0 20% 0.8%);
+  background: var(--banner) center / 100% 100% no-repeat;
+}
+
+/* as large as on the design, smaller for a long title: about 0.7 of the size a letter */
 .pageTitle {
+  max-width: 100%;
   margin: 0;
-  color: #4a2e1d;
-  font: 700 clamp(17px, 0.9vw + 11px, 24px) / 1.2 var(--font-display);
-  letter-spacing: 0.01em;
+  overflow: hidden;
+  color: #f4e2b8;
+  font: 700 min(4.6cqw, 32px, calc(84cqw / var(--letters, 20))) / 1.15 var(--font-display);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 2px 0 rgba(28, 14, 40, 0.75),
+    0 0 12px rgba(0, 0, 0, 0.45);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .pageSub {
-  margin: 3px 0 0;
+  margin: 6px 0 0;
   color: var(--book-ink-soft);
-  font: 400 13px/1.3 var(--font-ui);
-}
-
-.swash {
-  display: block;
-  width: min(92%, 300px);
-  height: 12px;
-  margin: 6px auto 0;
-  color: #c2a67c;
+  font: 400 16px/1.3 var(--font-book-hand);
 }
 
 .sectionTitle {
@@ -70,19 +82,47 @@
 .card {
   position: relative;
   min-width: 0;
-  padding: clamp(12px, 1.5vh, 16px) 16px clamp(12px, 1.6vh, 17px);
-  border: 1.5px solid var(--book-line);
-  border-radius: 16px;
-  background: #fcf6e8;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 3px 10px rgba(120, 88, 48, 0.1);
+}
+
+/* a sheet of paper laid on the page, its edges torn (the frames are pieces of the design,
+   stretched round what is in them as 9-slices; their edges follow the book's scale) */
+.paper {
+  padding: 2px 4px 4px;
+  border: solid transparent;
+  border-width: calc(44 * var(--k)) calc(40 * var(--k)) calc(48 * var(--k)) calc(40 * var(--k));
+  border-image: url('../../assets/book/card.webp') 44 40 48 40 fill stretch;
+}
+
+/* a light card with a thin border and scrolls in its corners */
+.thin {
+  padding: 4px 6px 6px;
+  border: solid transparent;
+  border-width: calc(46 * var(--k));
+  border-image: url('../../assets/book/frame-thin.webp') 46 fill stretch;
+  filter: drop-shadow(0 2px 3px rgba(90, 60, 30, 0.2));
+}
+
+/* a gold frame with a gem in each corner (its corners reach in further than its edges: the
+   writing starts beside them, as on the design) */
+.gems {
+  padding: 0 6px 2px;
+  border: solid transparent;
+  border-width: max(calc(44 * var(--k)), 16px) max(calc(46 * var(--k)), 16px);
+  border-image: url('../../assets/book/frame-gems.webp') 86 92 fill / max(calc(86 * var(--k)), 30px)
+    max(calc(92 * var(--k)), 32px) stretch;
+  filter: drop-shadow(0 3px 4px rgba(70, 45, 20, 0.28));
+}
+
+/* no box: the title on a leather tag, the rest straight on the page */
+.tagged {
+  padding: 0 2px;
 }
 
 .cardHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 9px;
+  gap: 6px 10px;
   margin-bottom: clamp(8px, 1.2vh, 12px);
 }
 
@@ -90,11 +130,22 @@
   flex: none;
 }
 
+.painted {
+  flex: none;
+  width: auto;
+  height: 30px;
+  filter: drop-shadow(0 1px 1px rgba(60, 35, 15, 0.25));
+}
+
 .cardTitle {
+  /* takes the room beside the picture, its words wrapping there; what is next to it on the
+     right goes under it when there is no room */
+  flex: 1 1 5em;
+  min-width: 0;
   margin: 0;
-  color: #3f2a1c;
-  font: 700 14.5px/1.2 var(--font-ui);
-  letter-spacing: 0.01em;
+  color: #2e1d12;
+  font: 700 15px/1.2 var(--font-ui);
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 
@@ -106,25 +157,51 @@
   white-space: nowrap;
 }
 
+/* the leather tag a section's name is written on: a rune medallion, the name, a gemmed end */
+.tag {
+  --tag-h: max(36px, calc(74 * var(--k)));
+
+  display: inline-flex;
+  align-items: center;
+  height: var(--tag-h);
+  margin: 0;
+  padding: 0 calc(var(--tag-h) * 0.12) 0 calc(var(--tag-h) * 0.08);
+  border: solid transparent;
+  border-width: 0 calc(var(--tag-h) * 64 / 74) 0 calc(var(--tag-h) * 100 / 74);
+  border-image: url('../../assets/book/tag.webp') 0 64 0 100 fill stretch;
+  color: #f3e1b6;
+  font: 700 clamp(13px, calc(var(--tag-h) * 0.4), 17px) / 1 var(--font-ui);
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  text-transform: uppercase;
+  white-space: nowrap;
+  filter: drop-shadow(0 2px 2px rgba(50, 28, 12, 0.3));
+}
+
 /* ----- buttons ----- */
 
+/* a button of dark leather with gold edges and pointed ends (a 9-slice of the design's button) */
 .button {
+  --button-h: 42px;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 0 14px;
-  border: 1.5px solid #cfbd9f;
-  border-radius: 12px;
-  background: #fffbf3;
-  box-shadow: 0 1.5px 0 rgba(150, 120, 80, 0.18);
-  color: #3f2a1c;
+  gap: 8px;
+  min-height: var(--button-h);
+  padding: 0 4px;
+  border: solid transparent;
+  border-width: calc(var(--button-h) * 24 / 82) calc(var(--button-h) * 34 / 82);
+  border-image: url('../../assets/book/button.webp') 24 34 fill stretch;
+  background: none;
+  color: #f6e6c2;
   font: 700 13px/1.1 var(--font-ui);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
+  filter: drop-shadow(0 2px 2px rgba(40, 22, 10, 0.3));
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -146,11 +223,16 @@
 
 @media (hover: hover) {
   .button:hover:not(:disabled) {
-    background: #fff5e2;
+    filter: brightness(1.15) drop-shadow(0 2px 3px rgba(40, 22, 10, 0.35));
   }
 
   .gold:hover:not(:disabled) {
-    background: linear-gradient(180deg, #fde29d, #edba63);
+    filter: brightness(1.06) drop-shadow(0 2px 4px rgba(120, 70, 10, 0.4));
+  }
+
+  .ghost:hover:not(:disabled) {
+    background: rgba(120, 80, 40, 0.1);
+    filter: none;
   }
 
   .iconButton:hover {
@@ -163,25 +245,34 @@
   }
 }
 
+/* the one thing to do next: gold */
 .gold {
-  border-color: #c38c35;
-  background: linear-gradient(180deg, #fbd98b, #e8b25c);
+  padding: 0 16px;
+  border: 1.5px solid #7a4a17;
+  border-image: none;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fbdc8c, #e7aa4c 58%, #cf8a35);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    inset 0 -2px 0 rgba(170, 110, 30, 0.25),
-    0 3px 10px rgba(205, 145, 50, 0.35);
-  color: #3b2410;
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 0 rgba(120, 70, 20, 0.3);
+  color: #3a210c;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.5);
 }
 
 .ghost {
-  border-color: transparent;
+  padding: 0 10px;
+  border: 0;
+  border-image: none;
+  border-radius: 10px;
   background: transparent;
-  box-shadow: none;
+  color: #5a3d22;
+  text-shadow: none;
+  filter: none;
 }
 
 .small {
-  min-height: 34px;
-  padding: 0 11px;
+  --button-h: 36px;
+
   font-size: 12px;
 }
 
@@ -208,12 +299,9 @@
   color: #b23c26;
 }
 
-/* the dashed button that opens a form for something new */
+/* the button that opens a form for something new: leather across the page */
 .addButton {
-  min-height: 46px;
-  border: 2px dashed #d3bf9b;
-  background: rgba(252, 246, 232, 0.6);
-  box-shadow: none;
+  --button-h: 46px;
 }
 
 .fold {
@@ -223,19 +311,25 @@
 
 /* ----- progress ----- */
 
+/* a dark groove with gold edges that fills with glowing amber */
 .bar {
   overflow: hidden;
-  height: 10px;
+  height: 14px;
+  border: 1.5px solid #9b7038;
   border-radius: 99px;
-  background: #e9dcc8;
-  box-shadow: inset 0 1px 2px rgba(92, 60, 28, 0.15);
+  background: #2a1a10;
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 240, 210, 0.45);
 }
 
 .barFill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(180deg, #fbd78b, #e2af69);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  background: linear-gradient(90deg, #9a4410, #e6801f 55%, #ffd06a);
+  box-shadow:
+    0 0 8px rgba(255, 160, 50, 0.7),
+    inset 0 1px 0 rgba(255, 240, 200, 0.55);
   transition: width 450ms cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 

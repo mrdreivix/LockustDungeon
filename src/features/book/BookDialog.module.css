@@ -1,10 +1,13 @@
 /*
- * The alchemist's book, after the player's design: a cream page with the header on it, and the
- * open book below — its binding, gold corners, page edges, flourishes and ribbon are a picture
- * cut from the design (src/assets/book), stretched around the pages as a 9-slice border image.
+ * The alchemist's book, after the player's second design: a dark leather book with gold corners
+ * on a desk, open on two pages. The book itself (binding, corners, page edges, flourishes,
+ * ribbons, an inkwell) is a picture cut from the design (src/assets/book, art/v47); on a wide
+ * screen it is shown whole and in its own proportions, on a phone a single page of it is
+ * stretched round the writing as a 9-slice border image. The banners, bookmarks, frames and
+ * buttons are pieces of the same design.
  *
- * Sizes on the book follow --k, the scale of that picture (length per pixel of the picture):
- * the picture of the open book is 2216 × 1515 px, the one of a single page 1340 × 1515 px.
+ * Sizes on the book follow --k, the scale of that picture (length per pixel of the design): the
+ * open book is 2484 x 1521 px, a single page 1264 x 1521 px.
  */
 
 .dialog {
@@ -16,13 +19,27 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  background: radial-gradient(120% 90% at 50% 35%, #fbf6ec, #f5ecdb 65%, #efe3cc);
-  color: #3f2a1c;
+  /* a dark wooden desk under lamplight, with a few motes of gold in the air */
+  background:
+    radial-gradient(1.6px 1.6px at 7% 18%, rgba(255, 214, 130, 0.9), transparent),
+    radial-gradient(1.4px 1.4px at 93% 22%, rgba(255, 214, 130, 0.8), transparent),
+    radial-gradient(1.8px 1.8px at 96% 64%, rgba(255, 200, 110, 0.85), transparent),
+    radial-gradient(1.3px 1.3px at 3% 72%, rgba(255, 214, 130, 0.7), transparent),
+    radial-gradient(1.5px 1.5px at 48% 97%, rgba(255, 200, 110, 0.8), transparent),
+    radial-gradient(120% 85% at 50% 42%, rgba(255, 178, 92, 0.14), transparent 62%),
+    repeating-linear-gradient(180deg, transparent 0 132px, rgba(0, 0, 0, 0.28) 132px 135px),
+    repeating-linear-gradient(
+      91deg,
+      rgba(255, 220, 170, 0.025) 0 3px,
+      rgba(0, 0, 0, 0.035) 3px 7px
+    ),
+    linear-gradient(180deg, #3d2618, #2b1a10 70%, #24160d);
+  color: #f3e3c3;
   font-family: var(--font-ui);
 }
 
 .dialog::backdrop {
-  background: #efe3cc;
+  background: #24160d;
 }
 
 .dialog[open] {
@@ -81,7 +98,7 @@
   padding: 4px;
   /* scalloped like a postage stamp */
   background: radial-gradient(circle, transparent 2.6px, #fdf6e6 3px) -5px -5px / 10px 10px;
-  filter: drop-shadow(0 1.5px 1.5px rgba(80, 50, 20, 0.35));
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
 }
 
 .stamp img {
@@ -100,7 +117,8 @@
 
 .title {
   margin: 0;
-  color: #4a2e1d;
+  color: #f2ddb0;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.6);
   font: 700 clamp(17px, 1.2vw + 12px, 29px) / 1.1 var(--font-display);
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -109,7 +127,7 @@
 
 .date {
   margin: 3px 0 0;
-  color: #7a6450;
+  color: #cbb48f;
   font: 400 clamp(13px, 0.4vw + 11px, 16px) / 1.2 var(--font-ui);
 }
 
@@ -124,7 +142,7 @@
 .searchIcon {
   position: absolute;
   left: 13px;
-  color: #6d5640;
+  color: #d8bf93;
   pointer-events: none;
 }
 
@@ -132,10 +150,11 @@
   width: 100%;
   height: 42px;
   padding: 0 40px;
-  border: 1.5px solid #d8c6a5;
+  border: 1.5px solid #a77b3d;
   border-radius: 12px;
-  background: rgba(255, 252, 246, 0.75);
-  color: #3f2a1c;
+  background: rgba(28, 16, 9, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.08);
+  color: #f6e8cc;
   font: 400 15.5px/1 var(--font-ui);
   -webkit-appearance: none;
   appearance: none;
@@ -146,13 +165,13 @@
 }
 
 .searchInput::placeholder {
-  color: #8f7a64;
+  color: #b9a07c;
 }
 
 .searchInput:focus {
-  border-color: #c48a36;
+  border-color: #e3ae55;
   outline: none;
-  box-shadow: 0 0 0 3px rgba(233, 178, 78, 0.3);
+  box-shadow: 0 0 0 3px rgba(233, 178, 78, 0.35);
 }
 
 .searchClear {
@@ -165,7 +184,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #8a6a4a;
+  color: #d8bf93;
   cursor: pointer;
 }
 
@@ -177,10 +196,10 @@
   height: 42px;
   margin: 0;
   padding: 0 10px;
-  border: 1.5px solid #d8c6a5;
+  border: 1.5px solid #a77b3d;
   border-radius: 12px;
-  background: rgba(255, 252, 246, 0.75);
-  color: #3f2a1c;
+  background: rgba(28, 16, 9, 0.62);
+  color: #f6e8cc;
   font: 400 15.5px/1 var(--font-ui);
   white-space: nowrap;
 }
@@ -205,16 +224,16 @@
   place-items: center;
   width: 42px;
   height: 42px;
-  border: 1.5px solid #d8c6a5;
+  border: 1.5px solid #a77b3d;
   border-radius: 12px;
-  background: rgba(255, 252, 246, 0.75);
-  color: #5a4232;
+  background: rgba(28, 16, 9, 0.62);
+  color: #f2ddb0;
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .close:hover {
-    background: #fff6e4;
+    background: rgba(70, 42, 22, 0.8);
   }
 }
 
@@ -266,133 +285,143 @@
   container-type: size;
 }
 
+/* a phone: one page, as wide as the screen and as tall as there is room for */
 .book {
-  --k: clamp(0.17px, calc(100cqw / 1700), 0.26px);
+  --k: clamp(0.2px, calc(100cqw / 1264), 0.6px);
 
   position: relative;
   width: 100cqw;
   height: 100cqh;
 }
 
+/* a wide screen: the open book whole, in its own proportions, as big as fits */
 @media (min-width: 860px) {
   .book {
-    /* the open book keeps close to the picture's proportions; it never gets wider than 1.62:1 */
-    --k: min(calc(min(100cqw, 162cqh) / 2216), calc(100cqh / 1515));
+    --k: min(calc(100cqw / 2484), calc(100cqh / 1521));
 
-    width: min(100cqw, 162cqh);
+    width: calc(2484 * var(--k));
+    height: calc(1521 * var(--k));
   }
 }
 
-/* the binding, corners, page edges and paper, from the picture */
+/* the binding, corners, page edges and paper, from the picture; on a phone the single page is
+   stretched round the writing (its middle only: corners and edges keep their shape) */
 .art {
   position: absolute;
   inset: 0;
   border-style: solid;
   border-color: transparent;
-  border-width: calc(264 * var(--k)) calc(332 * var(--k)) calc(360 * var(--k)) calc(332 * var(--k));
-  border-image: url('../../assets/book/book-page.webp') 264 332 360 332 fill stretch;
+  border-width: calc(270 * var(--k)) calc(310 * var(--k)) calc(330 * var(--k)) calc(320 * var(--k));
+  border-image: url('../../assets/book/book-page.webp') 270 310 330 320 fill stretch;
+  filter: drop-shadow(0 calc(14 * var(--k)) calc(26 * var(--k)) rgba(0, 0, 0, 0.55));
   pointer-events: none;
 }
 
 @media (min-width: 860px) {
   .art {
-    border-image-source: url('../../assets/book/book-spread.webp');
+    border: 0;
+    border-image: none;
+    background: url('../../assets/book/book-spread.webp') 0 0 / 100% 100% no-repeat;
   }
 }
 
-/* where the writing goes: inside the margins of the paper */
+/* where the writing goes: on the paper, from the banner down to the page numbers */
 .pages {
   position: absolute;
   z-index: 1;
-  top: calc(116 * var(--k));
-  right: max(calc(178 * var(--k)), 42px);
-  bottom: calc(150 * var(--k));
-  left: calc(178 * var(--k));
+  top: calc(39 * var(--k));
+  right: max(calc(150 * var(--k)), 40px);
+  bottom: calc(170 * var(--k));
+  left: calc(150 * var(--k));
   display: flex;
   outline: none;
 }
 
 @media (min-width: 860px) {
   .pages {
-    right: calc(178 * var(--k));
-    bottom: calc(238 * var(--k));
+    right: calc(189 * var(--k));
+    bottom: calc(191 * var(--k));
+    left: calc(160 * var(--k));
   }
 }
 
-/* ----- the bookmarks, tucked between the pages on the right ----- */
+/* ----- the bookmarks, between the pages and the binding on the right ----- */
 
 .tabs {
   position: absolute;
   z-index: 3;
-  top: calc(128 * var(--k));
-  right: calc(42 * var(--k));
-  bottom: calc(204 * var(--k));
+  top: calc(115 * var(--k));
+  right: calc(14 * var(--k));
+  bottom: calc(230 * var(--k));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: calc(16 * var(--k));
-  width: max(calc(74 * var(--k)), 34px);
+  gap: calc(14 * var(--k));
+  width: max(calc(84 * var(--k)), 30px);
 }
 
+/* a bookmark is its picture, the chapter's name painted on it */
 .tab {
   position: relative;
-  display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  justify-content: center;
-  width: max(calc(60 * var(--k)), 27px);
-  min-height: 0;
-  max-height: max(calc(196 * var(--k)), 96px);
+  flex: none;
+  width: max(calc(64 * var(--k)), 23px);
+  aspect-ratio: var(--tab-ratio);
   padding: 0;
-  overflow: hidden;
-  border: 1.5px solid rgba(70, 45, 25, 0.5);
-  border-left: 0;
-  border-radius: 0 max(calc(16 * var(--k)), 7px) max(calc(16 * var(--k)), 7px) 0;
-  background:
-    linear-gradient(105deg, rgba(255, 255, 255, 0.35), transparent 45%),
-    linear-gradient(180deg, var(--tab-light), var(--tab));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    2px 2px 4px rgba(60, 35, 15, 0.25);
-  color: #3b2a1d;
+  border: 0;
+  background: var(--tab-art) center / 100% 100% no-repeat;
   cursor: pointer;
   transition:
-    width 160ms ease,
+    transform 160ms ease,
     filter 160ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* where the tab comes out from between the pages */
-.tab::before {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 5px;
-  background: linear-gradient(90deg, rgba(60, 35, 15, 0.22), transparent);
-  content: '';
+@media (min-width: 860px) {
+  /* on the open book each bookmark is where the design has it */
+  .tabs {
+    inset: 0;
+    display: block;
+    width: auto;
+    pointer-events: none;
+  }
+
+  .tab {
+    position: absolute;
+    top: calc(var(--tab-y) * var(--k));
+    left: calc(var(--tab-x) * var(--k));
+    width: calc(var(--tab-w) * var(--k));
+    pointer-events: auto;
+  }
 }
 
 .tabText {
-  font: 700 clamp(10px, calc(28 * var(--k)), 13.5px) / 1 var(--font-ui);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
-  writing-mode: vertical-rl;
 }
 
 @media (hover: hover) {
   .tab:hover {
-    filter: brightness(1.05);
+    filter: brightness(1.12);
   }
 }
 
-/* the chapter that is open: its bookmark reaches further into the page */
+/* the chapter that is open: its bookmark pulled out a little, glowing */
 .tabOn {
   z-index: 1;
-  width: max(calc(74 * var(--k)), 34px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    -1px 3px 8px rgba(60, 35, 15, 0.32);
-  filter: saturate(1.08) brightness(1.03);
+  filter: brightness(1.12) drop-shadow(0 0 2px #ffd98a)
+    drop-shadow(0 0 7px rgba(255, 170, 60, 0.85));
+  transform: translateX(calc(-7 * var(--k)));
+}
+
+@media (hover: hover) {
+  .tabOn:hover {
+    filter: brightness(1.18) drop-shadow(0 0 2px #ffd98a)
+      drop-shadow(0 0 8px rgba(255, 170, 60, 0.9));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -401,34 +430,64 @@
   }
 }
 
+/* each bookmark: its picture, its proportions, and where it is on the open book */
 .today {
-  --tab: #eec36a;
-  --tab-light: #f7da93;
+  --tab-art: url('../../assets/book/tab-today.webp');
+  --tab-ratio: 84 / 184;
+  --tab-x: 2383;
+  --tab-y: 115;
+  --tab-w: 84;
 }
 
 .flashcards {
-  --tab: #93bd84;
-  --tab-light: #b2d3a4;
+  --tab-art: url('../../assets/book/tab-flashcards.webp');
+  --tab-ratio: 65 / 190;
+  --tab-x: 2400;
+  --tab-y: 317;
+  --tab-w: 65;
 }
 
 .tasks {
-  --tab: #e9957a;
-  --tab-light: #f2b39c;
+  --tab-art: url('../../assets/book/tab-tasks.webp');
+  --tab-ratio: 65 / 194;
+  --tab-x: 2400;
+  --tab-y: 519;
+  --tab-w: 65;
 }
 
 .notes {
-  --tab: #e2c98f;
-  --tab-light: #efdcae;
+  --tab-art: url('../../assets/book/tab-notes.webp');
+  --tab-ratio: 63 / 184;
+  --tab-x: 2401;
+  --tab-y: 729;
+  --tab-w: 63;
 }
 
 .dates {
-  --tab: #93b2d8;
-  --tab-light: #b3cbe6;
+  --tab-art: url('../../assets/book/tab-dates.webp');
+  --tab-ratio: 64 / 187;
+  --tab-x: 2401;
+  --tab-y: 931;
+  --tab-w: 64;
 }
 
 .progress {
-  --tab: #b29fd3;
-  --tab-light: #cbbde4;
+  --tab-art: url('../../assets/book/tab-progress.webp');
+  --tab-ratio: 64 / 178;
+  --tab-x: 2401;
+  --tab-y: 1140;
+  --tab-w: 64;
+}
+
+/* the first bookmark is wider: on a phone it keeps its picture's proportions too */
+.today.tab {
+  width: max(calc(84 * var(--k)), 30px);
+}
+
+@media (min-width: 860px) {
+  .today.tab {
+    width: calc(var(--tab-w) * var(--k));
+  }
 }
 
 /* ----- the open pages ----- */
@@ -440,11 +499,15 @@
   min-width: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #d6bf98 transparent;
+  scrollbar-color: #c9a66e transparent;
   scrollbar-width: thin;
   animation: pageIn 280ms ease-out;
   /* what scrolls under the bottom of the page fades into the paper */
   mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent);
+}
+
+.spread[data-scrolled] {
+  mask-image: linear-gradient(180deg, transparent, #000 22px, #000 calc(100% - 28px), transparent);
 }
 
 @keyframes pageIn {
@@ -460,9 +523,21 @@
   }
 }
 
+/* the banners over the pages (see PageHeading): night and day on the left, the stars on the
+   right; their proportions */
 .pageFrame {
+  --banner: url('../../assets/book/banner-plan.webp');
+  --banner-ratio: 1046 / 196;
+  --banner-pad: 0 21% 0.8% 17%;
+
   position: relative;
   min-width: 0;
+}
+
+.rightPage {
+  --banner: url('../../assets/book/banner-knowledge.webp');
+  --banner-ratio: 1044 / 184;
+  --banner-pad: 0 20% 0.8%;
 }
 
 .page {
@@ -480,9 +555,9 @@
 
 @media (min-width: 860px) {
   .spread {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1055fr 1020fr;
     grid-auto-rows: auto;
-    column-gap: calc(64 * var(--k));
+    column-gap: calc(60 * var(--k));
     overflow: visible;
     mask-image: none;
   }
@@ -497,37 +572,43 @@
   .rightPage .page {
     flex: 1;
     min-width: 0;
-    padding: 2px 6px 22px 2px;
+    padding: 0 6px 22px 2px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-color: #d6bf98 transparent;
+    scrollbar-color: #c9a66e transparent;
     scrollbar-width: thin;
     mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent);
   }
 
-  /* the page number in the lower margin, between two long ruled lines */
-  .pageNumber {
-    position: absolute;
-    bottom: calc(-62 * var(--k));
-    left: 50%;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    width: 86%;
-    color: #9c8468;
-    font: 400 clamp(11px, calc(30 * var(--k)), 15px) / 1 var(--font-ui);
-    letter-spacing: 0.06em;
-    transform: translate(-50%, 50%);
-    pointer-events: none;
+  .spread[data-scrolled] {
+    mask-image: none;
   }
 
-  .pageNumber::before,
-  .pageNumber::after {
-    flex: 1;
-    height: 1.5px;
-    border-radius: 1px;
-    background: rgba(150, 120, 85, 0.45);
-    content: '';
+  .page[data-scrolled] {
+    mask-image: linear-gradient(
+      180deg,
+      transparent,
+      #000 22px,
+      #000 calc(100% - 30px),
+      transparent
+    );
+  }
+
+  /* the page number in the lower margin, in the gap of a flourished line */
+  .pageNumber {
+    position: absolute;
+    bottom: calc(-26 * var(--k));
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: calc(760 * var(--k));
+    height: calc(30 * var(--k));
+    background: url('../../assets/book/page-number.webp') center / 100% 100% no-repeat;
+    color: #8a6a46;
+    font: 600 clamp(11px, calc(30 * var(--k)), 17px) / 1 var(--font-ui);
+    letter-spacing: 0.04em;
+    transform: translate(-50%, 50%);
+    pointer-events: none;
   }
 }
 
