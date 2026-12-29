@@ -3,6 +3,7 @@ import {
   useId,
   useRef,
   type ButtonHTMLAttributes,
+  type CSSProperties,
   type ReactNode,
   type Ref,
   type RefObject,
@@ -12,56 +13,116 @@ import { pl } from '../../i18n/pl';
 import { cx } from '../../ui/cx';
 import { usePrefersReducedMotion } from '../../ui/hooks/usePrefersReducedMotion';
 import { LineIcon, type LineIconName } from '../../ui/icons/LineIcon';
+import iconBulb from '../../assets/book/icon-bulb.webp';
+import iconCards from '../../assets/book/icon-cards.webp';
+import iconChart from '../../assets/book/icon-chart.webp';
+import iconHourglass from '../../assets/book/icon-hourglass.webp';
+import iconNotepad from '../../assets/book/icon-notepad.webp';
+import iconPin from '../../assets/book/icon-pin.webp';
+import iconQuill from '../../assets/book/icon-quill.webp';
 import type { BookRequest } from './bookContext';
 import { BookIcon, type BookIconName } from './BookIcon';
 import styles from './BookParts.module.css';
 
 /*
- * The pieces the pages of the alchemist's book are made of: headings with a flourish, cards,
- * buttons, progress bars and form fields, all in ink on parchment.
+ * The pieces the pages of the alchemist's book are made of: banners, framed cards, leather
+ * buttons, progress bars and form fields, in ink on parchment (after the player's design: the
+ * frames, buttons and little pictures are pieces of it, see art/v47).
  */
 
-/** A page's heading in engraved capitals, with a little flourish under it. */
+/** A page's heading in engraved capitals, written in the page's banner of night sky. */
 export function PageHeading({ title, sub }: { readonly title: string; readonly sub?: string }) {
   return (
     <header className={styles.pageHeading}>
-      <h3 className={styles.pageTitle}>{title}</h3>
+      <div className={styles.banner}>
+        {/* a long title is written smaller, to stay between the pictures at the banner's ends */}
+        <h3 className={styles.pageTitle} style={{ '--letters': title.length } as CSSProperties}>
+          {title}
+        </h3>
+      </div>
       {sub && <p className={styles.pageSub}>{sub}</p>}
-      <svg className={styles.swash} viewBox="0 0 240 12" aria-hidden="true">
-        <path
-          d="M2 6h108M130 6h108"
-          stroke="currentColor"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-        />
-        <path
-          d="M120 1.6 124.4 6 120 10.4 115.6 6z"
-          fill="#fbf4e4"
-          stroke="currentColor"
-          strokeWidth="1.3"
-        />
-      </svg>
     </header>
   );
 }
 
+/** The little pictures painted in the player's design. */
+const PAINTED = {
+  bulb: iconBulb,
+  cards: iconCards,
+  hourglass: iconHourglass,
+  notebook: iconNotepad,
+  pin: iconPin,
+  progress: iconChart,
+  quill: iconQuill,
+} as const;
+
+export type PaintedIconName = keyof typeof PAINTED;
+
+function isPainted(name: string): name is PaintedIconName {
+  return name in PAINTED;
+}
+
+/** One of the painted pictures, as tall as asked (its width follows its proportions). */
+export function PaintedIcon({
+  name,
+  size,
+  className,
+}: {
+  readonly name: PaintedIconName;
+  readonly size: number;
+  readonly className?: string;
+}) {
+  return (
+    <img
+      src={PAINTED[name]}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className={cx(styles.painted, className)}
+      style={{ height: size }}
+    />
+  );
+}
+
+/**
+ * How a card is set on the page (as on the design): a sheet of torn-edged paper, a light card
+ * with a thin border, a gold frame with gems in its corners, or only its title on a leather
+ * tag (with what is under it straight on the page).
+ */
+export type CardFrame = 'paper' | 'thin' | 'gems' | 'tag';
+
+const FRAMES: Readonly<Record<CardFrame, string | undefined>> = {
+  paper: styles.paper,
+  thin: styles.thin,
+  gems: styles.gems,
+  tag: styles.tagged,
+};
+
 interface CardProps {
-  readonly icon?: BookIconName;
+  /** A painted picture where the design has one, else a drawn one; none on a tag. */
+  readonly icon?: BookIconName | PaintedIconName;
   readonly title: string;
+  readonly frame?: CardFrame;
   /** Next to the title on the right, e.g. "2/4 ukończone". */
   readonly meta?: ReactNode;
   readonly className?: string;
   readonly children: ReactNode;
 }
 
-/** A card on the page, with a small icon and a title in capitals. */
-export function Card({ icon, title, meta, className, children }: CardProps) {
+/** A card on the page, with a small picture and a title in capitals. */
+export function Card({ icon, title, frame = 'paper', meta, className, children }: CardProps) {
   const titleId = useId();
   return (
-    <section className={cx(styles.card, className)} aria-labelledby={titleId}>
+    <section className={cx(styles.card, FRAMES[frame], className)} aria-labelledby={titleId}>
       <div className={styles.cardHead}>
-        {icon && <BookIcon name={icon} size={24} className={styles.cardIcon} />}
-        <h4 id={titleId} className={styles.cardTitle}>
+        {frame !== 'tag' &&
+          icon &&
+          (isPainted(icon) ? (
+            <PaintedIcon name={icon} size={30} className={styles.cardIcon} />
+          ) : (
+            <BookIcon name={icon} size={24} className={styles.cardIcon} />
+          ))}
+        <h4 id={titleId} className={frame === 'tag' ? styles.tag : styles.cardTitle}>
           {title}
         </h4>
         {meta && <span className={styles.cardMeta}>{meta}</span>}

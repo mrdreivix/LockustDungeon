@@ -83,19 +83,24 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   pod górnym paskiem).
 - **Księga Alchemika na półce** — książki na półce w salonie (etykieta „Księga” z liczbą
   fiszek do powtórki) otwierają księgę wyglądającą jak na projekcie gracza
-  (`docs/ksiega-alchemika.jpg`): oprawa, złote narożniki, krawędzie kartek, ornamenty,
-  kałamarz i zakładka-wstążka są wycięte z tego obrazka i rozciągane wokół stron, a nagłówki,
-  karty, pismo odręczne (Kalam), karteczka z mosiężną pinezką i złota moneta „Dodaj nowy
-  klocek” odtwarzają projekt. Na szerokim ekranie księga leży otwarta na dwóch stronach, na
-  telefonie pokazuje jedną. U góry: znaczek z Pufkiem, data,
-  szukanie po całej księdze i seria dni. Zadania i terminy to te same plany co w kalendarzu
-  na kominku (odhaczone liczą się do poziomu jak dotąd); fiszki, notatki i projekty mają
-  własną część zapisu gry. Rozdziały:
+  (`docs/ksiega-alchemika-2.jpg`): ciemna skórzana oprawa ze złotymi narożnikami leży na
+  ciemnym biurku, nad stronami są banery z nocnym niebem (księżyc i słońce nad planem dnia,
+  gwiazdy i komety nad nauką), z boku malowane zakładki z nazwami rozdziałów (otwarta świeci
+  i wysuwa się spod pozostałych), a ramki, skórzane przyciski, pola wyboru, malowane ikonki,
+  kryształowa pinezka i panel „Dodaj nowy klocek” z kompasem są wycięte z tego samego obrazka;
+  napisy pisze gra (pismo odręczne to Kalam). Na szerokim ekranie księga leży otwarta na dwóch
+  stronach, zawsze w swoich proporcjach, na telefonie pokazuje jedną. U góry: znaczek
+  z Pufkiem, data, szukanie po całej księdze i seria dni. Zadania i terminy to te same plany
+  co w kalendarzu na kominku (odhaczone liczą się do poziomu jak dotąd); fiszki, notatki
+  i projekty mają własną część zapisu gry. Rozdziały:
   - **Dziś** — podsumowanie wszystkiego: zadania na dziś z paskiem postępu (i zaległe),
     szybkie dopisanie zadania, dzisiejsze spotkania i wydarzenia, sterta przypiętych notatek
     (kliknięcie przewraca wierzchnią karteczkę i pokazuje następną),
     talie fiszek z liczbą kart do powtórki i „Rozpocznij naukę”, najbliższe terminy z
-    odliczaniem, postęp projektów, notatnik i „Dodaj nowy klocek”.
+    odliczaniem, notatnik, „Dodaj nowy klocek” i postęp nauki: ciemna drewniana tablica
+    z drugiego obrazka gracza (`docs/ksiega-postep-nauki.png`), na której nad świecącym paskiem
+    pierwszego projektu stoi pięć run, a każda zapala się, gdy pasek dojdzie do strzałki pod
+    nią (przy 20, 40, 60, 80 i 100%); kolejne projekty mają pod nim krótsze paski.
   - **Fiszki** — talie i fiszki (pytanie/odpowiedź); nauka z odwracaną kartą i oceną „Nie
     pamiętam / Trudne / Pamiętam” (klawisze Spacja i 1–3). Powtórki wracają coraz rzadziej
     (1, 3, 8, 20… dni), zapomniane jeszcze tego samego dnia.
@@ -600,7 +605,10 @@ zepsute wpisy.
 ### Nowy rozdział Księgi Alchemika
 
 1. Dopisz zakładkę do `BOOK_TABS` w `src/features/book/bookContext.ts`, jej nazwę do
-   `pl.book.tabs` i kolor (`--tab`) w `BookDialog.module.css`.
+   `pl.book.tabs` i jej obrazek w `BookDialog.module.css`: zakładki są malowane razem
+   z nazwą (`tab-*.webp`), więc nowa potrzebuje swojego obrazka, a w CSS jego proporcji
+   (`--tab-ratio`) i miejsca na otwartej księdze (`--tab-x`, `--tab-y`, `--tab-w` w pikselach
+   obrazka księgi).
 2. Strona to komponent, który dostaje `ChapterProps` i zwraca `<Spread left={…} right={…} />`
    (`BookSpread.tsx`): na komputerze dwie strony obok siebie, na telefonie jedna pod drugą.
    Klocki stron (karty, przyciski, pola, paski postępu) są w `BookParts.tsx`, listy w
@@ -669,6 +677,10 @@ w `features/sound/mouseSqueaks.ts`) i dźwięki salonu (`src/assets/sounds/salon
 w `features/salon/spotSounds.ts`) — też wygenerowane kodem, bez nagrań.
 Malowane obrazki pokoi, domu i Pufka (`src/assets/rooms/`, `src/assets/house/`,
 `src/assets/pufek/` oraz ich źródła w `docs/`) — wygenerowane dla projektu w Gemini.
+Księga Alchemika (`src/assets/book/`) — z projektu gracza `docs/ksiega-alchemika-2.jpg`, też
+z Gemini; `art/v47/book_assets.py` wycina z niego pustą księgę, banery, zakładki, ramki,
+przyciski, pola wyboru i ikonki (jak — w `docs/grafiki-tla.md`). Tablica postępu nauki jest
+rysowana w CSS według drugiego obrazka gracza, `docs/ksiega-postep-nauki.png`.
 Okno skrzyni (`src/assets/sheet/`, `src/assets/chest/`) — wycięte z projektu gracza
 `docs/skrzynia-okno.jpg`, też z Gemini (skrypt: `art/v23/chest_window_assets.py`).
 Strażnicy krain (`src/assets/golem/`, `src/assets/guardians/`) — z makiety gracza w warstwach

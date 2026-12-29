@@ -27,37 +27,45 @@
   box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
+/* a little bronze frame (from the design), a dark tick in it when done */
 .check {
   display: grid;
   flex: none;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: max(24px, calc(50 * var(--k, 0.5px)));
+  height: max(24px, calc(50 * var(--k, 0.5px)));
   margin: 0;
-  border: 2px solid #c4ab87;
-  border-radius: 5px;
-  background: #fffdf8;
+  border: 0;
+  border-radius: 6px;
+  background: url('../../assets/book/checkbox.webp') center / 100% 100% no-repeat;
   cursor: pointer;
   appearance: none;
 }
 
 .check::after {
-  width: 12px;
-  height: 6.5px;
-  border-bottom: 2.6px solid #6b4a2b;
-  border-left: 2.6px solid #6b4a2b;
+  width: 46%;
+  height: 24%;
+  border-bottom: 2.8px solid #5a3519;
+  border-left: 2.8px solid #5a3519;
   content: '';
   transform: translate(0.5px, -1.5px) rotate(-45deg) scale(0);
   transition: transform 140ms ease-out;
 }
 
 .check:checked {
-  border-color: #b9955d;
-  background: #f2d59a;
+  background:
+    radial-gradient(circle, rgba(246, 205, 120, 0.75) 0 40%, transparent 62%),
+    url('../../assets/book/checkbox.webp') center / 100% 100% no-repeat;
 }
 
 .check:checked::after {
   transform: translate(0.5px, -1.5px) rotate(-45deg) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check::after {
+    transition: none;
+  }
 }
 
 .check:focus-visible {

@@ -367,6 +367,49 @@ wymiary w `BookDialog.module.css` liczą się z `--k`, czyli skali obrazka księ
 0.26 skrypt wycinał jeszcze pojedynczą karteczkę „Szybka notatka”, `note.webp`; od 0.27 jest
 w tym miejscu sterta karteczek, niżej.)
 
+Od wersji 0.47 oba obrazki księgi robi z nowego projektu `art/v47/book_assets.py` (niżej);
+skrypt z wersji 0.26 zostaje jako historia.
+
+## Księga Alchemika, drugi projekt (od wersji 0.47)
+
+Nowy wygląd księgi to drugi projekt gracza z Gemini, `docs/ksiega-alchemika-2.jpg`
+(2548 × 1536 px): ciemna skórzana księga ze złotymi narożnikami na biurku. Skrypt
+`art/v47/book_assets.py` wycina z niego wszystko, co gra rysuje obrazkami, a napisy
+(tytuły, zadania, notatki, etykiety przycisków) zdejmuje, bo pisze je gra:
+
+```
+python3 art/v47/book_assets.py
+```
+
+- **Pusta księga** (`book-spread.webp`, 2484 × 1521 px, prostokąt projektu od (25, 15)):
+  biurko zdjęte (sylwetka księgi z GrabCut), wstążki zakładek pod spodem zostają. Karty,
+  banery, zakładki i numery stron są zdjęte, a papier w ich miejscu odtworzony: gładki ton
+  wciągnięty z jasnego papieru dookoła (push-pull po piramidzie obrazów) i na nim ziarno
+  przeniesione z czystego kawałka strony. Kałamarz z piórem, ornamenty w rogach i gwiazdozbiory
+  zostają. Prawy bok pod zakładkami to lewy bok w lustrzanym odbiciu (oprawa, narożniki,
+  krawędzie kartek), bez luźnej kartki, która z lewej wystaje.
+- **Jedna strona** (`book-page.webp`, 1264 × 1521 px) na telefon: zewnętrzne połowy obu stron
+  sklejone w jedną; romby na bocznych liniach zdjęte, bo na telefonie boki się rozciągają.
+- **Banery** (`banner-plan.webp`, `banner-knowledge.webp`): bez tytułów — pas, w którym był
+  napis, wypełniony ciemnym niebem z okolicy liter, z szumem i drobnymi gwiazdkami.
+- **Zakładki** (`tab-today.webp` … `tab-progress.webp`): sześć malowanych zakładek z nazwami;
+  poświata otwartej przygaszona, bo otwartą podświetla gra.
+- **Części** (`tag.webp`, `button.webp`, `checkbox.webp`, `frame-thin.webp`,
+  `frame-gems.webp`, `card.webp`, `panel.webp`, `page-number.webp`) i **ikonki**
+  (`icon-*.webp`, `pin-crystal.webp`). Części leżące na papierze dostają miękką
+  przezroczystość z tego, jak bardzo różnią się od papieru pod nimi
+  (`alpha = (|I − P| − t0) / (t1 − t0)`, papier `P` wyuczony z okolicy), a ich kolory mają
+  papier odjęty; ramka spotkań ma za mały kontrast, więc dostaje zaokrąglony prostokąt.
+
+Gra kładzie te obrazki tak, jak leżały na projekcie: na szerokim ekranie `--k` w
+`BookDialog.module.css` to skala obrazka księgi (`min(100cqw / 2484, 100cqh / 1521)`), a strony,
+zakładki i numery stron mają w nim swoje miejsca w pikselach obrazka. Na telefonie jedna strona
+jest rozciągana jako 9-slice (cięcia 270 310 330 320). Ramki kart są 9-slice'ami w
+`BookParts.module.css` (`card.webp` 44 40 48 40, `frame-thin.webp` 46, `frame-gems.webp` 86 92
+z węższą ramką niż obrazek, żeby tekst zaczynał się obok narożników jak na projekcie,
+`tag.webp` 0 64 0 100, `button.webp` 24 34). Panel „Dodaj nowy klocek” ma przyciski w miejscach
+malowanych przycisków (w procentach obrazka, `TodayPage.module.css`).
+
 ## Sterta przypiętych notatek (od wersji 0.27)
 
 Na stronie „Dziś” przypięte notatki leżą jedna na drugiej, jak na przykładzie gracza z Gemini,
@@ -378,8 +421,9 @@ strony):
 python3 art/v27/note_pile.py docs/sterta-notatek.jpg src/assets/book
 ```
 
-- **Sterta** (`note-pile.webp`): trzy karteczki, puste, na przezroczystym tle. Pinezka (jest
-  rysowana w kodzie) przecinała górne brzegi kartek, więc pas pod nią jest odtworzony kolumna
+- **Sterta** (`note-pile.webp`): trzy karteczki, puste, na przezroczystym tle. Pinezka (w grze
+  osobno: do 0.46 rysowana w kodzie, od 0.47 kryształowa z drugiego projektu księgi) przecinała
+  górne brzegi kartek, więc pas pod nią jest odtworzony kolumna
   po kolumnie, płynnie od czystych kolumn z lewej do czystych z prawej (brzeg tylnej kartki
   odchodzi tam od brzegu wierzchniej, jak na rysunku). Napisy i ikonki są zamalowane tonem
   papieru wierzchniej kartki. Sterta to wszystko, czego nie da się osiągnąć od brzegu obrazka

@@ -1,4 +1,13 @@
-import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import crystalPinUrl from '../../assets/book/pin-crystal.webp';
 import { deckSummaries } from '../../domain/flashcards';
 import { pinnedNotes, sortedNotes, type Note, type NoteColor } from '../../domain/notes';
 import {
@@ -9,15 +18,15 @@ import {
   upcomingDates,
   type PlanItem,
 } from '../../domain/planner';
-import { projectProgress } from '../../domain/projects';
+import { projectProgress, type Project } from '../../domain/projects';
 import { formatCalendarDate, formatTimeRange } from '../../i18n/format';
 import { pl } from '../../i18n/pl';
 import { useGameActions, useGameState } from '../../state/react/gameContext';
 import { cx } from '../../ui/cx';
 import { LineIcon } from '../../ui/icons/LineIcon';
-import { BookButton, Card, Empty, PageHeading, ProgressBar } from './BookParts';
+import { BookButton, Card, Empty, PageHeading, PaintedIcon, ProgressBar } from './BookParts';
 import { BookIcon } from './BookIcon';
-import { PRIORITY_INK, PROJECT_FILL } from './bookColors';
+import { PRIORITY_INK } from './bookColors';
 import { useBook, type ChapterProps } from './bookContext';
 import { Spread } from './BookSpread';
 import { Countdown, DateLeaf } from './PlanBits';
@@ -38,6 +47,15 @@ const NOTE_EMOJI: Readonly<Record<NoteColor, string>> = {
   pink: '🌸',
   blue: '💧',
 };
+
+/** The picture before a note: the design's painted bulb for a yellow one, else its emoji. */
+function NoteMark({ color }: { readonly color: NoteColor }) {
+  return color === 'yellow' ? (
+    <PaintedIcon name="bulb" size={20} className={styles.bulb} />
+  ) : (
+    <span aria-hidden="true">{NOTE_EMOJI[color]}</span>
+  );
+}
 
 /**
  * The first page of the book, after the player's design: today's plan on the left (tasks,
@@ -71,7 +89,7 @@ export function TodayPage({ pageNumber }: ChapterProps) {
               <Notebook />
               <AddBlock />
             </div>
-            <Projects />
+            <LearningProgress />
           </div>
         </>
       }
@@ -100,7 +118,7 @@ function TodayTasks() {
 
   return (
     <Card
-      icon="clipboard"
+      frame="tag"
       title={pl.book.today.tasks}
       meta={tasks.length > 0 ? pl.book.today.tasksDone(done, tasks.length) : undefined}
     >
@@ -201,7 +219,7 @@ function TodayDates() {
   const planner = useGameState((state) => state.planner);
   const dates = useMemo(() => datesOn(planner, today), [planner, today]);
   return (
-    <Card icon="calendar" title={pl.book.today.dates}>
+    <Card frame="thin" icon="hourglass" title={pl.book.today.dates}>
       {dates.length === 0 ? (
         <Empty>{pl.book.today.noDates}</Empty>
       ) : (
@@ -234,49 +252,8 @@ function TodayDates() {
   );
 }
 
-/** A brass drawing pin, holding the quick note to the page. */
-function BrassPin({ className }: { readonly className?: string }) {
-  const id = useId();
-  return (
-    <svg className={className} viewBox="0 0 48 56" aria-hidden="true">
-      <defs>
-        <radialGradient id={`${id}-head`} cx="38%" cy="32%" r="70%">
-          <stop offset="0" stopColor="#fff1c2" />
-          <stop offset="0.35" stopColor="#e9b65a" />
-          <stop offset="0.8" stopColor="#b47a2a" />
-          <stop offset="1" stopColor="#8a5a1d" />
-        </radialGradient>
-        <linearGradient id={`${id}-body`} x1="0" x2="1">
-          <stop offset="0" stopColor="#a86f24" />
-          <stop offset="0.45" stopColor="#f0c873" />
-          <stop offset="1" stopColor="#9c6620" />
-        </linearGradient>
-      </defs>
-      <path d="M22 34 15 52" stroke="#8d8f96" strokeWidth="3" strokeLinecap="round" />
-      <path d="M22.5 34.5 16.5 50" stroke="#e6e8ec" strokeWidth="1" strokeLinecap="round" />
-      <path
-        d="M18 22h14l-2 12q-5 3.2-10 0z"
-        fill={`url(#${id}-body)`}
-        stroke="#6e4512"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      />
-      <ellipse cx="25" cy="34" rx="8.4" ry="3" fill="#c48a36" stroke="#6e4512" strokeWidth="1.3" />
-      <circle
-        cx="25"
-        cy="15"
-        r="11.5"
-        fill={`url(#${id}-head)`}
-        stroke="#6e4512"
-        strokeWidth="1.5"
-      />
-      <ellipse cx="21" cy="10.5" rx="4" ry="2.6" fill="#fff6d8" opacity="0.75" />
-    </svg>
-  );
-}
-
 /**
- * The pinned notes as a pile of sheets under a brass pin, the one pinned last on top (after the
+ * The pinned notes as a pile of sheets under a crystal pin, the one pinned last on top (after the
  * player's example). A click on the pile flips the top sheet up over the pin to the bottom of
  * the pile and shows the next one; with a single pinned note the click opens it among the notes.
  * The pile is as tall as its tallest sheet, so it does not jump while the player clicks through.
@@ -363,7 +340,13 @@ function QuickNotes() {
           <PileSheet note={leaving.note} position={leaving.position} count={pile.length} openable />
         </div>
       )}
-      <BrassPin className={styles.pushpin} />
+      <img
+        src={crystalPinUrl}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className={styles.pushpin}
+      />
       <p className="sr-only" aria-live="polite">
         {announced}
       </p>
@@ -374,7 +357,7 @@ function QuickNotes() {
 function PileHeading({ children }: { readonly children?: ReactNode }) {
   return (
     <h4 className={styles.sheetTitle}>
-      <BookIcon name="pin" size={22} />
+      <PaintedIcon name="pin" size={24} />
       <span className={styles.sheetTitleText}>{pl.book.today.quickNote}</span>
       {children}
     </h4>
@@ -424,8 +407,7 @@ function PileSheet({
         )}
       </PileHeading>
       <p className={styles.sheetText}>
-        <span aria-hidden="true">{NOTE_EMOJI[note.color]} </span>
-        {note.text}
+        <NoteMark color={note.color} /> {note.text}
       </p>
       {count > 1 && (
         <span className={styles.sheetCount} aria-hidden="true">
@@ -443,51 +425,49 @@ function Decks() {
   const due = decks.reduce((sum, deck) => sum + deck.due, 0);
   const shown = [...decks].sort((a, b) => b.due - a.due).slice(0, SHOWN_DECKS);
   return (
-    <div className={styles.deckStack}>
-      <Card icon="cards" title={pl.book.today.decks} className={styles.deckCard}>
-        {decks.length === 0 ? (
-          <Empty>{pl.book.today.noDecks}</Empty>
-        ) : (
-          <>
-            <p className={styles.due}>
-              <span aria-hidden="true">📚</span>
-              {pl.book.today.due(due)}
-            </p>
-            <ul className={styles.bullets}>
-              {shown.map(({ deck, due: deckDue }) => (
-                <li key={deck.id}>
-                  <button
-                    type="button"
-                    className={styles.bulletButton}
-                    onClick={() => go('flashcards', { kind: 'open', id: deck.id })}
-                  >
-                    {pl.book.today.deckDue(deck.name, deckDue)}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {decks.length > SHOWN_DECKS && (
-              <p className={styles.more}>{pl.book.today.more(decks.length - SHOWN_DECKS)}</p>
-            )}
-          </>
-        )}
-        <div className={styles.buttons}>
-          {decks.length > 0 && (
-            <BookButton
-              variant="gold"
-              icon="play"
-              disabled={due === 0}
-              onClick={() => go('flashcards', { kind: 'review', deckId: null })}
-            >
-              {pl.book.today.start}
-            </BookButton>
+    <Card frame="gems" icon="cards" title={pl.book.today.decks}>
+      {decks.length === 0 ? (
+        <Empty>{pl.book.today.noDecks}</Empty>
+      ) : (
+        <>
+          <p className={styles.due}>
+            <span aria-hidden="true">📚</span>
+            {pl.book.today.due(due)}
+          </p>
+          <ul className={styles.bullets}>
+            {shown.map(({ deck, due: deckDue }) => (
+              <li key={deck.id}>
+                <button
+                  type="button"
+                  className={styles.bulletButton}
+                  onClick={() => go('flashcards', { kind: 'open', id: deck.id })}
+                >
+                  {pl.book.today.deckDue(deck.name, deckDue)}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {decks.length > SHOWN_DECKS && (
+            <p className={styles.more}>{pl.book.today.more(decks.length - SHOWN_DECKS)}</p>
           )}
-          <BookButton icon="plus" onClick={() => go('flashcards', { kind: 'add' })}>
-            {pl.book.today.newDeck}
+        </>
+      )}
+      <div className={styles.buttons}>
+        {decks.length > 0 && (
+          <BookButton
+            variant="gold"
+            icon="play"
+            disabled={due === 0}
+            onClick={() => go('flashcards', { kind: 'review', deckId: null })}
+          >
+            {pl.book.today.start}
           </BookButton>
-        </div>
-      </Card>
-    </div>
+        )}
+        <BookButton icon="plus" onClick={() => go('flashcards', { kind: 'add' })}>
+          {pl.book.today.newDeck}
+        </BookButton>
+      </div>
+    </Card>
   );
 }
 
@@ -496,7 +476,7 @@ function Upcoming() {
   const planner = useGameState((state) => state.planner);
   const upcoming = useMemo(() => upcomingDates(planner, today, SHOWN_DATES), [planner, today]);
   return (
-    <Card icon="flag" title={pl.book.today.upcoming}>
+    <Card frame="thin" icon="flag" title={pl.book.today.upcoming}>
       {upcoming.length === 0 ? (
         <Empty>{pl.book.today.noUpcoming}</Empty>
       ) : (
@@ -527,50 +507,135 @@ function Upcoming() {
   );
 }
 
-function Projects() {
+/**
+ * Five runes over the bar of learning progress, each lit once the bar has filled up to the arrow
+ * under it (as on the player's picture: the first five of the old runic alphabet).
+ */
+const RUNES: readonly { readonly at: number; readonly path: string }[] = [
+  { at: 0.2, path: 'M9.5 5v14M9.5 9.6 15.2 5.4M9.5 14.2l5.7-4.2' },
+  { at: 0.4, path: 'M8.5 19V5l7 4.6V19' },
+  { at: 0.6, path: 'M9 5v14M9 8.4l6 3.6-6 3.6' },
+  { at: 0.8, path: 'M9.5 5v14M9.5 5.2l6 4M9.5 10.2l6 4' },
+  { at: 1, path: 'M9 19V5l6 3.4-6 3.4 6 7.2' },
+];
+
+/** Where faint marks are engraved: halfway from each rune to the next. */
+const ENGRAVINGS = RUNES.slice(1).map((rune, index) => (rune.at + (RUNES[index]?.at ?? 0)) / 2);
+
+/**
+ * How far the learning has come, on a panel of dark wood after the player's picture: the first
+ * project's bar with its runes, the next ones in short bars under it. A click on a bar opens the
+ * project in the chapter of progress.
+ */
+function LearningProgress() {
   const { go } = useBook();
   const projects = useGameState((state) => state.book.projects);
-  const shown = projects.slice(0, SHOWN_PROJECTS);
+  const titleId = useId();
+  const [first, ...more] = projects.slice(0, SHOWN_PROJECTS);
   return (
-    <Card icon="progress" title={pl.book.today.projects}>
-      {shown.length === 0 ? (
+    <section className={styles.runePanel} aria-labelledby={titleId}>
+      <div className={styles.runeHead}>
+        <PaintedIcon name="progress" size={26} />
+        <h4 id={titleId} className={styles.runeTitle}>
+          {pl.book.today.projects}
+        </h4>
+      </div>
+      <svg className={styles.runeSeal} viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M20 3 35 11.5v17L20 37 5 28.5v-17z" />
+        <path d="M20 10 29 15v10l-9 5-9-5V15z" />
+        <path d="M17 16.5h6l-3 7z" />
+      </svg>
+      {first ? (
         <>
-          <Empty>{pl.book.today.noProjects}</Empty>
-          <div className={styles.buttons}>
-            <BookButton icon="plus" onClick={() => go('progress', { kind: 'add' })}>
-              {pl.book.today.newProject}
-            </BookButton>
-          </div>
+          <ProjectBar
+            project={first}
+            onOpen={() => go('progress', { kind: 'open', id: first.id })}
+          />
+          {more.length > 0 && (
+            <ul className={styles.moreProjects}>
+              {more.map((project) => (
+                <li key={project.id}>
+                  <ProjectBar
+                    project={project}
+                    small
+                    onOpen={() => go('progress', { kind: 'open', id: project.id })}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       ) : (
-        <ul className={styles.projects}>
-          {shown.map((project) => {
-            const progress = projectProgress(project);
-            return (
-              <li key={project.id}>
-                <button
-                  type="button"
-                  className={styles.project}
-                  onClick={() => go('progress', { kind: 'open', id: project.id })}
-                >
-                  <span className={styles.projectHead}>
-                    <span className={styles.projectName}>{project.name}</span>
-                    <span className={lists.meta}>
-                      {pl.book.progress.percent(progress.done, progress.total)}
-                    </span>
-                  </span>
-                  <ProgressBar
-                    value={progress.ratio}
-                    label={pl.book.progress.progressLabel(project.name)}
-                    color={PROJECT_FILL[project.color]}
-                  />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <div className={styles.runeEmpty}>
+          <p className={styles.runeHint}>{pl.book.today.noProjects}</p>
+          <BookButton small icon="plus" onClick={() => go('progress', { kind: 'add' })}>
+            {pl.book.today.newProject}
+          </BookButton>
+        </div>
       )}
-    </Card>
+    </section>
+  );
+}
+
+/** A project's name, its glowing bar (with the runes over the first one's) and how much is done. */
+function ProjectBar({
+  project,
+  small = false,
+  onOpen,
+}: {
+  readonly project: Project;
+  readonly small?: boolean;
+  readonly onOpen: () => void;
+}) {
+  const progress = projectProgress(project);
+  const percent = pl.book.progress.percent(progress.done, progress.total);
+  const lit = RUNES.filter((rune) => progress.ratio >= rune.at - 1e-9).length;
+  return (
+    <button
+      type="button"
+      className={cx(styles.runeRow, small && styles.runeRowSmall)}
+      aria-label={`${pl.book.progress.openProject(project.name)}, ${percent}`}
+      onClick={onOpen}
+    >
+      <span className={styles.runeName}>{project.name}</span>
+      <span
+        className={styles.runeMeter}
+        style={{ '--fill': progress.ratio, '--lit': lit } as CSSProperties}
+      >
+        <span className={styles.runeGroove}>
+          <span className={styles.runeInner}>
+            <span className={styles.runeFill} />
+          </span>
+        </span>
+        {!small && (
+          <span className={styles.runes} aria-hidden="true">
+            <span className={styles.runeLine} />
+            {ENGRAVINGS.map((at) => (
+              <svg
+                key={at}
+                className={styles.engraving}
+                style={{ '--at': at } as CSSProperties}
+                viewBox="0 0 16 28"
+              >
+                <path d="M8 2.5v8M8 6.5 4.5 2.5M8 6.5l3.5-4M8 17.5v8M8 21.5l-3.5 4M8 21.5l3.5 4" />
+              </svg>
+            ))}
+            {RUNES.map((rune, index) => (
+              <span
+                key={rune.at}
+                className={cx(styles.rune, index < lit && styles.runeLit)}
+                style={{ '--at': rune.at } as CSSProperties}
+              >
+                <svg viewBox="0 0 24 24">
+                  <path d={rune.path} />
+                </svg>
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
+      <span className={styles.runePercent}>{percent}</span>
+    </button>
   );
 }
 
@@ -583,7 +648,7 @@ function Notebook() {
     <Card
       icon="notebook"
       title={pl.book.today.notebook}
-      meta={<BookIcon name="quill" size={30} className={styles.quill} />}
+      meta={<PaintedIcon name="quill" size={34} className={styles.quill} />}
       className={styles.notebook}
     >
       <ul className={styles.lined}>
@@ -594,7 +659,7 @@ function Notebook() {
               className={styles.noteLine}
               onClick={() => go('notes', { kind: 'show', id: note.id })}
             >
-              <span aria-hidden="true">{NOTE_EMOJI[note.color]}</span>
+              <NoteMark color={note.color} />
               <span className={styles.noteText}>{note.text.split('\n')[0]}</span>
             </button>
           </li>
@@ -614,53 +679,53 @@ function Notebook() {
   );
 }
 
+/**
+ * "Add a new block": the design's panel of night sky with a compass; the four kinds of block on
+ * its four painted buttons.
+ */
 function AddBlock() {
   const { go } = useBook();
   const titleId = useId();
   const blocks = pl.book.today.blocks;
   return (
     <section className={styles.addBlock} aria-labelledby={titleId}>
-      <span className={styles.coin} aria-hidden="true">
-        <LineIcon name="plus" size={30} />
-      </span>
       <h4 id={titleId} className={styles.addTitle}>
         {pl.book.today.addBlock}
       </h4>
       <p className={styles.addHint}>{pl.book.today.addBlockHint}</p>
-      <div className={styles.addChips}>
-        <button
-          type="button"
-          className={styles.addChip}
-          onClick={() => go('flashcards', { kind: 'add', card: true })}
-        >
-          <BookIcon name="cards" size={18} />
-          {blocks.card}
-        </button>
-        <button
-          type="button"
-          className={styles.addChip}
-          onClick={() => go('tasks', { kind: 'add' })}
-        >
-          <LineIcon name="check" size={16} />
-          {blocks.task}
-        </button>
-        <button
-          type="button"
-          className={styles.addChip}
-          onClick={() => go('dates', { kind: 'add', dateKind: 'meeting' })}
-        >
-          <BookIcon name="calendar" size={18} />
-          {blocks.meeting}
-        </button>
-        <button
-          type="button"
-          className={styles.addChip}
-          onClick={() => go('notes', { kind: 'add' })}
-        >
-          <BookIcon name="pencil" size={18} />
-          {blocks.note}
-        </button>
-      </div>
+      <span className={styles.compassGlow} aria-hidden="true" />
+      <button
+        type="button"
+        className={cx(styles.addChip, styles.chipCard)}
+        onClick={() => go('flashcards', { kind: 'add', card: true })}
+      >
+        <BookIcon name="cards" size={17} />
+        {blocks.card}
+      </button>
+      <button
+        type="button"
+        className={cx(styles.addChip, styles.chipTask)}
+        onClick={() => go('tasks', { kind: 'add' })}
+      >
+        <LineIcon name="check" size={15} />
+        {blocks.task}
+      </button>
+      <button
+        type="button"
+        className={cx(styles.addChip, styles.chipMeeting)}
+        onClick={() => go('dates', { kind: 'add', dateKind: 'meeting' })}
+      >
+        <BookIcon name="calendar" size={17} />
+        {blocks.meeting}
+      </button>
+      <button
+        type="button"
+        className={cx(styles.addChip, styles.chipNote)}
+        onClick={() => go('notes', { kind: 'add' })}
+      >
+        <BookIcon name="pencil" size={17} />
+        {blocks.note}
+      </button>
     </section>
   );
 }
