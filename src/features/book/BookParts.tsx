@@ -13,6 +13,8 @@ import { pl } from '../../i18n/pl';
 import { cx } from '../../ui/cx';
 import { usePrefersReducedMotion } from '../../ui/hooks/usePrefersReducedMotion';
 import { LineIcon, type LineIconName } from '../../ui/icons/LineIcon';
+import chestUrl from '../../assets/book/chest-cards.webp';
+import hourglassUrl from '../../assets/book/hourglass.webp';
 import iconBulb from '../../assets/book/icon-bulb.webp';
 import iconCards from '../../assets/book/icon-cards.webp';
 import iconChart from '../../assets/book/icon-chart.webp';
@@ -20,14 +22,16 @@ import iconHourglass from '../../assets/book/icon-hourglass.webp';
 import iconNotepad from '../../assets/book/icon-notepad.webp';
 import iconPin from '../../assets/book/icon-pin.webp';
 import iconQuill from '../../assets/book/icon-quill.webp';
+import notebookUrl from '../../assets/book/notebook-quill.webp';
 import type { BookRequest } from './bookContext';
 import { BookIcon, type BookIconName } from './BookIcon';
 import styles from './BookParts.module.css';
 
 /*
- * The pieces the pages of the alchemist's book are made of: banners, framed cards, leather
- * buttons, progress bars and form fields, in ink on parchment (after the player's design: the
- * frames, buttons and little pictures are pieces of it, see art/v47).
+ * The pieces the pages of the alchemist's book are made of: banners, cards, leather buttons,
+ * progress bars and form fields, in ink on parchment. The banners, buttons and little pictures
+ * are pieces of the player's second design (art/v47), the sheets of parchment and the things
+ * lying on them of the third (art/v48).
  */
 
 /** A page's heading in engraved capitals, written in the page's banner of night sky. */
@@ -35,6 +39,12 @@ export function PageHeading({ title, sub }: { readonly title: string; readonly s
   return (
     <header className={styles.pageHeading}>
       <div className={styles.banner}>
+        {/* the sky's lights: the moon and the sun brighten under the pointer (the left page's
+            banner), shooting stars cross the sky now and then (the right one's) */}
+        <span className={styles.moon} aria-hidden="true" />
+        <span className={styles.sun} aria-hidden="true" />
+        <span className={styles.shootingStar} aria-hidden="true" />
+        <span className={cx(styles.shootingStar, styles.starOnHover)} aria-hidden="true" />
         {/* a long title is written smaller, to stay between the pictures at the banner's ends */}
         <h3 className={styles.pageTitle} style={{ '--letters': title.length } as CSSProperties}>
           {title}
@@ -85,24 +95,35 @@ export function PaintedIcon({
 }
 
 /**
- * How a card is set on the page (as on the design): a sheet of torn-edged paper, a light card
- * with a thin border, a gold frame with gems in its corners, or only its title on a leather
- * tag (with what is under it straight on the page).
+ * How a card is set on the page (after the player's third design): a light sheet with torn
+ * edges, two such sheets one on the other, or the big sheet held by bronze brackets and sealed
+ * with wax (today's tasks).
  */
-export type CardFrame = 'paper' | 'thin' | 'gems' | 'tag';
+export type CardFrame = 'torn' | 'double' | 'sealed';
 
 const FRAMES: Readonly<Record<CardFrame, string | undefined>> = {
-  paper: styles.paper,
-  thin: styles.thin,
-  gems: styles.gems,
-  tag: styles.tagged,
+  torn: styles.torn,
+  double: styles.double,
+  sealed: styles.sealed,
 };
+
+/** Little things lying on a card, from the same design (they react to the pointer). */
+const DECOR = {
+  chest: { src: chestUrl, className: styles.chest, card: styles.withChest },
+  hourglass: { src: hourglassUrl, className: styles.hourglass, card: styles.withHourglass },
+  notebook: { src: notebookUrl, className: styles.notebookArt, card: styles.withNotebook },
+} as const;
+
+export type CardDecor = keyof typeof DECOR;
 
 interface CardProps {
   /** A painted picture where the design has one, else a drawn one; none on a tag. */
   readonly icon?: BookIconName | PaintedIconName;
   readonly title: string;
   readonly frame?: CardFrame;
+  /** The title on a leather tag (with a rune medallion) instead of in plain capitals. */
+  readonly tag?: boolean;
+  readonly decor?: CardDecor;
   /** Next to the title on the right, e.g. "2/4 ukończone". */
   readonly meta?: ReactNode;
   readonly className?: string;
@@ -110,19 +131,36 @@ interface CardProps {
 }
 
 /** A card on the page, with a small picture and a title in capitals. */
-export function Card({ icon, title, frame = 'paper', meta, className, children }: CardProps) {
+export function Card({
+  icon,
+  title,
+  frame = 'torn',
+  tag = false,
+  decor,
+  meta,
+  className,
+  children,
+}: CardProps) {
   const titleId = useId();
   return (
-    <section className={cx(styles.card, FRAMES[frame], className)} aria-labelledby={titleId}>
+    <section
+      className={cx(styles.card, FRAMES[frame], decor && DECOR[decor].card, className)}
+      aria-labelledby={titleId}
+    >
+      {decor && (
+        <span className={cx(styles.decor, DECOR[decor].className)} aria-hidden="true">
+          <img src={DECOR[decor].src} alt="" draggable={false} />
+        </span>
+      )}
       <div className={styles.cardHead}>
-        {frame !== 'tag' &&
+        {!tag &&
           icon &&
           (isPainted(icon) ? (
             <PaintedIcon name={icon} size={30} className={styles.cardIcon} />
           ) : (
             <BookIcon name={icon} size={24} className={styles.cardIcon} />
           ))}
-        <h4 id={titleId} className={frame === 'tag' ? styles.tag : styles.cardTitle}>
+        <h4 id={titleId} className={tag ? styles.tag : styles.cardTitle}>
           {title}
         </h4>
         {meta && <span className={styles.cardMeta}>{meta}</span>}

@@ -9,12 +9,221 @@
 
 /* the words between the pictures at the banner's ends, on the middle of the sky */
 .banner {
+  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
   aspect-ratio: var(--banner-ratio, 1046 / 196);
   padding: var(--banner-pad, 0 20% 0.8%);
   background: var(--banner) center / 100% 100% no-repeat;
+}
+
+/* the sun on the left page's banner: a soft glow round it always breathes a little; under the
+   pointer it brightens and its rays turn */
+.sun,
+.moon {
+  position: absolute;
+  z-index: 1;
+  display: var(--sun-and-moon, none);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.sun {
+  top: 50%;
+  left: 86.5%;
+  width: 11%;
+}
+
+.sun::before,
+.sun::after,
+.moon::before,
+.moon::after {
+  position: absolute;
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.sun::before {
+  inset: -22%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 240, 170, 0.9),
+    rgba(255, 196, 80, 0.38) 38%,
+    transparent 68%
+  );
+  opacity: 0.22;
+  transition:
+    opacity 450ms ease,
+    transform 450ms ease;
+  animation: breathe 3.8s ease-in-out infinite alternate;
+}
+
+.sun::after {
+  inset: -40%;
+  background: repeating-conic-gradient(rgba(255, 226, 140, 0.6) 0deg 5deg, transparent 5deg 30deg);
+  -webkit-mask: radial-gradient(circle, transparent 30%, #000 36%, #000 44%, transparent 66%);
+  mask: radial-gradient(circle, transparent 30%, #000 36%, #000 44%, transparent 66%);
+  opacity: 0;
+  transition: opacity 450ms ease;
+  animation: turn 16s linear infinite;
+}
+
+@media (hover: hover) {
+  .sun:hover::before {
+    opacity: 1;
+    transform: scale(1.3);
+    animation-play-state: paused;
+  }
+
+  .sun:hover::after {
+    opacity: 1;
+  }
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.12;
+  }
+
+  to {
+    opacity: 0.3;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* the moon: under the pointer a cold glow and a few stars twinkling round it */
+.moon {
+  top: 48%;
+  left: 12.4%;
+  width: 9%;
+}
+
+.moon::before {
+  inset: -24%;
+  background: radial-gradient(
+    circle,
+    rgba(226, 236, 255, 0.85),
+    rgba(170, 195, 255, 0.3) 40%,
+    transparent 68%
+  );
+  opacity: 0;
+  transition:
+    opacity 450ms ease,
+    transform 450ms ease;
+}
+
+.moon::after {
+  inset: -55%;
+  background:
+    radial-gradient(circle at 18% 30%, #fff 0 1.5%, transparent 3%),
+    radial-gradient(circle at 80% 22%, #fff 0 1.2%, transparent 2.6%),
+    radial-gradient(circle at 76% 78%, #fff 0 1.4%, transparent 2.8%),
+    radial-gradient(circle at 26% 82%, #fff 0 1%, transparent 2.2%);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+@media (hover: hover) {
+  .moon:hover::before {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+
+  .moon:hover::after {
+    animation: twinkle 1.1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.2;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* a shooting star over the right page's banner, in the sky beside the title: one now and then
+   on the right, more on the left while the pointer is on the banner */
+.shootingStar {
+  position: absolute;
+  top: 27%;
+  left: 93%;
+  z-index: 1;
+  display: var(--shooting-stars, none);
+  width: 11%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #fff, rgba(190, 215, 255, 0.55) 30%, transparent);
+  opacity: 0;
+  transform-origin: 0 50%;
+  pointer-events: none;
+  animation: shoot 11s 3s ease-out infinite;
+}
+
+.shootingStar::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px 2px rgba(200, 225, 255, 0.9);
+  content: '';
+  transform: translate(-50%, -50%);
+}
+
+.starOnHover {
+  top: 25%;
+  left: 21%;
+  animation: none;
+}
+
+@media (hover: hover) {
+  .banner:hover .starOnHover {
+    animation: shoot 1.9s 0.15s ease-out infinite;
+  }
+}
+
+@keyframes shoot {
+  0% {
+    opacity: 0;
+    transform: rotate(-12deg) translateX(0);
+  }
+
+  2% {
+    opacity: 1;
+  }
+
+  12% {
+    opacity: 0;
+    transform: rotate(-12deg) translateX(-120%);
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(-12deg) translateX(-120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sun::before,
+  .sun::after,
+  .shootingStar,
+  .banner:hover .starOnHover {
+    animation: none;
+  }
 }
 
 /* as large as on the design, smaller for a long title: about 0.7 of the size a letter */
@@ -79,43 +288,65 @@
 
 /* ----- cards ----- */
 
+/* (the sheets are pieces of the player's third design, stretched round what is on them as
+   9-slices; their edges follow the book's scale) */
 .card {
   position: relative;
   min-width: 0;
 }
 
-/* a sheet of paper laid on the page, its edges torn (the frames are pieces of the design,
-   stretched round what is in them as 9-slices; their edges follow the book's scale) */
-.paper {
-  padding: 2px 4px 4px;
+/* a light sheet with torn edges */
+.torn {
+  padding: 0 4px 2px;
   border: solid transparent;
-  border-width: calc(44 * var(--k)) calc(40 * var(--k)) calc(48 * var(--k)) calc(40 * var(--k));
-  border-image: url('../../assets/book/card.webp') 44 40 48 40 fill stretch;
+  border-width: max(calc(40 * var(--k)), 14px);
+  border-image: url('../../assets/book/card-torn.webp') 40 fill stretch;
+  filter: drop-shadow(0 2px 3px rgba(80, 50, 20, 0.22));
 }
 
-/* a light card with a thin border and scrolls in its corners */
-.thin {
-  padding: 4px 6px 6px;
-  border: solid transparent;
-  border-width: calc(46 * var(--k));
-  border-image: url('../../assets/book/frame-thin.webp') 46 fill stretch;
-  filter: drop-shadow(0 2px 3px rgba(90, 60, 30, 0.2));
+/* two such sheets, the one underneath a little crooked */
+.double {
+  isolation: isolate;
+  padding: max(calc(40 * var(--k)), 14px);
+  padding-top: max(calc(36 * var(--k)), 13px);
+  filter: drop-shadow(0 2px 3px rgba(80, 50, 20, 0.22));
 }
 
-/* a gold frame with a gem in each corner (its corners reach in further than its edges: the
-   writing starts beside them, as on the design) */
-.gems {
-  padding: 0 6px 2px;
+.double::before,
+.double::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   border: solid transparent;
-  border-width: max(calc(44 * var(--k)), 16px) max(calc(46 * var(--k)), 16px);
-  border-image: url('../../assets/book/frame-gems.webp') 86 92 fill / max(calc(86 * var(--k)), 30px)
-    max(calc(92 * var(--k)), 32px) stretch;
-  filter: drop-shadow(0 3px 4px rgba(70, 45, 20, 0.28));
+  border-width: max(calc(40 * var(--k)), 14px);
+  border-image: url('../../assets/book/card-torn.webp') 40 fill stretch;
+  content: '';
 }
 
-/* no box: the title on a leather tag, the rest straight on the page */
-.tagged {
-  padding: 0 2px;
+.double::before {
+  filter: brightness(0.93) sepia(0.2);
+  transform: translate(-5px, 7px) rotate(-1.4deg);
+}
+
+/* the big sheet of today's tasks: bronze brackets in its corners, a bronze seal with crossed
+   keys at the top right and a red one at the bottom right (painted larger than the room they
+   take, so that the writing starts beside the brackets as on the design) */
+.sealed {
+  --s: calc(var(--k, 0.5px) * 0.8);
+
+  min-height: calc(430 * var(--s));
+  padding: 0 4px 2px;
+  border: solid transparent;
+  border-width: max(calc(52 * var(--s)), 14px) max(calc(66 * var(--s)), 16px)
+    max(calc(54 * var(--s)), 14px) max(calc(66 * var(--s)), 16px);
+  border-image: url('../../assets/book/card-sealed.webp') 205 250 195 85 fill / calc(205 * var(--s))
+    calc(250 * var(--s)) calc(195 * var(--s)) calc(85 * var(--s)) stretch;
+  filter: drop-shadow(0 3px 4px rgba(70, 45, 20, 0.25));
+}
+
+/* what is written at the top stays clear of the seal */
+.sealed > .cardHead {
+  padding-right: calc(185 * var(--s));
 }
 
 .cardHead {
@@ -140,7 +371,7 @@
 .cardTitle {
   /* takes the room beside the picture, its words wrapping there; what is next to it on the
      right goes under it when there is no room */
-  flex: 1 1 5em;
+  flex: 1 1 4em;
   min-width: 0;
   margin: 0;
   color: #2e1d12;
@@ -155,6 +386,153 @@
   font: 400 13px/1.2 var(--font-ui);
   text-align: right;
   white-space: nowrap;
+}
+
+/* ----- the little things lying on cards (from the third design) ----- */
+
+.decor {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  cursor: default;
+  filter: drop-shadow(1px 3px 3px rgba(60, 35, 10, 0.35));
+  transition:
+    transform 320ms cubic-bezier(0.3, 0.7, 0.3, 1),
+    filter 320ms ease;
+}
+
+.decor img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* a chest full of flashcards on the right of the card; it glows and lifts a little under the
+   pointer, a few sparks rise from it */
+.chest {
+  right: max(calc(-14 * var(--k)), -6px);
+  bottom: max(calc(-10 * var(--k)), -6px);
+  width: clamp(92px, calc(270 * var(--k)), 170px);
+}
+
+.chest::before,
+.chest::after {
+  position: absolute;
+  top: 18%;
+  left: 44%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6d0, rgba(255, 200, 90, 0.9) 45%, transparent 70%);
+  content: '';
+  opacity: 0;
+}
+
+.chest::after {
+  left: 62%;
+  width: 5px;
+  height: 5px;
+}
+
+/* on a narrow page the chest is smaller, in the top right corner */
+@container (max-width: 459px) {
+  .chest {
+    top: -10px;
+    right: 2px;
+    bottom: auto;
+    width: 74px;
+  }
+}
+
+@media (hover: hover) {
+  .chest:hover {
+    filter: drop-shadow(1px 3px 3px rgba(60, 35, 10, 0.35))
+      drop-shadow(0 0 10px rgba(255, 200, 90, 0.75));
+    transform: translateY(-3px) scale(1.03);
+  }
+
+  .chest:hover::before {
+    animation: spark 1.4s ease-out infinite;
+  }
+
+  .chest:hover::after {
+    animation: spark 1.4s 0.55s ease-out infinite;
+  }
+}
+
+@keyframes spark {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(6px, -46px) scale(1.2);
+  }
+}
+
+/* an hourglass leaning on the top right corner; under the pointer it turns over */
+.hourglass {
+  top: max(calc(-42 * var(--k)), -20px);
+  right: max(calc(-2 * var(--k)), -2px);
+  width: clamp(36px, calc(88 * var(--k)), 54px);
+}
+
+@media (hover: hover) {
+  .hourglass:hover {
+    transform: rotate(180deg);
+    transition-duration: 900ms;
+  }
+}
+
+/* a leather notebook with a quill, lying over the card's top right corner; it tilts */
+.notebookArt {
+  top: max(calc(-52 * var(--k)), -26px);
+  right: max(calc(-40 * var(--k)), -18px);
+  width: clamp(56px, calc(132 * var(--k)), 84px);
+}
+
+@media (hover: hover) {
+  .notebookArt:hover {
+    transform: rotate(-6deg) translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor {
+    transition: none;
+  }
+
+  .chest:hover::before,
+  .chest:hover::after {
+    animation: none;
+  }
+
+  .hourglass:hover {
+    transform: none;
+  }
+}
+
+/* room beside the title for what lies in the corner */
+.withHourglass > .cardHead {
+  padding-right: clamp(32px, calc(84 * var(--k)), 52px);
+}
+
+.withNotebook > .cardHead {
+  padding-right: clamp(36px, calc(90 * var(--k)), 56px);
+}
+
+@container (max-width: 459px) {
+  .withChest > .cardHead {
+    padding-right: 70px;
+  }
 }
 
 /* the leather tag a section's name is written on: a rune medallion, the name, a gemmed end */

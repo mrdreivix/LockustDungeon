@@ -118,7 +118,8 @@ function TodayTasks() {
 
   return (
     <Card
-      frame="tag"
+      frame="sealed"
+      tag
       title={pl.book.today.tasks}
       meta={tasks.length > 0 ? pl.book.today.tasksDone(done, tasks.length) : undefined}
     >
@@ -219,7 +220,7 @@ function TodayDates() {
   const planner = useGameState((state) => state.planner);
   const dates = useMemo(() => datesOn(planner, today), [planner, today]);
   return (
-    <Card frame="thin" icon="hourglass" title={pl.book.today.dates}>
+    <Card icon="calendar" decor="hourglass" title={pl.book.today.dates}>
       {dates.length === 0 ? (
         <Empty>{pl.book.today.noDates}</Empty>
       ) : (
@@ -253,8 +254,8 @@ function TodayDates() {
 }
 
 /**
- * The pinned notes as a pile of sheets under a crystal pin, the one pinned last on top (after the
- * player's example). A click on the pile flips the top sheet up over the pin to the bottom of
+ * The pinned notes as a pile of old, burnt-edged sheets under a crystal pin, the one pinned last
+ * on top (after the player's example and third design of the book). A click on the pile flips the top sheet up over the pin to the bottom of
  * the pile and shows the next one; with a single pinned note the click opens it among the notes.
  * The pile is as tall as its tallest sheet, so it does not jump while the player clicks through.
  */
@@ -425,7 +426,13 @@ function Decks() {
   const due = decks.reduce((sum, deck) => sum + deck.due, 0);
   const shown = [...decks].sort((a, b) => b.due - a.due).slice(0, SHOWN_DECKS);
   return (
-    <Card frame="gems" icon="cards" title={pl.book.today.decks}>
+    <Card
+      frame="double"
+      icon="cards"
+      decor="chest"
+      title={pl.book.today.decks}
+      className={styles.deckCard}
+    >
       {decks.length === 0 ? (
         <Empty>{pl.book.today.noDecks}</Empty>
       ) : (
@@ -476,7 +483,7 @@ function Upcoming() {
   const planner = useGameState((state) => state.planner);
   const upcoming = useMemo(() => upcomingDates(planner, today, SHOWN_DATES), [planner, today]);
   return (
-    <Card frame="thin" icon="flag" title={pl.book.today.upcoming}>
+    <Card icon="flag" title={pl.book.today.upcoming}>
       {upcoming.length === 0 ? (
         <Empty>{pl.book.today.noUpcoming}</Empty>
       ) : (
@@ -647,8 +654,8 @@ function Notebook() {
   return (
     <Card
       icon="notebook"
+      decor="notebook"
       title={pl.book.today.notebook}
-      meta={<PaintedIcon name="quill" size={34} className={styles.quill} />}
       className={styles.notebook}
     >
       <ul className={styles.lined}>

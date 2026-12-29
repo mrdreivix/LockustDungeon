@@ -1,0 +1,200 @@
+/* Lamplight over the alchemist's book (BookLight.tsx). Over the pages, under nothing that is
+   clicked: it takes no pointer. */
+
+.light {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* the lamp hangs above the middle of the book: its warm light, brightest near the top */
+.glow {
+  position: absolute;
+  inset: -6% -4% -4%;
+  background: radial-gradient(
+    58% 56% at 50% 24%,
+    rgba(255, 206, 128, 0.27),
+    rgba(255, 190, 110, 0.09) 48%,
+    transparent 74%
+  );
+  animation:
+    flicker 4.3s infinite,
+    sway 11s ease-in-out infinite alternate;
+}
+
+/* the corners further from the lamp, in shadow */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(80% 85% at 50% 34%, transparent 58%, rgba(28, 14, 4, 0.2) 100%);
+  animation: flicker-shade 4.3s infinite;
+}
+
+/* the flame breathes unevenly */
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+
+  8% {
+    opacity: 0.68;
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  30% {
+    opacity: 0.82;
+  }
+
+  46% {
+    opacity: 0.97;
+  }
+
+  51% {
+    opacity: 0.62;
+  }
+
+  57% {
+    opacity: 1;
+  }
+
+  75% {
+    opacity: 0.88;
+  }
+
+  88% {
+    opacity: 0.96;
+  }
+}
+
+@keyframes flicker-shade {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  12% {
+    opacity: 0.8;
+  }
+
+  51% {
+    opacity: 1;
+  }
+
+  57% {
+    opacity: 0.82;
+  }
+}
+
+/* and the lamp sways a little on its chain */
+@keyframes sway {
+  from {
+    transform: translate(-2.5%, 0);
+  }
+
+  to {
+    transform: translate(2.5%, 1%);
+  }
+}
+
+/* a gem, the gold or the inkwell catching the light: a four-pointed star that flashes and is
+   gone, each in its own time (on the open book only: its places are in the picture's px) */
+.glint {
+  position: absolute;
+  top: calc(var(--y) * var(--k));
+  left: calc(var(--x) * var(--k));
+  width: calc(var(--size) * clamp(26px, calc(80 * var(--k)), 52px));
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle, #fff 0 5%, rgba(255, 246, 214, 0.85) 9%, transparent 24%),
+    radial-gradient(50% 5% at 50% 50%, rgba(255, 252, 235, 0.95), transparent),
+    radial-gradient(5% 50% at 50% 50%, rgba(255, 252, 235, 0.95), transparent);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.2);
+  animation: glint var(--d) var(--delay) ease-in-out infinite;
+}
+
+@keyframes glint {
+  0%,
+  82%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2) rotate(0deg);
+  }
+
+  89% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(40deg);
+  }
+
+  96% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35) rotate(80deg);
+  }
+}
+
+@media (max-width: 859px) {
+  .glint {
+    display: none;
+  }
+}
+
+/* specks of dust drifting up through the light */
+.mote {
+  position: absolute;
+  top: var(--my);
+  left: var(--mx);
+  width: var(--ms);
+  height: var(--ms);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 242, 205, 0.95), rgba(255, 222, 150, 0) 70%);
+  opacity: 0;
+  animation: drift var(--md) var(--mdelay) linear infinite;
+}
+
+@keyframes drift {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+
+  18%,
+  80% {
+    opacity: var(--mo);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--mdx), var(--mdy));
+  }
+}
+
+/* the light on the desk round the book */
+.desk {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(55% 60% at 50% 40%, rgba(255, 178, 92, 0.14), transparent 72%);
+  pointer-events: none;
+  animation: flicker 4.3s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .shade,
+  .desk {
+    animation: none;
+  }
+
+  .glint,
+  .mote {
+    display: none;
+  }
+}

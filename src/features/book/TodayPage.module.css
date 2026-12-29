@@ -25,7 +25,8 @@
 }
 
 .barSpace {
-  margin: -2px 0 8px;
+  /* on the sealed sheet, clear of the seal */
+  margin: -2px calc(185 * var(--s, 0px)) 8px 0;
 }
 
 .buttons {
@@ -149,21 +150,23 @@
 /* ----- the pinned notes: a pile of sheets under a brass pin (after the player's example) ----- */
 
 .pile {
+  --ps: max(var(--k, 0.5px), 0.42px);
+
   position: relative;
   isolation: isolate;
   display: grid;
   min-height: 202px;
 }
 
-/* the sheets, stretched around the notes as a 9-slice (2 px of the picture to 1 px) */
+/* the sheets (from the third design), stretched round the notes as a 9-slice */
 .pile::before,
 .leaving::before {
   position: absolute;
   inset: 0;
   border-style: solid;
   border-color: transparent;
-  border-width: 28px 67px 52.5px 18.5px;
-  border-image: url('../../assets/book/note-pile.webp') 56 134 105 37 fill stretch;
+  border-width: calc(62 * var(--ps)) calc(80 * var(--ps)) calc(52 * var(--ps)) calc(64 * var(--ps));
+  border-image: url('../../assets/book/pile-parchment.webp') 62 80 52 64 fill stretch;
   content: '';
 }
 
@@ -203,7 +206,7 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  padding: 36px 36px 30px 23px;
+  padding: calc(70 * var(--ps)) calc(70 * var(--ps)) calc(52 * var(--ps)) calc(56 * var(--ps));
 }
 
 /* …but for the pencil and the button that pins a first note */
@@ -285,7 +288,7 @@
   inset: 0;
   z-index: 4;
   display: grid;
-  transform-origin: 50% 16px;
+  transform-origin: 50% calc(40 * var(--ps));
   backface-visibility: hidden;
   pointer-events: none;
   animation: flip-over 480ms both;
@@ -293,7 +296,7 @@
 
 .leaving::before {
   z-index: 0;
-  border-image-source: url('../../assets/book/note-top.webp');
+  border-image-source: url('../../assets/book/pile-parchment-top.webp');
   filter: drop-shadow(1px 5px 6px rgba(60, 35, 10, 0.24));
 }
 
@@ -331,7 +334,7 @@
 /* the crystal pin holding the pile to the page (from the design) */
 .pushpin {
   position: absolute;
-  top: -26px;
+  top: calc(30 * var(--ps) - 34px);
   left: calc(50% - 14px);
   z-index: 6;
   width: 34px;
@@ -354,6 +357,19 @@
 }
 
 /* ----- flashcard decks ----- */
+
+/* the decks' sheets: room on their right for the chest */
+.deckCard.deckCard {
+  min-height: clamp(120px, calc(330 * var(--k)), 190px);
+  padding-right: clamp(88px, calc(250 * var(--k)), 150px);
+}
+
+@container (max-width: 459px) {
+  .deckCard.deckCard {
+    min-height: 0;
+    padding-right: max(calc(40 * var(--k)), 14px);
+  }
+}
 
 .due {
   display: flex;
@@ -889,10 +905,6 @@
 .notebook {
   display: flex;
   flex-direction: column;
-}
-
-.quill {
-  margin: -6px -4px -8px 0;
 }
 
 .lined {

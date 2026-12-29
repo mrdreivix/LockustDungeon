@@ -410,6 +410,41 @@ z węższą ramką niż obrazek, żeby tekst zaczynał się obok narożników ja
 `tag.webp` 0 64 0 100, `button.webp` 24 34). Panel „Dodaj nowy klocek” ma przyciski w miejscach
 malowanych przycisków (w procentach obrazka, `TodayPage.module.css`).
 
+## Kartki i drobiazgi z trzeciego projektu księgi (od wersji 0.48)
+
+Trzeci projekt gracza z Gemini, `docs/ksiega-alchemika-3.jpg` (2548 × 1536 px), ma te same
+strony, ale karty są w nim kartkami pergaminu, a na kartkach leżą drobiazgi. Skrypt
+`art/v48/book_concept3_assets.py` wycina je do `src/assets/book`:
+
+```
+python3 art/v48/book_concept3_assets.py
+```
+
+- **Kartka z pieczęciami** (`card-sealed.webp`): duża kartka zadań na dziś z brązowymi
+  okuciami w rogach, pieczęcią z kluczami i czerwoną pieczęcią na sznurkach.
+- **Kartka o postrzępionych brzegach** (`card-torn.webp`): kartka spotkań, wzór wszystkich
+  pozostałych kart (dwie takie kartki jedna na drugiej to talie fiszek).
+- **Sterta notatek** (`pile-parchment.webp`) i **jej wierzchnia kartka** (`pile-parchment-top.webp`,
+  na tym samym płótnie): stare, przypalone kartki szybkiej notatki.
+- **Drobiazgi**: `chest-cards.webp` (skrzynka z fiszkami), `hourglass.webp`,
+  `notebook-quill.webp` (notes i pióro).
+
+Napisy, ikonki i rysunki z kartek są zdjęte: papier wciągnięty z czystego papieru dookoła
+(push-pull), z ziarnem przeniesionym z czystego kawałka kartki zadań. Brzeg kartki to
+najciemniejsza linia w pasie wokół zaokrąglonego prostokąta (programowanie dynamiczne: ścieżka
+o najmniejszej jasności, przesuwająca się najwyżej o 1 px na krok); tam, gdzie na brzegu leżało
+coś innego (klepsydra, sztylet sterty), najpierw przesuwa się na to miejsce kawałek brzegu obok.
+Wierzchnia kartka sterty ma obrys wyznaczony ręcznie i dociągnięty do jej przypalonej krawędzi.
+Drobiazgi tnie GrabCut w obrysach narysowanych wokół nich, z miękką krawędzią tam, gdzie
+różnią się od papieru pod spodem.
+
+Gra rozciąga kartki jako 9-slice (`BookParts.module.css`: `card-torn.webp` 40,
+`card-sealed.webp` 205 250 195 85 — pieczęcie mieszczą się w rogach, a malowane są szerzej
+niż miejsce, które zajmują, żeby tekst zaczynał się obok okuć; sterta w
+`TodayPage.module.css`: 62 80 52 64). Ramki z drugiego projektu (`card.webp`,
+`frame-thin.webp`, `frame-gems.webp`) i sterta z wersji 0.27 nie są już używane, więc nie ma ich
+w `src/assets`.
+
 ## Sterta przypiętych notatek (od wersji 0.27)
 
 Na stronie „Dziś” przypięte notatki leżą jedna na drugiej, jak na przykładzie gracza z Gemini,

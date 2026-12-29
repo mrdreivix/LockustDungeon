@@ -24,6 +24,7 @@ import {
   type BookTab,
   type PageRequest,
 } from './bookContext';
+import { BookLight, DeskGlow } from './BookLight';
 import { DatesPage } from './DatesPage';
 import { FlashcardsPage } from './FlashcardsPage';
 import { NotesPage } from './NotesPage';
@@ -190,6 +191,7 @@ function OpenBook({
         </header>
 
         <div className={styles.bookArea}>
+          <DeskGlow />
           <div className={styles.book}>
             <div className={styles.art} aria-hidden="true" />
             <div
@@ -235,6 +237,8 @@ function OpenBook({
                 );
               })}
             </div>
+
+            <BookLight />
 
             <div className={styles.toastArea} role="status">
               {undo && (
