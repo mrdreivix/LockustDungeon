@@ -24,6 +24,7 @@ import {
   type BookTab,
   type PageRequest,
 } from './bookContext';
+import { BookCorners } from './BookCorners';
 import { BookLight, DeskGlow } from './BookLight';
 import { DatesPage } from './DatesPage';
 import { FlashcardsPage } from './FlashcardsPage';
@@ -209,6 +210,8 @@ function OpenBook({
                 <Chapter key={tab} tab={tab} request={request} pageNumber={pageIndex} />
               )}
             </div>
+
+            <BookCorners />
 
             <div
               className={styles.tabs}

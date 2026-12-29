@@ -449,6 +449,33 @@ niż miejsce, które zajmują, żeby tekst zaczynał się obok okuć; sterta w
 `frame-thin.webp`, `frame-gems.webp`) i sterta z wersji 0.27 nie są już używane, więc nie ma ich
 w `src/assets`.
 
+## Ozdoby w rogach stron (od wersji 0.48.3)
+
+W zewnętrznych rogach stron księgi są ozdoby: klejnot w ramce z gałązkami. Są częścią obrazka
+księgi, więc to, co jest zapisane na stronie, przewijało się nad nimi. Teraz gra rysuje je
+jeszcze raz nad stronami: to ten sam obrazek księgi (`book-spread.webp` na komputerze,
+`book-page.webp` na telefonie) w tym samym miejscu, wycięty maskami. Skrypt
+`art/v49/book_corners.py` robi z pustej księgi po dwie maski na róg (same kanały
+przezroczystości, kilka KB):
+
+```
+python3 art/v49/book_corners.py
+```
+
+- **Kreski** (`corner-*-strokes.webp`): sama ozdoba z miękkim brzegiem, z wypełnionymi
+  listkami. Zawsze nad treścią.
+- **Łatka** (`corner-*-patch.webp`): ozdoba z kawałkiem strony wokół niej (przerwy między
+  listkami i łodyżkami zamknięte, całość powiększona i rozmyta). Widać ją tylko wtedy, gdy
+  strona jest przewinięta, i wtedy chowa to, co przesuwa się pod ozdobą. W spoczynku pod
+  gałązkami może leżeć baner strony, jak na projekcie.
+
+Ozdoba to piksele ciemniejsze od papieru wokół (albo kolorowe: klejnot) wewnątrz zarysu jej
+dwóch ramion, więc krawędzie kartek i linie marginesu do niej nie należą. Warstwy z maskami mają
+rozmiar całej księgi, tak jak sam obrazek pod nimi (`BookCorners.tsx`, `BookDialog.module.css`):
+dzięki temu przeglądarka rysuje je dokładnie tak samo. Mniejszy element z tym samym obrazkiem
+wypadał o ułamek piksela obok i krawędzie kresek się rozjeżdżały. Skrypt wypisuje, gdzie leży
+każda maska.
+
 ## Sterta przypiętych notatek (od wersji 0.27)
 
 Na stronie „Dziś” przypięte notatki leżą jedna na drugiej, jak na przykładzie gracza z Gemini,
