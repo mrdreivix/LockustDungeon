@@ -403,6 +403,13 @@ def banner(name):
     # in the fade, the sky's own colour (the stars as they are), not a grey mixed with the paper
     sky_share = np.clip((1 - alpha) * 1.6, 0, 1) * (fade_zone == 1) * (stars < 0.2)
     color = color * (1 - sky_share[..., None]) + S * sky_share[..., None]
+    # just outside the frame, its last soft pixel or two in the frame's own edge colour (unmixed
+    # against the design's paper they came out lighter than the page by the gutter: a pale rim)
+    ring = ((cv2.dilate(filled, disc(4)) == 1) & (filled == 0) & (fade_zone == 0)).astype(np.uint8)
+    for ox0, oy0, ox1, oy1 in ornaments:
+        ring[oy0 - y0:oy1 - y0, ox0 - x0:ox1 - x0] = 0
+    edge_colour = push_pull(img, filled.astype(np.float32))
+    color = np.where(ring[..., None] == 1, edge_colour, color)
     save(f'{name}.webp', color, alpha)
     report(name, (x0, y0), (x1 - x0, y1 - y0))
     return page_trace(img_before_title, P, filled, d, name, (x0, y0, cy0)), (x0, y0)

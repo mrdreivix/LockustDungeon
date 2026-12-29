@@ -407,7 +407,9 @@ python3 art/v47/book_assets.py
   napis, wypełniony ciemnym niebem z okolicy liter, z szumem i drobnymi gwiazdkami. Od wersji
   0.49 są wycięte tuż przy ramie (jej ostatni piksel czy dwa miękko): bez cienia, który
   projekt miał wokół ramy, bo położony na stronie gry był przy grzbiecie jaśniejszą albo
-  ciemniejszą smugą z wyraźnym brzegiem.
+  ciemniejszą smugą z wyraźnym brzegiem. Od 0.49.2 te miękkie piksele tuż za ramą mają kolor
+  samej krawędzi ramy (rozciągnięty z niej na zewnątrz): odjęte od papieru projektu wychodziły
+  jaśniejsze niż strona przy grzbiecie i robiły bladą obwódkę.
 - **Zakładki** (`tab-today.webp` … `tab-progress.webp`): sześć malowanych zakładek z nazwami;
   poświata otwartej przygaszona, bo otwartą podświetla gra.
 - **Części** (`tag.webp`, `button.webp`, `checkbox.webp`, `frame-thin.webp`,
