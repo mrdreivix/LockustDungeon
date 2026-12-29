@@ -96,8 +96,8 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   fiszek (unosi się, świeci i sypie iskrami) i skórzany notes z piórem. Nad księgą wisi lampa:
   ciepłe światło drga i lekko się kołysze, rogi są w cieniu, w świetle unoszą się drobinki
   kurzu, a złoto i szkło księgi co jakiś czas błyska. Ozdoby w zewnętrznych rogach stron
-  (klejnot w ramce z gałązkami) leżą nad tym, co jest zapisane: przewijana treść chowa się pod
-  nimi, a one nigdy nie znikają pod nią. Słońce na banerze rozjaśnia się pod
+  (klejnot w ramce z gałązkami) leżą nad tym, co jest zapisane, i nigdy nie znikają: treść
+  stron nie wchodzi pod ich boki, a to, co się przewija, zanika pod ich górnymi gałązkami. Słońce na banerze rozjaśnia się pod
   kursorem (obracają się jego promienie), księżyc chłodno świeci, a nad nauką przelatują
   spadające gwiazdy (pod kursorem częściej). Kto woli mniej ruchu, ma światło nieruchome. Na szerokim ekranie księga leży otwarta na dwóch
   stronach, zawsze w swoich proporcjach, na telefonie pokazuje jedną. U góry: znaczek

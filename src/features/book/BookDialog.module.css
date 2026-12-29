@@ -352,34 +352,37 @@
   }
 }
 
-/* where the writing goes: on the paper, from the banner down to above the flourishes of its
-   bottom margin (the corner sprigs on a phone, the page numbers on a wide screen), so that
-   what scrolls fades out on clean paper */
+/* where the writing goes: on the paper, clear of the ornaments in the pages' corners (their
+   strokes are drawn over the writing, BookCorners.tsx, but nothing should pass under their sides)
+   and above the flourishes of the bottom margin, so that what scrolls fades out on clean paper.
+   On a phone it begins below the corner ornaments' top sprigs. */
 .pages {
   position: absolute;
   z-index: 1;
-  top: calc(39 * var(--k));
-  right: max(calc(150 * var(--k)), 40px);
+  top: calc(108 * var(--k));
+  right: max(calc(175 * var(--k)), 40px);
   bottom: calc(224 * var(--k));
-  left: calc(150 * var(--k));
+  left: calc(175 * var(--k));
   display: flex;
   outline: none;
 }
 
+/* on the open book each page's writing is where the design has its banner: 175-1221 and
+   1261-2305 across, from the banner's top down to above the page numbers */
 @media (min-width: 860px) {
   .pages {
-    right: calc(189 * var(--k));
+    top: calc(39 * var(--k));
+    right: calc(179 * var(--k));
     bottom: calc(204 * var(--k));
-    left: calc(160 * var(--k));
+    left: calc(175 * var(--k));
   }
 }
 
 /* ----- the ornaments in the pages' outer corners, over the writing (BookCorners.tsx) ----- */
 
-/* the book's picture again, over the pages, cut out by masks: the ornaments' strokes, and the
-   patches of the page round them. Each mask's box is the ornament's box in the picture (px; on a
-   phone the single page is stretched round the writing, so each keeps to its own corner); art/v49
-   prints the numbers */
+/* the book's picture again, over the pages, cut out by a mask of the ornaments' strokes. Each
+   ornament's box in the picture (px; on a phone the single page is stretched round the writing,
+   so each keeps to its own corner); art/v49 prints the numbers */
 .cornerLayer {
   z-index: 2;
   filter: none;
@@ -394,25 +397,25 @@
   -webkit-mask-image: var(--tl), var(--tr), var(--bl), var(--br);
   mask-image: var(--tl), var(--tr), var(--bl), var(--br);
   -webkit-mask-position:
-    left calc(93 * var(--k)) top calc(35 * var(--k)),
-    right calc(98 * var(--k)) top calc(37 * var(--k)),
-    left calc(92 * var(--k)) bottom calc(111 * var(--k)),
-    right calc(94 * var(--k)) bottom calc(111 * var(--k));
+    left calc(117 * var(--k)) top calc(57 * var(--k)),
+    right calc(121 * var(--k)) top calc(60 * var(--k)),
+    left calc(115 * var(--k)) bottom calc(132 * var(--k)),
+    right calc(117 * var(--k)) bottom calc(134 * var(--k));
   mask-position:
-    left calc(93 * var(--k)) top calc(35 * var(--k)),
-    right calc(98 * var(--k)) top calc(37 * var(--k)),
-    left calc(92 * var(--k)) bottom calc(111 * var(--k)),
-    right calc(94 * var(--k)) bottom calc(111 * var(--k));
+    left calc(117 * var(--k)) top calc(57 * var(--k)),
+    right calc(121 * var(--k)) top calc(60 * var(--k)),
+    left calc(115 * var(--k)) bottom calc(132 * var(--k)),
+    right calc(117 * var(--k)) bottom calc(134 * var(--k));
   -webkit-mask-size:
-    calc(204 * var(--k)) calc(234 * var(--k)),
-    calc(177 * var(--k)) calc(233 * var(--k)),
-    calc(210 * var(--k)) calc(233 * var(--k)),
-    calc(227 * var(--k)) calc(233 * var(--k));
+    calc(158 * var(--k)) calc(189 * var(--k)),
+    calc(133 * var(--k)) calc(188 * var(--k)),
+    calc(164 * var(--k)) calc(190 * var(--k)),
+    calc(181 * var(--k)) calc(188 * var(--k));
   mask-size:
-    calc(204 * var(--k)) calc(234 * var(--k)),
-    calc(177 * var(--k)) calc(233 * var(--k)),
-    calc(210 * var(--k)) calc(233 * var(--k)),
-    calc(227 * var(--k)) calc(233 * var(--k));
+    calc(158 * var(--k)) calc(189 * var(--k)),
+    calc(133 * var(--k)) calc(188 * var(--k)),
+    calc(164 * var(--k)) calc(190 * var(--k)),
+    calc(181 * var(--k)) calc(188 * var(--k));
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
@@ -420,107 +423,15 @@
 @media (min-width: 860px) {
   .strokes {
     -webkit-mask-position:
-      calc(93 * var(--k)) calc(35 * var(--k)),
-      calc(2209 * var(--k)) calc(37 * var(--k)),
-      calc(92 * var(--k)) calc(1177 * var(--k)),
-      calc(2163 * var(--k)) calc(1177 * var(--k));
+      calc(117 * var(--k)) calc(57 * var(--k)),
+      calc(2230 * var(--k)) calc(60 * var(--k)),
+      calc(115 * var(--k)) calc(1199 * var(--k)),
+      calc(2186 * var(--k)) calc(1199 * var(--k));
     mask-position:
-      calc(93 * var(--k)) calc(35 * var(--k)),
-      calc(2209 * var(--k)) calc(37 * var(--k)),
-      calc(92 * var(--k)) calc(1177 * var(--k)),
-      calc(2163 * var(--k)) calc(1177 * var(--k));
-  }
-}
-
-.leftPatches {
-  --tl: url('../../assets/book/corner-tl-patch.webp');
-  --bl: url('../../assets/book/corner-bl-patch.webp');
-
-  -webkit-mask-image: var(--tl), var(--bl);
-  mask-image: var(--tl), var(--bl);
-  -webkit-mask-position:
-    left calc(93 * var(--k)) top calc(35 * var(--k)),
-    left calc(92 * var(--k)) bottom calc(111 * var(--k));
-  mask-position:
-    left calc(93 * var(--k)) top calc(35 * var(--k)),
-    left calc(92 * var(--k)) bottom calc(111 * var(--k));
-  -webkit-mask-size:
-    calc(204 * var(--k)) calc(234 * var(--k)),
-    calc(210 * var(--k)) calc(233 * var(--k));
-  mask-size:
-    calc(204 * var(--k)) calc(234 * var(--k)),
-    calc(210 * var(--k)) calc(233 * var(--k));
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-}
-
-@media (min-width: 860px) {
-  .leftPatches {
-    -webkit-mask-position:
-      calc(93 * var(--k)) calc(35 * var(--k)),
-      calc(92 * var(--k)) calc(1177 * var(--k));
-    mask-position:
-      calc(93 * var(--k)) calc(35 * var(--k)),
-      calc(92 * var(--k)) calc(1177 * var(--k));
-  }
-}
-
-.rightPatches {
-  --tr: url('../../assets/book/corner-tr-patch.webp');
-  --br: url('../../assets/book/corner-br-patch.webp');
-
-  -webkit-mask-image: var(--tr), var(--br);
-  mask-image: var(--tr), var(--br);
-  -webkit-mask-position:
-    right calc(98 * var(--k)) top calc(37 * var(--k)),
-    right calc(94 * var(--k)) bottom calc(111 * var(--k));
-  mask-position:
-    right calc(98 * var(--k)) top calc(37 * var(--k)),
-    right calc(94 * var(--k)) bottom calc(111 * var(--k));
-  -webkit-mask-size:
-    calc(177 * var(--k)) calc(233 * var(--k)),
-    calc(227 * var(--k)) calc(233 * var(--k));
-  mask-size:
-    calc(177 * var(--k)) calc(233 * var(--k)),
-    calc(227 * var(--k)) calc(233 * var(--k));
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-}
-
-@media (min-width: 860px) {
-  .rightPatches {
-    -webkit-mask-position:
-      calc(2209 * var(--k)) calc(37 * var(--k)),
-      calc(2163 * var(--k)) calc(1177 * var(--k));
-    mask-position:
-      calc(2209 * var(--k)) calc(37 * var(--k)),
-      calc(2163 * var(--k)) calc(1177 * var(--k));
-  }
-}
-
-/* the patches are there while their page is scrolled (at rest a banner may lie under the sprigs,
-   as on the design) */
-.patches {
-  opacity: 0;
-  transition: opacity 220ms ease;
-}
-
-@media (max-width: 859px) {
-  .book:has(.spread[data-scrolled]) .patches {
-    opacity: 1;
-  }
-}
-
-@media (min-width: 860px) {
-  .book:has(.leftPage > .page[data-scrolled]) .leftPatches,
-  .book:has(.rightPage > .page[data-scrolled]) .rightPatches {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .patches {
-    transition: none;
+      calc(117 * var(--k)) calc(57 * var(--k)),
+      calc(2230 * var(--k)) calc(60 * var(--k)),
+      calc(115 * var(--k)) calc(1199 * var(--k)),
+      calc(2186 * var(--k)) calc(1199 * var(--k));
   }
 }
 
@@ -738,14 +649,14 @@
 /* a page that does not begin with a banner begins below the paper's top edge (and below the
    sprig in the right page's corner) */
 .page:not(:has(> header:first-child)) {
-  padding-top: max(calc(60 * var(--k)), 14px);
+  padding-top: max(calc(70 * var(--k)), 14px);
 }
 
 @media (min-width: 860px) {
   .spread {
-    grid-template-columns: 1055fr 1020fr;
+    grid-template-columns: 1046fr 1044fr;
     grid-auto-rows: auto;
-    column-gap: calc(60 * var(--k));
+    column-gap: calc(40 * var(--k));
     overflow: visible;
     mask-image: none;
   }
@@ -772,11 +683,12 @@
     mask-image: none;
   }
 
+  /* what scrolls up fades out where the corner ornaments' top sprigs are */
   .page[data-scrolled] {
     mask-image: linear-gradient(
       180deg,
       transparent,
-      #000 22px,
+      #000 max(22px, calc(72 * var(--k))),
       #000 calc(100% - 30px),
       transparent
     );
@@ -798,6 +710,15 @@
     letter-spacing: 0.04em;
     transform: translate(-50%, 50%);
     pointer-events: none;
+  }
+
+  /* (the pages' writing is not centred on them: the numbers stand where the design has them) */
+  .leftPage .pageNumber {
+    left: calc(50% - 10.5 * var(--k));
+  }
+
+  .rightPage .pageNumber {
+    left: calc(50% + 2 * var(--k));
   }
 }
 
