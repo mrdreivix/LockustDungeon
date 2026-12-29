@@ -86,9 +86,18 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   (`docs/ksiega-alchemika-2.jpg`): ciemna skórzana oprawa ze złotymi narożnikami leży na
   ciemnym biurku, nad stronami są banery z nocnym niebem (księżyc i słońce nad planem dnia,
   gwiazdy i komety nad nauką), z boku malowane zakładki z nazwami rozdziałów (otwarta świeci
-  i wysuwa się spod pozostałych), a ramki, skórzane przyciski, pola wyboru, malowane ikonki,
+  i wysuwa się spod pozostałych), a skórzane przyciski, pola wyboru, malowane ikonki,
   kryształowa pinezka i panel „Dodaj nowy klocek” z kompasem są wycięte z tego samego obrazka;
-  napisy pisze gra (pismo odręczne to Kalam). Na szerokim ekranie księga leży otwarta na dwóch
+  napisy pisze gra (pismo odręczne to Kalam). Karty są zapisane na kartkach pergaminu
+  z trzeciego projektu gracza (`docs/ksiega-alchemika-3.jpg`): zadania na dziś na dużej
+  kartce w brązowych okuciach, z pieczęcią z kluczami i czerwoną pieczęcią na sznurkach,
+  reszta na kartkach o postrzępionych brzegach, szybka notatka na stercie starych,
+  przypalonych kartek; leżą na nich klepsydra (pod kursorem się przewraca), skrzynka pełna
+  fiszek (unosi się, świeci i sypie iskrami) i skórzany notes z piórem. Nad księgą wisi lampa:
+  ciepłe światło drga i lekko się kołysze, rogi są w cieniu, w świetle unoszą się drobinki
+  kurzu, a złoto i szkło księgi co jakiś czas błyska. Słońce na banerze rozjaśnia się pod
+  kursorem (obracają się jego promienie), księżyc chłodno świeci, a nad nauką przelatują
+  spadające gwiazdy (pod kursorem częściej). Kto woli mniej ruchu, ma światło nieruchome. Na szerokim ekranie księga leży otwarta na dwóch
   stronach, zawsze w swoich proporcjach, na telefonie pokazuje jedną. U góry: znaczek
   z Pufkiem, data, szukanie po całej księdze i seria dni. Zadania i terminy to te same plany
   co w kalendarzu na kominku (odhaczone liczą się do poziomu jak dotąd); fiszki, notatki
@@ -678,8 +687,10 @@ w `features/salon/spotSounds.ts`) — też wygenerowane kodem, bez nagrań.
 Malowane obrazki pokoi, domu i Pufka (`src/assets/rooms/`, `src/assets/house/`,
 `src/assets/pufek/` oraz ich źródła w `docs/`) — wygenerowane dla projektu w Gemini.
 Księga Alchemika (`src/assets/book/`) — z projektu gracza `docs/ksiega-alchemika-2.jpg`, też
-z Gemini; `art/v47/book_assets.py` wycina z niego pustą księgę, banery, zakładki, ramki,
-przyciski, pola wyboru i ikonki (jak — w `docs/grafiki-tla.md`). Tablica postępu nauki jest
+z Gemini; `art/v47/book_assets.py` wycina z niego pustą księgę, banery, zakładki, przyciski,
+pola wyboru i ikonki, a `art/v48/book_concept3_assets.py` z trzeciego projektu
+(`docs/ksiega-alchemika-3.jpg`) kartki pergaminu, stertę notatek, skrzynkę z fiszkami,
+klepsydrę i notes z piórem (jak — w `docs/grafiki-tla.md`). Tablica postępu nauki jest
 rysowana w CSS według drugiego obrazka gracza, `docs/ksiega-postep-nauki.png`.
 Okno skrzyni (`src/assets/sheet/`, `src/assets/chest/`) — wycięte z projektu gracza
 `docs/skrzynia-okno.jpg`, też z Gemini (skrypt: `art/v23/chest_window_assets.py`).
