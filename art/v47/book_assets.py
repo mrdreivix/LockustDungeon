@@ -16,7 +16,10 @@ Into src/assets/book/:
 * book-page.webp: one page for phones, the outer halves of the two pages joined (1264 x 1521),
   without the diamonds on its sides (a phone stretches the sides).
 * banner-plan.webp, banner-knowledge.webp: the banners of the two pages, their titles taken
-  out (the sky filled in from round the letters); soft where their sky fades into the paper.
+  out (the sky filled in from round the letters); soft where their sky fades into the paper. The
+  page's corner vines drawn over their faded ends are painted out (the game draws the vines over
+  the banners itself, art/v49), and nothing of the page's top edge or of the binding that their
+  boxes reach is kept.
 * tag.webp (the tag before a section), button.webp (a leather button), checkbox.webp,
   panel.webp ("add a new block": its sky, plaque, compass and four empty gem buttons),
   page-number.webp (the flourished line round a page number, made even). The light card, the
@@ -225,19 +228,31 @@ def silhouette():
 
 
 BANNERS = {
-    # name: (box, the frame's box, regions where the page's vines must stay out of it, title)
-    'banner-plan': ((200, 54, 1246, 250), (296, 82, 1232, 214), [(200, 54, 340, 118)], (380, 108, 1012, 182)),
+    # name: (box, the frame's box, regions where the page's vines are painted out of it, title,
+    #        the ornament on the frame's top bar (x0, x1): above the bar nothing else is the banner's)
+    'banner-plan': ((200, 54, 1246, 250), (296, 82, 1232, 214), [(200, 54, 340, 118)], (380, 108, 1012, 182),
+                    (640, 760)),
     'banner-knowledge': ((1286, 54, 2330, 238), (1300, 82, 2262, 214),
-                         [(2205, 54, 2330, 130), (2290, 54, 2330, 250)], (1520, 108, 2095, 182)),
+                         [(2205, 54, 2330, 130), (2290, 54, 2330, 250)], (1520, 108, 2095, 182), (1670, 1950)),
 }
 
 
 def banner(name):
-    (x0, y0, x1, y1), (cx0, cy0, cx1, cy1), vines, (tx0, ty0, tx1, ty1) = BANNERS[name]
+    (x0, y0, x1, y1), (cx0, cy0, cx1, cy1), vines, (tx0, ty0, tx1, ty1), (ox0, ox1) = BANNERS[name]
     mask = np.zeros((H, W), np.uint8)
     mask[y0:y1, x0:x1] = 1
     P = parchment_low(mask)[y0:y1, x0:x1]
     img = MOCK[y0:y1, x0:x1].copy()
+    # the page's vines drawn over the banner's faded end: painted out of it, the sky (or the paper)
+    # round them spread over them, so that the banner's end fades evenly (the game draws the vines
+    # over the banner itself, see art/v49)
+    for vx0, vy0, vx1, vy1 in vines:
+        region = np.zeros(img.shape[:2], np.uint8)
+        region[vy0 - y0:vy1 - y0, vx0 - x0:vx1 - x0] = 1
+        darker = P.mean(-1) - img.mean(-1)
+        brown = (img[..., 2] - img[..., 0]) - (P[..., 2] - P[..., 0])
+        vine = cv2.dilate(((darker > 30) & (brown > -6) & (region == 1)).astype(np.uint8), np.ones((5, 5), np.uint8))
+        img = np.where(vine[..., None] == 1, push_pull(img, (vine == 0).astype(np.float32)), img)
     d = np.sqrt(((img - P) ** 2).sum(-1))
     blue = (img[..., 0] - img[..., 2]) - (P[..., 0] - P[..., 2])
     # the framed part: far from the paper, its largest blob, holes filled
@@ -255,10 +270,19 @@ def banner(name):
     near = cv2.dilate(filled, np.ones((41, 41), np.uint8)) | cv2.dilate((fade > 0.05).astype(np.uint8), np.ones((15, 15), np.uint8))
     soft = np.clip((d - 16) / (60 - 16), 0, 1) * near
     alpha = np.maximum(filled.astype(np.float32), np.maximum(soft, fade))
-    for vx0, vy0, vx1, vy1 in vines:  # the page's vines stay on the page
-        region = np.zeros_like(alpha)
-        region[vy0 - y0:vy1 - y0, vx0 - x0:vx1 - x0] = 1
-        alpha[(region == 1) & (fade < 0.2) & (filled == 0)] = 0
+    # only the banner itself: bits of the page's top edge and the binding that its box reaches are
+    # not joined to it (they would show where the game sets the banner elsewhere, as on a phone)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats((alpha > 0.15).astype(np.uint8), 8)
+    body = (labels == 1 + np.argmax(stats[1:, 4])).astype(np.uint8)
+    alpha = alpha * np.clip(cv2.GaussianBlur(cv2.dilate(body, np.ones((9, 9), np.uint8)).astype(np.float32), (0, 0), 2) * 1.5, 0, 1)
+    # above the frame's top bar: its sky fading out (light: the dark binding at the spine is bluer
+    # than the paper too) and the ornament on the bar, not the page's edge
+    above = np.zeros(alpha.shape, np.float32)
+    above[:cy0 - y0 - 4] = 1
+    above[:, ox0 - x0:ox1 - x0] = 0
+    above = cv2.GaussianBlur(above, (0, 0), 2)
+    sky_end = np.clip(fade * 4, 0, 1) * np.clip((img.mean(-1) - 80) / 30, 0, 1)
+    alpha = alpha * (1 - above * (1 - sky_end))
     alpha = cv2.GaussianBlur(alpha, (0, 0), 0.6)
     # the title goes: the whole band it is written in, filled from the sky above and below it,
     # with a little grain and a few small stars so that the sky goes on

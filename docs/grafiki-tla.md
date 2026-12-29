@@ -454,27 +454,29 @@ w `src/assets`.
 W zewnętrznych rogach stron księgi są ozdoby: klejnot w ramce z gałązkami. Są częścią obrazka
 księgi, więc to, co jest zapisane na stronie, przewijało się nad nimi. Teraz gra rysuje je
 jeszcze raz nad stronami: to ten sam obrazek księgi (`book-spread.webp` na komputerze,
-`book-page.webp` na telefonie) w tym samym miejscu, wycięty maskami. Skrypt
-`art/v49/book_corners.py` robi z pustej księgi po dwie maski na róg (same kanały
-przezroczystości, kilka KB):
+`book-page.webp` na telefonie) w tym samym miejscu, wycięty maską ich kresek. Skrypt
+`art/v49/book_corners.py` robi z pustej księgi maskę każdego rogu (`corner-*-strokes.webp`,
+sam kanał przezroczystości, kilka KB): ozdobę z wąskim, miękkim brzegiem i wypełnionymi
+listkami.
 
 ```
 python3 art/v49/book_corners.py
 ```
 
-- **Kreski** (`corner-*-strokes.webp`): sama ozdoba z miękkim brzegiem, z wypełnionymi
-  listkami. Zawsze nad treścią.
-- **Łatka** (`corner-*-patch.webp`): ozdoba z kawałkiem strony wokół niej (przerwy między
-  listkami i łodyżkami zamknięte, całość powiększona i rozmyta). Widać ją tylko wtedy, gdy
-  strona jest przewinięta, i wtedy chowa to, co przesuwa się pod ozdobą. W spoczynku pod
-  gałązkami może leżeć baner strony, jak na projekcie.
-
 Ozdoba to piksele ciemniejsze od papieru wokół (albo kolorowe: klejnot) wewnątrz zarysu jej
-dwóch ramion, więc krawędzie kartek i linie marginesu do niej nie należą. Warstwy z maskami mają
-rozmiar całej księgi, tak jak sam obrazek pod nimi (`BookCorners.tsx`, `BookDialog.module.css`):
-dzięki temu przeglądarka rysuje je dokładnie tak samo. Mniejszy element z tym samym obrazkiem
+dwóch ramion, więc krawędzie kartek i linie marginesu do niej nie należą. Warstwa z maską ma
+rozmiar całej księgi, tak jak sam obrazek pod nią (`BookCorners.tsx`, `BookDialog.module.css`).
+Dzięki temu przeglądarka rysuje ją dokładnie tak samo. Mniejszy element z tym samym obrazkiem
 wypadał o ułamek piksela obok i krawędzie kresek się rozjeżdżały. Skrypt wypisuje, gdzie leży
 każda maska.
+
+Od wersji 0.48.4 treść stron w ogóle nie wchodzi pod boki ozdób. Na komputerze kolumny stron leżą
+dokładnie tam, gdzie na projekcie są banery (x 175–1221 i 1261–2305 w pikselach obrazka), więc
+banery stoją w skali 1:1 pod gałązkami, jak na projekcie. To, co się przewija, zanika u góry
+strony pod górnymi gałązkami. Na telefonie treść zaczyna się dopiero pod górnymi gałązkami.
+Z banerów (`art/v47`) wymalowane są gałązki, które projekt rysował na ich wyblakłych końcach,
+i nie ma w nich już skrawków górnej krawędzi strony ani grzbietu: wcześniej było widać je obok
+gałązek jako dziwne brzegi.
 
 ## Sterta przypiętych notatek (od wersji 0.27)
 
