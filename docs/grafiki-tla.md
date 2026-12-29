@@ -386,7 +386,16 @@ python3 art/v47/book_assets.py
   pod stronami (krawędzie kartek, skórzany pas ze ściegiem, złote narożniki z klejnotami
   i pasek przy grzbiecie) jest tak ciemny jak biurko, więc GrabCut brał go za biurko; od wersji
   0.48.2 jego obrys jest wpisany w skrypt (wycięcie między końcami czerwonej wstążki zostaje
-  otwarte). Karty,
+  otwarte). Tak samo góra okładki nad stronami: skórzany pas ze ściegiem między złotymi
+  narożnikami, wznoszący się przy grzbiecie i opadający między wzniesieniami, tam gdzie górne
+  brzegi kartek schodzą łukiem do grzbietu. Od wersji 0.49.1 jego górna krawędź jest odczytana
+  z projektu kolumna po kolumnie (ciemna linia, gdzie pas styka się z biurkiem; iskra światła na
+  biurku po prawej jest zamalowana), a narożniki mają całe złote ramiona. Wcześniej z pasa
+  zostawał tylko kanciasty skrawek przy grzbiecie, bo prostokąty zdejmujące banery sięgały
+  ponad brzegi kartek i zamalowywały łuk przy grzbiecie papierem; teraz przy grzbiecie
+  malowane jest tylko to, co leży poniżej brzegów kartek. Zdjęta jest też kropkowana pionowa
+  linia, którą projekt rysuje na lewej stronie tuż przy grzbiecie (w grze biegła obok pisma jak
+  drugie zagięcie). Karty,
   banery, zakładki i numery stron są zdjęte, a papier w ich miejscu odtworzony: gładki ton
   wciągnięty z jasnego papieru dookoła (push-pull po piramidzie obrazów) i na nim ziarno
   przeniesione z czystego kawałka strony. Kałamarz z piórem, ornamenty w rogach i gwiazdozbiory
@@ -477,25 +486,26 @@ gałązek jako dziwne brzegi).
 
 ## Światło świecy nad księgą (od wersji 0.49)
 
-Księgę oświetla świeca stojąca za jej górną krawędzią, pośrodku (`BookLight.tsx`,
-`BookLight.module.css`; świeca to mały SVG z płomieniem z CSS, widać ją od 1200 px szerokości,
-gdzie nad grzbietem jest miejsce między tytułem a szukaniem). Samo światło to trzy warstwy
+Księgę oświetla świeca nad jej górną krawędzią, pośrodku (`BookLight.tsx`,
+`BookLight.module.css`); samej świecy nie widać (w wersji 0.49.0 stała nad grzbietem, ale nie
+była potrzebna). Światło to trzy warstwy
 bezpośrednio w `.book`, przycięte maską do kształtu księgi (na szerokim ekranie obrazek
 otwartej księgi, na telefonie jedna strona jako 9-slice z tymi samymi cięciami):
 
-- **półmrok** (`mix-blend-mode: multiply`): gradient od białego przy płomieniu do ciepłego
+- **półmrok** (`mix-blend-mode: multiply`): gradient od białego pod świecą do ciepłego
   brązu w najdalszych rogach, plus ciemniejsze brzegi (okładki, krawędzie kartek, marginesy
   poza pismem);
-- **ciepło** (`soft-light`): pomarańczowe światło na papierze bliżej płomienia;
-- **blask** (`screen`): jasna plama tuż przy płomieniu, na górnym marginesie, gdzie nic nie jest
+- **ciepło** (`soft-light`): pomarańczowe światło na papierze bliżej świecy;
+- **blask** (`screen`): jasna plama tuż pod świecą, na górnym marginesie, gdzie nic nie jest
   napisane.
 
 Tam, gdzie jest pismo, półmrok jest dobrany tak, żeby atramenty księgi miały na papierze
 kontrast około 4,5 : 1 lub większy, i dlatego jaśniejsze atramenty drobnych napisów są od
-wersji 0.49 ciemniejsze (np. `--book-ink-soft` #5a4634, czerwień zaległych #82251a). Płomień
-i światło lekko drgają i się chwieją; kto woli mniej ruchu, ma je nieruchome. Biurko wokół też
-jest ciemniejsze, z poświatą świecy u góry, a paski przewijania stron to blada smuga atramentu
-bez strzałek i bez toru (`::-webkit-scrollbar`; Firefox dostaje cienki pasek w tym samym kolorze).
+wersji 0.49 ciemniejsze (np. `--book-ink-soft` #5a4634, czerwień zaległych #82251a). Światło
+lekko drga i się chwieje; kto woli mniej ruchu, ma je nieruchome. Biurko wokół też jest
+ciemniejsze, z poświatą świecy u góry. Strony nie mają pasków przewijania (od 0.49.1; wcześniej
+pasek, nawet jako blada smuga, był przy grzbiecie jeszcze jedną pionową kreską): to, że jest
+więcej, widać po piśmie zanikającym u dołu strony.
 
 ## Sterta przypiętych notatek (od wersji 0.27)
 

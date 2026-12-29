@@ -28,8 +28,8 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  /* a dark wooden desk at night, lit only by the candle behind the book (the further from it,
-     the darker), with a few motes of gold in the air */
+  /* a dark wooden desk at night, lit only by a candle above the book, out of sight (the further
+     from it, the darker), with a few motes of gold in the air */
   background:
     radial-gradient(1.6px 1.6px at 7% 18%, rgba(255, 214, 130, 0.9), transparent),
     radial-gradient(1.4px 1.4px at 93% 22%, rgba(255, 214, 130, 0.8), transparent),
@@ -540,55 +540,17 @@
   mask-image: linear-gradient(180deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
 }
 
-/* the scrollbar of what scrolls (on a phone the page, on a wide screen each of the two): no
-   arrows and no track, only a faint stroke of ink fading out at its ends, so that beside the
-   writing there is nothing but paper (where a browser cannot draw it so, a thin one in that ink) */
+/* what scrolls (on a phone the page, on a wide screen each of the two) has no scrollbar: beside
+   the writing there is nothing but paper (that there is more shows by the writing fading out at
+   the foot of the page; it scrolls with the wheel, the touchpad or a finger) */
+.spread,
+.page {
+  scrollbar-width: none;
+}
+
 .spread::-webkit-scrollbar,
 .page::-webkit-scrollbar {
-  width: 6px;
-}
-
-.spread::-webkit-scrollbar-button,
-.page::-webkit-scrollbar-button {
   display: none;
-}
-
-.spread::-webkit-scrollbar-track,
-.spread::-webkit-scrollbar-corner,
-.page::-webkit-scrollbar-track,
-.page::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-.spread::-webkit-scrollbar-thumb,
-.page::-webkit-scrollbar-thumb {
-  border-radius: 3px;
-  background: linear-gradient(
-    180deg,
-    transparent,
-    rgba(106, 74, 44, 0.34) 22%,
-    rgba(106, 74, 44, 0.34) 78%,
-    transparent
-  );
-}
-
-.spread::-webkit-scrollbar-thumb:hover,
-.page::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(
-    180deg,
-    transparent,
-    rgba(106, 74, 44, 0.58) 16%,
-    rgba(106, 74, 44, 0.58) 84%,
-    transparent
-  );
-}
-
-@supports not selector(::-webkit-scrollbar) {
-  .spread,
-  .page {
-    scrollbar-color: rgba(106, 74, 44, 0.4) transparent;
-    scrollbar-width: thin;
-  }
 }
 
 @keyframes pageIn {
