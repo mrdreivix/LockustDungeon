@@ -7,10 +7,12 @@
   container-type: inline-size;
 }
 
-/* the words between the pictures at the banner's ends, on the middle of the sky */
+/* the words between the pictures at the banner's ends, on the middle of the sky (its lights stay
+   inside it: nothing may stick out of a page sideways) */
 .banner {
   position: relative;
   display: grid;
+  overflow: clip;
   place-items: center;
   width: 100%;
   aspect-ratio: var(--banner-ratio, 1046 / 196);
@@ -158,10 +160,10 @@
 .shootingStar {
   position: absolute;
   top: 27%;
-  left: 93%;
+  left: 84%;
   z-index: 1;
   display: var(--shooting-stars, none);
-  width: 11%;
+  width: 10%;
   height: 2px;
   border-radius: 2px;
   background: linear-gradient(90deg, #fff, rgba(190, 215, 255, 0.55) 30%, transparent);
@@ -409,11 +411,14 @@
   -webkit-user-drag: none;
 }
 
-/* a chest full of flashcards on the right of the card; it glows and lifts a little under the
+/* a chest full of flashcards on the right of the card (inside it: the page scrolls, and
+   whatever stuck out sideways would be cut off); it glows and lifts a little under the
    pointer, a few sparks rise from it */
 .chest {
-  right: max(calc(-14 * var(--k)), -6px);
-  bottom: max(calc(-10 * var(--k)), -6px);
+  right: 2px;
+  bottom: 2px;
+  /* it grows up and to the left: never past the card's side */
+  transform-origin: 100% 100%;
   width: clamp(92px, calc(270 * var(--k)), 170px);
 }
 
@@ -440,7 +445,6 @@
 @container (max-width: 459px) {
   .chest {
     top: -10px;
-    right: 2px;
     bottom: auto;
     width: 74px;
   }
@@ -478,10 +482,11 @@
   }
 }
 
-/* an hourglass leaning on the top right corner; under the pointer it turns over */
+/* an hourglass leaning on the top right corner, sticking out over its top edge (never over its
+   sides); under the pointer it turns over */
 .hourglass {
   top: max(calc(-42 * var(--k)), -20px);
-  right: max(calc(-2 * var(--k)), -2px);
+  right: 2px;
   width: clamp(36px, calc(88 * var(--k)), 54px);
 }
 
@@ -492,11 +497,16 @@
   }
 }
 
-/* a leather notebook with a quill, lying over the card's top right corner; it tilts */
+/* a leather notebook with a quill, lying on the card's top right corner over its top edge
+   (its bottom 30px into the card, the rest above: the title has room beside it); it tilts */
 .notebookArt {
-  top: max(calc(-52 * var(--k)), -26px);
-  right: max(calc(-40 * var(--k)), -18px);
-  width: clamp(56px, calc(132 * var(--k)), 84px);
+  --w: clamp(48px, calc(104 * var(--k)), 70px);
+
+  top: calc(30px - 0.8 * var(--w));
+  right: 0;
+  width: var(--w);
+  /* it tilts about its bottom right corner: never past the card's side */
+  transform-origin: 100% 100%;
 }
 
 @media (hover: hover) {
@@ -526,7 +536,7 @@
 }
 
 .withNotebook > .cardHead {
-  padding-right: clamp(36px, calc(90 * var(--k)), 56px);
+  padding-right: clamp(30px, calc(64 * var(--k)), 42px);
 }
 
 @container (max-width: 459px) {

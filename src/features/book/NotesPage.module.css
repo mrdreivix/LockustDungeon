@@ -3,7 +3,8 @@
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 16px 14px;
   margin: 6px 0 0;
-  padding: 6px 2px 4px;
+  /* room at the sides for the notes' tilt and the bin sticking out of their corner */
+  padding: 6px 10px 4px 8px;
   list-style: none;
 }
 
