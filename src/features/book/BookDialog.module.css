@@ -311,8 +311,7 @@
 /* a phone: one page, as wide as the screen and as tall as there is room for */
 .book {
   --k: clamp(0.2px, calc(100cqw / 1264), 0.6px);
-  /* the book's picture: the single page on a phone, the open book on a wide screen (also the
-     ornaments in the corners are cut from them) */
+  /* the book's picture: the single page on a phone, the open book on a wide screen */
   --page-art: url('../../assets/book/book-page.webp');
   --spread-art: url('../../assets/book/book-spread.webp');
 
@@ -352,86 +351,27 @@
   }
 }
 
-/* where the writing goes: on the paper, clear of the ornaments in the pages' corners (their
-   strokes are drawn over the writing, BookCorners.tsx, but nothing should pass under their sides)
-   and above the flourishes of the bottom margin, so that what scrolls fades out on clean paper.
-   On a phone it begins below the corner ornaments' top sprigs. */
+/* where the writing goes: on the paper between the ornaments in the pages' corners (a gem in a
+   frame with sprigs of leaves, part of the book's picture), from below their top sprigs down to
+   above the flourishes of the bottom margin (on a wide screen, the page numbers) and clear of
+   their sides: nothing written ever lies over an ornament, and what scrolls fades out on clean
+   paper, at the top as at the bottom. (The sprigs reach down to y 130 and in to x 172 from the
+   left and 2314 from the right, in the picture's px; on a phone, to x 1094 from the right.) */
 .pages {
   position: absolute;
   z-index: 1;
-  top: calc(108 * var(--k));
-  right: max(calc(175 * var(--k)), 40px);
+  top: calc(140 * var(--k));
+  right: max(calc(185 * var(--k)), 40px);
   bottom: calc(224 * var(--k));
-  left: calc(175 * var(--k));
+  left: calc(185 * var(--k));
   display: flex;
   outline: none;
 }
 
-/* on the open book each page's writing is where the design has its banner: 175-1221 and
-   1261-2305 across, from the banner's top down to above the page numbers */
 @media (min-width: 860px) {
   .pages {
-    top: calc(39 * var(--k));
-    right: calc(179 * var(--k));
+    right: calc(189 * var(--k));
     bottom: calc(204 * var(--k));
-    left: calc(175 * var(--k));
-  }
-}
-
-/* ----- the ornaments in the pages' outer corners, over the writing (BookCorners.tsx) ----- */
-
-/* the book's picture again, over the pages, cut out by a mask of the ornaments' strokes. Each
-   ornament's box in the picture (px; on a phone the single page is stretched round the writing,
-   so each keeps to its own corner); art/v49 prints the numbers */
-.cornerLayer {
-  z-index: 2;
-  filter: none;
-}
-
-.strokes {
-  --tl: url('../../assets/book/corner-tl-strokes.webp');
-  --tr: url('../../assets/book/corner-tr-strokes.webp');
-  --bl: url('../../assets/book/corner-bl-strokes.webp');
-  --br: url('../../assets/book/corner-br-strokes.webp');
-
-  -webkit-mask-image: var(--tl), var(--tr), var(--bl), var(--br);
-  mask-image: var(--tl), var(--tr), var(--bl), var(--br);
-  -webkit-mask-position:
-    left calc(117 * var(--k)) top calc(57 * var(--k)),
-    right calc(121 * var(--k)) top calc(60 * var(--k)),
-    left calc(115 * var(--k)) bottom calc(132 * var(--k)),
-    right calc(117 * var(--k)) bottom calc(134 * var(--k));
-  mask-position:
-    left calc(117 * var(--k)) top calc(57 * var(--k)),
-    right calc(121 * var(--k)) top calc(60 * var(--k)),
-    left calc(115 * var(--k)) bottom calc(132 * var(--k)),
-    right calc(117 * var(--k)) bottom calc(134 * var(--k));
-  -webkit-mask-size:
-    calc(158 * var(--k)) calc(189 * var(--k)),
-    calc(133 * var(--k)) calc(188 * var(--k)),
-    calc(164 * var(--k)) calc(190 * var(--k)),
-    calc(181 * var(--k)) calc(188 * var(--k));
-  mask-size:
-    calc(158 * var(--k)) calc(189 * var(--k)),
-    calc(133 * var(--k)) calc(188 * var(--k)),
-    calc(164 * var(--k)) calc(190 * var(--k)),
-    calc(181 * var(--k)) calc(188 * var(--k));
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-}
-
-@media (min-width: 860px) {
-  .strokes {
-    -webkit-mask-position:
-      calc(117 * var(--k)) calc(57 * var(--k)),
-      calc(2230 * var(--k)) calc(60 * var(--k)),
-      calc(115 * var(--k)) calc(1199 * var(--k)),
-      calc(2186 * var(--k)) calc(1199 * var(--k));
-    mask-position:
-      calc(117 * var(--k)) calc(57 * var(--k)),
-      calc(2230 * var(--k)) calc(60 * var(--k)),
-      calc(115 * var(--k)) calc(1199 * var(--k)),
-      calc(2186 * var(--k)) calc(1199 * var(--k));
   }
 }
 
@@ -597,7 +537,7 @@
 }
 
 .spread[data-scrolled] {
-  mask-image: linear-gradient(180deg, transparent, #000 22px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
 }
 
 @keyframes pageIn {
@@ -646,17 +586,12 @@
   display: none;
 }
 
-/* a page that does not begin with a banner begins below the paper's top edge (and below the
-   sprig in the right page's corner) */
-.page:not(:has(> header:first-child)) {
-  padding-top: max(calc(70 * var(--k)), 14px);
-}
-
 @media (min-width: 860px) {
   .spread {
-    grid-template-columns: 1046fr 1044fr;
+    /* the two pages' writing: 185-1215 and 1272-2295 across, round the gutter at 1242 */
+    grid-template-columns: 1030fr 1023fr;
     grid-auto-rows: auto;
-    column-gap: calc(40 * var(--k));
+    column-gap: calc(57 * var(--k));
     overflow: visible;
     mask-image: none;
   }
@@ -683,12 +618,11 @@
     mask-image: none;
   }
 
-  /* what scrolls up fades out where the corner ornaments' top sprigs are */
   .page[data-scrolled] {
     mask-image: linear-gradient(
       180deg,
       transparent,
-      #000 max(22px, calc(72 * var(--k))),
+      #000 30px,
       #000 calc(100% - 30px),
       transparent
     );
@@ -714,11 +648,11 @@
 
   /* (the pages' writing is not centred on them: the numbers stand where the design has them) */
   .leftPage .pageNumber {
-    left: calc(50% - 10.5 * var(--k));
+    left: calc(50% - 12.5 * var(--k));
   }
 
   .rightPage .pageNumber {
-    left: calc(50% + 2 * var(--k));
+    left: calc(50% + 1.5 * var(--k));
   }
 }
 

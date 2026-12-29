@@ -96,8 +96,9 @@ i mieści do 20 rzeczy, a gracz zdobywa poziomy za prawdziwą naukę.
   fiszek (unosi się, świeci i sypie iskrami) i skórzany notes z piórem. Nad księgą wisi lampa:
   ciepłe światło drga i lekko się kołysze, rogi są w cieniu, w świetle unoszą się drobinki
   kurzu, a złoto i szkło księgi co jakiś czas błyska. Ozdoby w zewnętrznych rogach stron
-  (klejnot w ramce z gałązkami) leżą nad tym, co jest zapisane, i nigdy nie znikają: treść
-  stron nie wchodzi pod ich boki, a to, co się przewija, zanika pod ich górnymi gałązkami. Słońce na banerze rozjaśnia się pod
+  (klejnot w ramce z gałązkami) są zawsze na czystym papierze: treść stron zaczyna się pod
+  górnymi, kończy nad dolnymi i nie wchodzi pod ich boki, a to, co się przewija, łagodnie
+  zanika u góry i u dołu. Słońce na banerze rozjaśnia się pod
   kursorem (obracają się jego promienie), księżyc chłodno świeci, a nad nauką przelatują
   spadające gwiazdy (pod kursorem częściej). Kto woli mniej ruchu, ma światło nieruchome. Na szerokim ekranie księga leży otwarta na dwóch
   stronach, zawsze w swoich proporcjach, na telefonie pokazuje jedną. U góry: znaczek
@@ -692,8 +693,7 @@ Księga Alchemika (`src/assets/book/`) — z projektu gracza `docs/ksiega-alchem
 z Gemini; `art/v47/book_assets.py` wycina z niego pustą księgę, banery, zakładki, przyciski,
 pola wyboru i ikonki, a `art/v48/book_concept3_assets.py` z trzeciego projektu
 (`docs/ksiega-alchemika-3.jpg`) kartki pergaminu, stertę notatek, skrzynkę z fiszkami,
-klepsydrę i notes z piórem, a `art/v49/book_corners.py` maski ozdób w rogach stron (jak —
-w `docs/grafiki-tla.md`). Tablica postępu nauki jest
+klepsydrę i notes z piórem (jak — w `docs/grafiki-tla.md`). Tablica postępu nauki jest
 rysowana w CSS według drugiego obrazka gracza, `docs/ksiega-postep-nauki.png`.
 Okno skrzyni (`src/assets/sheet/`, `src/assets/chest/`) — wycięte z projektu gracza
 `docs/skrzynia-okno.jpg`, też z Gemini (skrypt: `art/v23/chest_window_assets.py`).

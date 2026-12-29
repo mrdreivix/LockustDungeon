@@ -8,15 +8,17 @@ Into src/assets/book/:
   seal with crossed keys on cords at the top right and a red one at the bottom right.
 * card-torn.webp: a light sheet with torn edges (the one of meetings and events).
 * pile-parchment.webp, pile-parchment-top.webp: the pile of aged, burnt-edged sheets of the
-  quick note, and its top sheet alone on the same canvas (it flips over when clicked through).
+  quick note, and its top sheet alone on the same canvas (it flips over when clicked through);
+  taller than in the design (a band of its middle mirrored in), as the game's pile is.
 * chest-cards.webp (a chest full of flashcards), hourglass.webp, notebook-quill.webp (a
   leather notebook and a quill).
 
 Everything written or drawn on the sheets (titles, tasks, notes, doodles) is taken off: the
 paper spread in from the clean paper round it, with the grain of a clean stretch of paper over
 it. A sheet's outline is its torn edge, found as the darkest line in a band round a rounded
-rectangle (dynamic programming); where something lay over the edge (the hourglass, the dagger
-of the pile) the stretch of edge beside it is moved over first. The things on the sheets are cut
+rectangle (dynamic programming); where something lay over the edge (the hourglass) the stretch
+of edge beside it is moved over first; the dagger over the pile's edges is painted over with
+what is on either side of it, mirrored in. The things on the sheets are cut
 with GrabCut inside outlines drawn round them, their edges soft where they differ from the
 paper under them, its colour taken out.
 
@@ -236,7 +238,7 @@ def tiled(texture, h, w):
 
 
 def clean_card(work, outline, box, rim=10, erase_polys=(), keep_polys=(), thr=16, grow=7,
-               grain_patch=None, grain=1.0):
+               grain_patch=None, grain=1.0, feather=1.2):
     """The card inside `outline` with whatever is written or drawn on it taken off: the paper
     spread in from the clean paper round it, with the card's own grain over it. The torn rim
     (`rim` px inside the outline) and `keep_polys` stay as they are. Works on `box` of `work`."""
@@ -266,7 +268,10 @@ def clean_card(work, outline, box, rim=10, erase_polys=(), keep_polys=(), thr=16
         p = work[gy0:gy1, gx0:gx1]
         g = p - cv2.GaussianBlur(p, (0, 0), 5)
         smooth = smooth + tiled(g, h, w) * grain
-    soft = cv2.GaussianBlur(region.astype(np.float32), (0, 0), 1.2)[..., None]
+    soft = cv2.GaussianBlur(region.astype(np.float32), (0, 0), feather)
+    if feather > 1.2:  # (the softness grows inwards only: the rim stays as it is)
+        soft = np.minimum(soft * 2, 1) * cv2.GaussianBlur(region.astype(np.float32), (0, 0), 1.2)
+    soft = soft[..., None]
     out = crop * (1 - soft) + smooth * soft
     return out, inside, region
 
@@ -392,26 +397,102 @@ def sealed_card():
     save('card-sealed.webp', color, every)
 
 
+def vertical_seam(error):
+    """The path from the top row to the bottom one through `error` (rows x columns) where the sum
+    is least, moving at most one column a row; returns its column in each row and its cost."""
+    h, w = error.shape
+    total = error.astype(np.float64).copy()
+    back = np.zeros((h, w), np.int32)
+    for i in range(1, h):
+        prev = total[i - 1]
+        options = np.stack([np.r_[np.inf, prev[:-1]], prev, np.r_[prev[1:], np.inf]])
+        best = np.argmin(options, 0)
+        total[i] += options[best, np.arange(w)]
+        back[i] = np.arange(w) + best - 1
+    path = np.zeros(h, np.int32)
+    path[-1] = int(np.argmin(total[-1]))
+    for i in range(h - 1, 0, -1):
+        path[i - 1] = back[i, path[i]]
+    return path, float(total[-1].min())
+
+
+def patch_mirrored(work, y0, y1, x0, x1, band=8, fade_bottom=8):
+    """`work[y0:y1, x0:x1]` painted over with what is on either side of it, mirrored in: its left
+    part from the left, its right part from the right, each lifted or lowered towards the middle
+    (in proportion) so that they meet there at the same heights, joined along the seam from top to
+    bottom where they differ least. So the torn edges run on through it as they run on either side:
+    at its sides they meet their own mirror images, in the middle each other."""
+    stack = work.astype(np.float32)
+    h = y1 - y0
+    rows = np.arange(h)[:, None] + y0
+
+    def half(columns, sources, lifts):
+        map_x = np.repeat(sources[None, :].astype(np.float32), h, 0)
+        map_y = (rows + lifts[None, :]).astype(np.float32)
+        return cv2.remap(stack, map_x, map_y, cv2.INTER_LINEAR)
+
+    best = None
+    for middle in range(x0 + 30, x1 - 29, 4):
+        cols = np.arange(middle - band, middle + band)
+        lefts = {}
+        for lift in range(-10, 11):
+            share = (cols - x0) / (middle - x0)
+            lefts[lift] = half(cols, x0 - 1 - (cols - x0), lift * share)
+        rights = {}
+        for lift in range(-10, 11):
+            share = (x1 - cols) / (x1 - middle)
+            rights[lift] = half(cols, x1 + (x1 - 1 - cols), lift * share)
+        for lift_left, left in lefts.items():
+            for lift_right, right in rights.items():
+                seam, cost = vertical_seam(((left - right) ** 2).sum(-1))
+                if best is None or cost < best[0]:
+                    best = (cost, middle, lift_left, lift_right, seam)
+    _, middle, lift_left, lift_right, seam = best
+    cols = np.arange(x0, x1)
+    left = half(cols, x0 - 1 - (cols - x0), lift_left * np.clip((cols - x0) / (middle - x0), 0, None))
+    right = half(cols, x1 + (x1 - 1 - cols), lift_right * np.clip((x1 - cols) / (x1 - middle), 0, None))
+    take_right = (cols[None, :] >= (middle - band + seam)[:, None]).astype(np.float32)
+    take_right = cv2.GaussianBlur(take_right, (0, 0), 0.8)[..., None]
+    patch = left * (1 - take_right) + right * take_right
+    keep = np.zeros((h, 1, 1), np.float32)
+    if fade_bottom:
+        keep[-fade_bottom:, 0, 0] = np.linspace(0, 1, fade_bottom)
+    work[y0:y1, x0:x1] = patch * (1 - keep) + work[y0:y1, x0:x1] * keep
+    return middle, lift_left, lift_right
+
+
+def taller(layers, band, copies=1):
+    """The pile made taller without stretching it: the band of rows `band` (start, end) of each
+    layer laid in again after itself, upside down and then the right way up (`copies` times), so
+    every join is a mirror and the torn sides meet edge to edge."""
+    start, end = band
+    out = []
+    for layer in layers:
+        piece = layer[start:end]
+        parts = [layer[:end]]
+        for _ in range(copies):
+            parts += [piece[::-1], piece]
+        parts.append(layer[end:])
+        out.append(np.concatenate(parts, 0))
+    return out
+
+
 def pile():
-    """The pile of the quick note, and its top sheet on the same canvas."""
+    """The pile of the quick note, and its top sheet on the same canvas. The dagger over the sheets'
+    top edges is replaced by the stretch of edges beside it; the top sheet's inside is painted over
+    with its own paper smoothed (its torn rim and curled corners stay), joined softly; and the
+    pile is made taller (a band of its middle mirrored in twice), as the game's pile is about as
+    tall as it is wide: stretched to that, its torn sides were smeared."""
     global IMG
     original = IMG
     work = IMG.copy()
-    # the dagger's blade and guard over the sheets' top edges: the stretch beside it where its
-    # seams match best
-    y0, y1, x0, x1 = 1022, 1088, 893, 1006
-    best = None
-    for dx in range(-170, -100):
-        src = work[y0:y1, x0 + dx:x1 + dx]
-        err = ((src[:, :4] - work[y0:y1, x0 - 4:x0]) ** 2).sum() + ((src[:, -4:] - work[y0:y1, x1:x1 + 4]) ** 2).sum()
-        if best is None or err < best[0]:
-            best = (err, dx)
-    moved_over(work, y0, y1, x0, x1, best[1], fade=(8, 8), fade_bottom=8)
+    # (the dagger's blade reaches into the sheet down to y 1112)
+    dx = patch_mirrored(work, 1022, 1120, 893, 1006)
     IMG = work
     front = np.array([
         (702, 1077), (720, 1073), (740, 1072), (760, 1072), (780, 1074), (800, 1077), (818, 1079), (835, 1083), (850, 1079), (870, 1076),
         (890, 1074), (910, 1071), (930, 1069), (950, 1066), (975, 1064), (1000, 1062), (1025, 1062), (1050, 1063), (1075, 1065), (1100, 1061),
-        (1125, 1056), (1145, 1050), (1166, 1043), (1170, 1060), (1164, 1085), (1161, 1110), (1160, 1135), (1158, 1155), (1162, 1180), (1165, 1205),
+        (1125, 1057), (1145, 1058), (1153, 1057), (1161, 1062), (1164, 1085), (1161, 1110), (1160, 1135), (1158, 1155), (1162, 1180), (1165, 1205),
         (1168, 1230), (1170, 1255), (1166, 1275), (1140, 1279), (1110, 1280), (1080, 1281), (1050, 1280), (1020, 1278), (990, 1278), (960, 1278),
         (930, 1279), (900, 1280), (870, 1278), (855, 1275), (840, 1272), (820, 1267), (805, 1263), (790, 1262), (770, 1260), (750, 1259),
         (730, 1258), (710, 1258), (690, 1254), (680, 1246), (677, 1230), (675, 1210), (674, 1190), (673, 1170), (673, 1150), (674, 1130),
@@ -436,19 +517,62 @@ def pile():
     bg = [[(1180, 1255), (1215, 1255), (1215, 1305), (1180, 1305)], [(640, 1025), (1215, 1025), (1215, 1036), (640, 1036)]]
     sheets = fill_holes(largest(grabcut(box, fg=[front.tolist()], bg=bg, iters=10)))
     pile_alpha = cv2.GaussianBlur(sheets.astype(np.float32), (0, 0), 0.8)
-    erase = [[(698, 1079), (1152, 1079), (1152, 1264), (698, 1264)]]
-    out, inside, _ = clean_card(work, dense, box, rim=9, erase_polys=erase, grain_patch=CLEAN, grain=0.7)
+    keep = [
+        [(672, 1068), (722, 1066), (724, 1082), (713, 1110), (674, 1114)],  # the curled top left corner
+        [(1110, 1226), (1178, 1222), (1178, 1292), (1102, 1292)],  # the curled bottom right corner
+    ]
+    out, inside = smoothed_sheet(work, dense, box, keep, PILE_WRITING)
     h, w = inside.shape
     top_alpha = outline_mask(dense - [bx, by], (h, w), grow=1.0, feather=0.7)
     color = out * top_alpha[..., None] + work[by:by + h, bx:bx + w] * (1 - top_alpha[..., None])
     IMG = original
     # both on the pile's canvas (the top sheet lies exactly on the pile)
-    _, _, off = trim(color, pile_alpha)
     ys, xs = np.nonzero(pile_alpha > 0.02)
     t, b, l, r = max(0, ys.min() - 3), ys.max() + 4, max(0, xs.min() - 3), xs.max() + 4
+    color, pile_alpha, top_alpha = color[t:b, l:r], pile_alpha[t:b, l:r], top_alpha[t:b, l:r]
+    color, pile_alpha, top_alpha = taller([color, pile_alpha, top_alpha], PILE_BAND)
     for name, alpha in (('pile-parchment.webp', pile_alpha), ('pile-parchment-top.webp', top_alpha)):
-        Image.fromarray(rgba(color[t:b, l:r], alpha[t:b, l:r]), 'RGBA').save(OUT / name, quality=90, alpha_quality=100, method=6)
-        print(f'{name}: {r - l} x {b - t}')
+        Image.fromarray(rgba(color, alpha), 'RGBA').save(OUT / name, quality=90, alpha_quality=100, method=6)
+        print(f'{name}: {color.shape[1]} x {color.shape[0]} (the dagger painted over: middle, lifts {dx})')
+
+
+# the rows of the pile (on its canvas) mirrored in to make it taller: from below the curled top
+# left corner to above the curled corner at the bottom right
+PILE_BAND = (84, 184)
+
+# what is written and drawn on the top sheet of the pile: the heading, the note, the drawings,
+# the signature, the dagger's blade
+PILE_WRITING = [(700, 1095, 1025, 1152), (690, 1168, 870, 1235), (1035, 1080, 1070, 1110), (1068, 1076, 1158, 1158),
+                (1068, 1162, 1152, 1232), (992, 1226, 1072, 1268), (895, 1080, 965, 1114)]
+
+
+def smoothed_sheet(work, outline, box, keep, writing, rim=12):
+    """The inside of a sheet painted over with its own paper, smoothed: the tones of the paper
+    that is not written or drawn on (lighter in the middle, darker to the edges), blurred, with
+    the fine grain of clean paper over them; joined softly to the torn rim and to what is kept."""
+    x0, y0, x1, y1 = box
+    crop = work[y0:y1, x0:x1]
+    h, w = crop.shape[:2]
+    inside = np.zeros((h, w), np.uint8)
+    cv2.fillPoly(inside, [np.int32(outline - [x0, y0])], 1)
+    kept = np.zeros((h, w), np.uint8)
+    for poly in keep:
+        cv2.fillPoly(kept, [np.int32(np.array(poly) - [x0, y0])], 1)
+    lum = cv2.cvtColor(np.clip(crop, 0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32)
+    med = cv2.medianBlur(np.clip(lum, 0, 255).astype(np.uint8), 41).astype(np.float32)
+    ink = (np.abs(lum - med) > 14).astype(np.uint8)
+    for wx0, wy0, wx1, wy1 in writing:
+        ink[wy0 - y0:wy1 - y0, wx0 - x0:wx1 - x0] = 1
+    ink = cv2.dilate(ink, np.ones((7, 7), np.uint8))
+    paper = cv2.erode(inside, np.ones((9, 9), np.uint8)) & (1 - ink) & (1 - cv2.dilate(kept, np.ones((9, 9), np.uint8)))
+    tones = cv2.GaussianBlur(push_pull(crop, paper.astype(np.float32)), (0, 0), 10)
+    gx0, gy0, gx1, gy1 = CLEAN
+    patch = work[gy0:gy1, gx0:gx1]
+    tones = tones + tiled(patch - cv2.GaussianBlur(patch, (0, 0), 5), h, w) * 0.7
+    region = cv2.erode(inside, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * rim + 1, 2 * rim + 1))) & (1 - kept)
+    soft = cv2.GaussianBlur(region.astype(np.float32), (0, 0), 5) * cv2.erode(inside, np.ones((5, 5), np.uint8))
+    soft = soft[..., None]
+    return crop * (1 - soft) + tones * soft, inside
 
 
 def main():
